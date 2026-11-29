@@ -108,36 +108,22 @@
         color: #0f172a;
     }
 
-    .ml-hero-bento {
-        background-color: #f8fafc;
-        border: 1px solid #e2e8f0;
-        border-radius: 24px;
-        padding: 20px;
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 12px;
-    }
-
-    .ml-hero-tile {
+    .ml-hero-media {
         background-color: #ffffff;
         border: 1px solid #e2e8f0;
-        border-radius: 16px;
-        padding: 20px;
+        border-radius: 24px;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: center;
     }
 
-    .ml-hero-tile-num {
-        font-size: 26px;
-        font-weight: 800;
-        color: #0f172a;
-        letter-spacing: -0.025em;
-        margin: 0 0 4px;
-    }
-
-    .ml-hero-tile-lbl {
-        font-size: 12.5px;
-        font-weight: 600;
-        color: #64748b;
-        margin: 0;
+    .ml-hero-media img {
+        width: 100%;
+        height: auto;
+        max-height: 440px;
+        object-fit: cover;
+        display: block;
     }
 
     .ml-band-gray {
@@ -358,23 +344,8 @@
                 </div>
             </div>
 
-            <div class="ml-hero-bento">
-                <div class="ml-hero-tile">
-                    <p class="ml-hero-tile-num">8 Modules</p>
-                    <p class="ml-hero-tile-lbl">Integrated care workflows</p>
-                </div>
-                <div class="ml-hero-tile">
-                    <p class="ml-hero-tile-num">1080p</p>
-                    <p class="ml-hero-tile-lbl">Encrypted WebRTC video</p>
-                </div>
-                <div class="ml-hero-tile">
-                    <p class="ml-hero-tile-num">FHIR R4</p>
-                    <p class="ml-hero-tile-lbl">Interoperable health records</p>
-                </div>
-                <div class="ml-hero-tile">
-                    <p class="ml-hero-tile-num">24/7</p>
-                    <p class="ml-hero-tile-lbl">Triage, pharmacy &amp; labs</p>
-                </div>
+            <div class="ml-hero-media">
+                <img src="/images/Glassy%20Blue%20Capsule%20Spill.png" alt="MedLink Clinical Platform" />
             </div>
         </div>
     </section>

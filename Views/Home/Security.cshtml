@@ -1,0 +1,474 @@
+@{
+    ViewData["Title"] = "Enterprise Security & Data Governance | MedLink";
+}
+
+@await Html.PartialAsync("_PublicNav")
+
+<style>
+    .ml-sec-page {
+        background-color: #ffffff;
+        color: #0f172a;
+        padding-top: 68px;
+    }
+
+    .ml-wrap {
+        max-width: 1280px;
+        margin: 0 auto;
+    }
+
+    .ml-hero {
+        background-color: #ffffff;
+        padding: 88px 24px 72px;
+        border-bottom: 1px solid #e2e8f0;
+    }
+
+    .ml-hero-grid {
+        display: grid;
+        grid-template-columns: 1.15fr 0.85fr;
+        gap: 56px;
+        align-items: center;
+    }
+
+    .ml-pill-tag {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 14px;
+        border-radius: 9999px;
+        background-color: #f8fafc;
+        border: 1px solid #e2e8f0;
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: #0f172a;
+        margin-bottom: 22px;
+    }
+
+    .ml-h1 {
+        font-size: clamp(2.25rem, 4vw, 3.25rem);
+        font-weight: 800;
+        letter-spacing: -0.03em;
+        line-height: 1.1;
+        color: #0f172a;
+        margin: 0 0 20px;
+    }
+
+    .ml-lead {
+        font-size: 17px;
+        line-height: 1.7;
+        color: #475569;
+        margin: 0 0 32px;
+        max-width: 560px;
+    }
+
+    .ml-btn-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+
+    .ml-btn-primary {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        background-color: #0f172a;
+        color: #ffffff;
+        font-size: 14px;
+        font-weight: 600;
+        padding: 13px 26px;
+        border-radius: 9999px;
+        text-decoration: none;
+        transition: background-color 0.16s ease;
+    }
+
+    .ml-btn-primary:hover {
+        background-color: #1e293b;
+        color: #ffffff;
+    }
+
+    .ml-btn-secondary {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        background-color: #ffffff;
+        color: #0f172a;
+        border: 1px solid #cbd5e1;
+        font-size: 14px;
+        font-weight: 600;
+        padding: 13px 26px;
+        border-radius: 9999px;
+        text-decoration: none;
+        transition: background-color 0.16s ease, border-color 0.16s ease;
+    }
+
+    .ml-btn-secondary:hover {
+        background-color: #f8fafc;
+        border-color: #94a3b8;
+        color: #0f172a;
+    }
+
+    .ml-posture-bento {
+        background-color: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 24px;
+        padding: 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .ml-posture-row {
+        background-color: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 16px;
+        padding: 18px 20px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+    }
+
+    .ml-posture-title {
+        font-size: 14px;
+        font-weight: 700;
+        color: #0f172a;
+        margin: 0 0 2px;
+    }
+
+    .ml-posture-sub {
+        font-size: 12px;
+        color: #64748b;
+        margin: 0;
+    }
+
+    .ml-posture-status {
+        font-size: 11px;
+        font-weight: 700;
+        color: #047857;
+        background-color: #ecfdf5;
+        border: 1px solid #a7f3d0;
+        padding: 4px 10px;
+        border-radius: 9999px;
+        white-space: nowrap;
+    }
+
+    .ml-band-gray {
+        background-color: #f8fafc;
+        padding: 88px 24px;
+        border-bottom: 1px solid #e2e8f0;
+    }
+
+    .ml-band-white {
+        background-color: #ffffff;
+        padding: 88px 24px;
+        border-bottom: 1px solid #e2e8f0;
+    }
+
+    .ml-sec-head {
+        max-width: 680px;
+        margin-bottom: 48px;
+    }
+
+    .ml-h2 {
+        font-size: clamp(1.75rem, 3vw, 2.35rem);
+        font-weight: 800;
+        letter-spacing: -0.025em;
+        color: #0f172a;
+        margin: 0 0 12px;
+    }
+
+    .ml-sub {
+        font-size: 16px;
+        line-height: 1.65;
+        color: #475569;
+        margin: 0;
+    }
+
+    .ml-pillars-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 20px;
+    }
+
+    .ml-pillar-card {
+        background-color: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 20px;
+        padding: 28px;
+        transition: border-color 0.16s ease;
+    }
+
+    .ml-pillar-card:hover {
+        border-color: #94a3b8;
+    }
+
+    .ml-pillar-icon {
+        width: 42px;
+        height: 42px;
+        border-radius: 12px;
+        background-color: #f8fafc;
+        border: 1px solid #e2e8f0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #2563eb;
+        margin-bottom: 18px;
+    }
+
+    .ml-pillar-title {
+        font-size: 18px;
+        font-weight: 700;
+        color: #0f172a;
+        margin: 0 0 10px;
+    }
+
+    .ml-pillar-desc {
+        font-size: 14px;
+        line-height: 1.65;
+        color: #475569;
+        margin: 0;
+    }
+
+    .ml-gov-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 24px;
+    }
+
+    .ml-gov-card {
+        background-color: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 20px;
+        padding: 32px;
+    }
+
+    .ml-gov-list {
+        list-style: none;
+        padding: 0;
+        margin: 20px 0 0;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .ml-gov-list li {
+        font-size: 14px;
+        color: #334155;
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        line-height: 1.5;
+    }
+
+    .ml-cta-banner {
+        background-color: #f8fafc;
+        padding: 80px 24px;
+    }
+
+    .ml-cta-box {
+        background-color: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 24px;
+        padding: 56px 40px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 32px;
+        flex-wrap: wrap;
+    }
+
+    @@media (max-width: 1024px) {
+        .ml-hero-grid, .ml-gov-grid {
+            grid-template-columns: 1fr;
+            gap: 36px;
+        }
+
+        .ml-pillars-grid {
+            grid-template-columns: 1fr 1fr;
+        }
+    }
+
+    @@media (max-width: 640px) {
+        .ml-hero, .ml-band-gray, .ml-band-white, .ml-cta-banner {
+            padding: 56px 20px;
+        }
+
+        .ml-pillars-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .ml-cta-box {
+            padding: 36px 24px;
+        }
+    }
+</style>
+
+<main class="ml-sec-page">
+    <!-- Hero -->
+    <section class="ml-hero">
+        <div class="ml-wrap ml-hero-grid">
+            <div>
+                <div class="ml-pill-tag">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                    Trust &amp; Security Center
+                </div>
+                <h1 class="ml-h1">
+                    Clinical-grade security, <br />
+                    <span style="color:#2563eb;">built into every layer.</span>
+                </h1>
+                <p class="ml-lead">
+                    Medical records demand uncompromising protection. MedLink enforces bank-grade encryption, explicit patient consent controls, and immutable access logging across every consultation and transaction.
+                </p>
+                <div class="ml-btn-row">
+                    <a href="@Url.Action("VaultSecurity", "Home")" class="ml-btn-primary">
+                        <span>Inspect Security Vault</span>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>
+                    </a>
+                    <a href="@Url.Action("Privacy", "Home")" class="ml-btn-secondary">Privacy Policy</a>
+                </div>
+            </div>
+
+            <div class="ml-posture-bento">
+                <div class="ml-posture-row">
+                    <div>
+                        <p class="ml-posture-title">Encryption at Rest &amp; Transit</p>
+                        <p class="ml-posture-sub">AES-256 storage &amp; TLS 1.3 transport</p>
+                    </div>
+                    <span class="ml-posture-status">Enforced</span>
+                </div>
+                <div class="ml-posture-row">
+                    <div>
+                        <p class="ml-posture-title">Role-Based Access &amp; Consent</p>
+                        <p class="ml-posture-sub">Patient-controlled record permissions</p>
+                    </div>
+                    <span class="ml-posture-status">Active</span>
+                </div>
+                <div class="ml-posture-row">
+                    <div>
+                        <p class="ml-posture-title">Immutable Data Access Logs</p>
+                        <p class="ml-posture-sub">Every read &amp; export event audited</p>
+                    </div>
+                    <span class="ml-posture-status">Audited 24/7</span>
+                </div>
+                <div class="ml-posture-row">
+                    <div>
+                        <p class="ml-posture-title">FHIR &amp; De-Identification</p>
+                        <p class="ml-posture-sub">PII stripped from analytics pipelines</p>
+                    </div>
+                    <span class="ml-posture-status">Verified</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Core Security Pillars -->
+    <section class="ml-band-gray">
+        <div class="ml-wrap">
+            <div class="ml-sec-head">
+                <div class="ml-pill-tag" style="background-color:#ffffff;">Security Architecture</div>
+                <h2 class="ml-h2">Six foundational controls protecting patient data</h2>
+                <p class="ml-sub">Designed from the ground up to meet international healthcare privacy standards and enterprise governance requirements.</p>
+            </div>
+
+            <div class="ml-pillars-grid">
+                <div class="ml-pillar-card">
+                    <div class="ml-pillar-icon">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                    </div>
+                    <h3 class="ml-pillar-title">AES-256 &amp; TLS 1.3</h3>
+                    <p class="ml-pillar-desc">All clinical documents, lab PDFs, and prescriptions are encrypted at rest and transmitted exclusively over TLS 1.3 channels.</p>
+                </div>
+
+                <div class="ml-pillar-card">
+                    <div class="ml-pillar-icon">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><polyline points="17 11 19 13 23 9"/></svg>
+                    </div>
+                    <h3 class="ml-pillar-title">Explicit Consent Management</h3>
+                    <p class="ml-pillar-desc">Patients grant or revoke record access per provider with timestamped consent records and IP-verified audit trails.</p>
+                </div>
+
+                <div class="ml-pillar-card">
+                    <div class="ml-pillar-icon">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                    </div>
+                    <h3 class="ml-pillar-title">Full Access Audit Trail</h3>
+                    <p class="ml-pillar-desc">Every view, download, or modification of a medical record is logged with actor identity, role, timestamp, and clinical purpose.</p>
+                </div>
+
+                <div class="ml-pillar-card">
+                    <div class="ml-pillar-icon">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>
+                    </div>
+                    <h3 class="ml-pillar-title">Automated De-Identification</h3>
+                    <p class="ml-pillar-desc">Clinical analytics and knowledge graphs operate strictly on anonymized case hashes with all personal identifiers stripped.</p>
+                </div>
+
+                <div class="ml-pillar-card">
+                    <div class="ml-pillar-icon">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                    </div>
+                    <h3 class="ml-pillar-title">PMDC &amp; Lab Verification</h3>
+                    <p class="ml-pillar-desc">Every practicing physician and partner laboratory undergoes credential verification before receiving clinical portal access.</p>
+                </div>
+
+                <div class="ml-pillar-card">
+                    <div class="ml-pillar-icon">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+                    </div>
+                    <h3 class="ml-pillar-title">Rate-Limited &amp; Hardened APIs</h3>
+                    <p class="ml-pillar-desc">JWT-authenticated mobile and web APIs protected with strict per-endpoint rate limiting, CSRF guards, and secure payment webhooks.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Governance & Compliance -->
+    <section class="ml-band-white">
+        <div class="ml-wrap">
+            <div class="ml-gov-grid">
+                <div class="ml-gov-card">
+                    <h3 class="ml-h2" style="font-size:24px;">Data Governance &amp; Ownership</h3>
+                    <p class="ml-sub" style="font-size:14.5px;">You own your health data. MedLink acts strictly as a secure custodian.</p>
+                    <ul class="ml-gov-list">
+                        <li><span style="color:#2563eb; font-weight:700;">&#10003;</span> Export your complete medical history in standard FHIR/PDF formats anytime.</li>
+                        <li><span style="color:#2563eb; font-weight:700;">&#10003;</span> Zero third-party advertising or unauthorized data monetization.</li>
+                        <li><span style="color:#2563eb; font-weight:700;">&#10003;</span> Automated session timeouts and brute-force login protection.</li>
+                    </ul>
+                </div>
+
+                <div class="ml-gov-card">
+                    <h3 class="ml-h2" style="font-size:24px;">Secure Payments &amp; Infrastructure</h3>
+                    <p class="ml-sub" style="font-size:14.5px;">Financial transactions and media uploads are isolated on PCI-DSS compliant infrastructure.</p>
+                    <ul class="ml-gov-list">
+                        <li><span style="color:#2563eb; font-weight:700;">&#10003;</span> Card processing handled via Stripe with zero raw card numbers stored locally.</li>
+                        <li><span style="color:#2563eb; font-weight:700;">&#10003;</span> Continuous health monitoring and automated database backups.</li>
+                        <li><span style="color:#2563eb; font-weight:700;">&#10003;</span> Encrypted video consultation rooms via WebRTC.</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- CTA -->
+    <section class="ml-cta-banner">
+        <div class="ml-wrap">
+            <div class="ml-cta-box">
+                <div>
+                    <h2 class="ml-h2" style="margin-bottom:8px;">Your medical records belong under your control.</h2>
+                    <p class="ml-sub">Experience healthcare built on transparency, encryption, and verifiable trust.</p>
+                </div>
+                <div class="ml-btn-row">
+                    <a asp-area="Identity" asp-page="/Account/Register" class="ml-btn-primary">
+                        <span>Get Started Securely</span>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>
+                    </a>
+                    <a href="@Url.Action("Vision", "Home")" class="ml-btn-secondary">Read Our Vision</a>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>
+
+@await Html.PartialAsync("_Footer")
+

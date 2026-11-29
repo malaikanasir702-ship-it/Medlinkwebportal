@@ -1,0 +1,410 @@
+@{
+    ViewData["Title"] = "Our Vision | MedLink";
+}
+
+@await Html.PartialAsync("_PublicNav")
+
+<style>
+    .ml-vis-page {
+        background-color: #ffffff;
+        color: #0f172a;
+        padding-top: 68px;
+    }
+
+    .ml-wrap {
+        max-width: 1280px;
+        margin: 0 auto;
+    }
+
+    .ml-hero {
+        background-color: #ffffff;
+        padding: 88px 24px 72px;
+        border-bottom: 1px solid #e2e8f0;
+    }
+
+    .ml-hero-grid {
+        display: grid;
+        grid-template-columns: 1.15fr 0.85fr;
+        gap: 56px;
+        align-items: center;
+    }
+
+    .ml-pill-tag {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 14px;
+        border-radius: 9999px;
+        background-color: #f8fafc;
+        border: 1px solid #e2e8f0;
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: #0f172a;
+        margin-bottom: 22px;
+    }
+
+    .ml-h1 {
+        font-size: clamp(2.25rem, 4vw, 3.25rem);
+        font-weight: 800;
+        letter-spacing: -0.03em;
+        line-height: 1.1;
+        color: #0f172a;
+        margin: 0 0 20px;
+    }
+
+    .ml-lead {
+        font-size: 17px;
+        line-height: 1.7;
+        color: #475569;
+        margin: 0 0 32px;
+        max-width: 560px;
+    }
+
+    .ml-btn-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+
+    .ml-btn-primary {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        background-color: #2563eb;
+        color: #ffffff;
+        font-size: 14px;
+        font-weight: 600;
+        padding: 13px 26px;
+        border-radius: 9999px;
+        text-decoration: none;
+        transition: background-color 0.16s ease;
+    }
+
+    .ml-btn-primary:hover {
+        background-color: #1d4ed8;
+        color: #ffffff;
+    }
+
+    .ml-btn-secondary {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        background-color: #ffffff;
+        color: #0f172a;
+        border: 1px solid #cbd5e1;
+        font-size: 14px;
+        font-weight: 600;
+        padding: 13px 26px;
+        border-radius: 9999px;
+        text-decoration: none;
+        transition: background-color 0.16s ease, border-color 0.16s ease;
+    }
+
+    .ml-btn-secondary:hover {
+        background-color: #f8fafc;
+        border-color: #94a3b8;
+        color: #0f172a;
+    }
+
+    .ml-impact-bento {
+        background-color: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 24px;
+        padding: 20px;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+    }
+
+    .ml-impact-card {
+        background-color: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 16px;
+        padding: 22px 20px;
+    }
+
+    .ml-impact-num {
+        font-size: 28px;
+        font-weight: 800;
+        color: #0f172a;
+        letter-spacing: -0.025em;
+        margin: 0 0 4px;
+    }
+
+    .ml-impact-label {
+        font-size: 12.5px;
+        font-weight: 600;
+        color: #64748b;
+        margin: 0;
+    }
+
+    .ml-band-gray {
+        background-color: #f8fafc;
+        padding: 88px 24px;
+        border-bottom: 1px solid #e2e8f0;
+    }
+
+    .ml-band-white {
+        background-color: #ffffff;
+        padding: 88px 24px;
+        border-bottom: 1px solid #e2e8f0;
+    }
+
+    .ml-sec-head {
+        max-width: 680px;
+        margin-bottom: 48px;
+    }
+
+    .ml-h2 {
+        font-size: clamp(1.75rem, 3vw, 2.35rem);
+        font-weight: 800;
+        letter-spacing: -0.025em;
+        color: #0f172a;
+        margin: 0 0 12px;
+    }
+
+    .ml-sub {
+        font-size: 16px;
+        line-height: 1.65;
+        color: #475569;
+        margin: 0;
+    }
+
+    .ml-mission-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 20px;
+    }
+
+    .ml-mission-card {
+        background-color: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 20px;
+        padding: 30px 26px;
+    }
+
+    .ml-mission-kicker {
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: #2563eb;
+        margin: 0 0 12px;
+    }
+
+    .ml-mission-title {
+        font-size: 19px;
+        font-weight: 700;
+        color: #0f172a;
+        margin: 0 0 10px;
+    }
+
+    .ml-mission-desc {
+        font-size: 14px;
+        line-height: 1.65;
+        color: #475569;
+        margin: 0;
+    }
+
+    .ml-roadmap-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 20px;
+    }
+
+    .ml-roadmap-card {
+        background-color: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 20px;
+        padding: 28px;
+    }
+
+    .ml-roadmap-phase {
+        display: inline-block;
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        padding: 4px 10px;
+        border-radius: 9999px;
+        background-color: #ffffff;
+        border: 1px solid #e2e8f0;
+        color: #0f172a;
+        margin-bottom: 16px;
+    }
+
+    .ml-cta-banner {
+        background-color: #f8fafc;
+        padding: 80px 24px;
+    }
+
+    .ml-cta-box {
+        background-color: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 24px;
+        padding: 56px 40px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 32px;
+        flex-wrap: wrap;
+    }
+
+    @@media (max-width: 1024px) {
+        .ml-hero-grid {
+            grid-template-columns: 1fr;
+            gap: 36px;
+        }
+
+        .ml-mission-grid, .ml-roadmap-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    @@media (max-width: 640px) {
+        .ml-hero, .ml-band-gray, .ml-band-white, .ml-cta-banner {
+            padding: 56px 20px;
+        }
+
+        .ml-impact-bento {
+            grid-template-columns: 1fr;
+        }
+
+        .ml-cta-box {
+            padding: 36px 24px;
+        }
+    }
+</style>
+
+<main class="ml-vis-page">
+    <!-- Hero -->
+    <section class="ml-hero">
+        <div class="ml-wrap ml-hero-grid">
+            <div>
+                <div class="ml-pill-tag">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                    Our Vision
+                </div>
+                <h1 class="ml-h1">
+                    Borderless healthcare, <br />
+                    <span style="color:#2563eb;">unified on one standard.</span>
+                </h1>
+                <p class="ml-lead">
+                    Healthcare shouldn't be fragmented across disconnected clinics, paper prescriptions, and inaccessible specialists. MedLink is building the digital infrastructure that makes quality care immediate, portable, and global.
+                </p>
+                <div class="ml-btn-row">
+                    <a asp-area="Identity" asp-page="/Account/Register" class="ml-btn-primary">
+                        <span>Join the Platform</span>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>
+                    </a>
+                    <a href="@Url.Action("HowItWorks", "Home")" class="ml-btn-secondary">How it Works</a>
+                </div>
+            </div>
+
+            <div class="ml-impact-bento">
+                <div class="ml-impact-card">
+                    <p class="ml-impact-num">15+</p>
+                    <p class="ml-impact-label">Partner care countries</p>
+                </div>
+                <div class="ml-impact-card">
+                    <p class="ml-impact-num">200+</p>
+                    <p class="ml-impact-label">JCI accredited hospitals</p>
+                </div>
+                <div class="ml-impact-card">
+                    <p class="ml-impact-num">500+</p>
+                    <p class="ml-impact-label">Home diagnostic tests</p>
+                </div>
+                <div class="ml-impact-card">
+                    <p class="ml-impact-num">99.9%</p>
+                    <p class="ml-impact-label">Platform availability</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Mission Pillars -->
+    <section class="ml-band-gray">
+        <div class="ml-wrap">
+            <div class="ml-sec-head">
+                <div class="ml-pill-tag" style="background-color:#ffffff;">Strategic Pillars</div>
+                <h2 class="ml-h2">Three shifts driving modern clinical care</h2>
+                <p class="ml-sub">Every feature in MedLink is engineered around reducing friction between patients and verified medical outcomes.</p>
+            </div>
+
+            <div class="ml-mission-grid">
+                <div class="ml-mission-card">
+                    <p class="ml-mission-kicker">01 · Access</p>
+                    <h3 class="ml-mission-title">Zero-Barrier Specialist Care</h3>
+                    <p class="ml-mission-desc">Whether you need an urgent GP in 5 minutes or a second opinion from an international surgeon, distance never delays clinical guidance.</p>
+                </div>
+
+                <div class="ml-mission-card">
+                    <p class="ml-mission-kicker">02 · Interoperability</p>
+                    <h3 class="ml-mission-title">Portable FHIR Health Records</h3>
+                    <p class="ml-mission-desc">Lab diagnostics, imaging, and prescriptions belong in one structured timeline owned by the patient—readable by any authorized doctor.</p>
+                </div>
+
+                <div class="ml-mission-card">
+                    <p class="ml-mission-kicker">03 · Intelligence</p>
+                    <h3 class="ml-mission-title">Evidence-Backed Triage</h3>
+                    <p class="ml-mission-desc">AI-assisted symptom triage and anonymized clinical knowledge graphs help route patients faster while keeping licensed doctors in control.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Roadmap -->
+    <section class="ml-band-white">
+        <div class="ml-wrap">
+            <div class="ml-sec-head">
+                <div class="ml-pill-tag">Platform Roadmap</div>
+                <h2 class="ml-h2">Scaling connected care across regions</h2>
+                <p class="ml-sub">Expanding clinical integrations, payer partnerships, and cross-border medical coordination.</p>
+            </div>
+
+            <div class="ml-roadmap-grid">
+                <div class="ml-roadmap-card">
+                    <span class="ml-roadmap-phase">Phase 1 · Live</span>
+                    <h3 class="ml-mission-title">Core Telehealth &amp; Fulfillment</h3>
+                    <p class="ml-mission-desc">Video consultations, e-prescriptions, home lab collection, same-day pharmacy delivery, and medical tourism case coordination.</p>
+                </div>
+
+                <div class="ml-roadmap-card">
+                    <span class="ml-roadmap-phase">Phase 2 · Expanding</span>
+                    <h3 class="ml-mission-title">Payer &amp; Insurance Integration</h3>
+                    <p class="ml-mission-desc">Direct cashless claims verification, employer health coverage, and automated pre-authorization workflows.</p>
+                </div>
+
+                <div class="ml-roadmap-card">
+                    <span class="ml-roadmap-phase">Phase 3 · Horizon</span>
+                    <h3 class="ml-mission-title">Global Clinical Knowledge Network</h3>
+                    <p class="ml-mission-desc">Cross-border physician credentialing, preventive population analytics, and hospital-to-home continuous care.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- CTA -->
+    <section class="ml-cta-banner">
+        <div class="ml-wrap">
+            <div class="ml-cta-box">
+                <div>
+                    <h2 class="ml-h2" style="margin-bottom:8px;">Build the future of connected care with MedLink.</h2>
+                    <p class="ml-sub">Start using the platform as a patient, clinician, laboratory, or pharmacy partner.</p>
+                </div>
+                <div class="ml-btn-row">
+                    <a asp-area="Identity" asp-page="/Account/Register" class="ml-btn-primary">
+                        <span>Get Started</span>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>
+                    </a>
+                    <a href="/" class="ml-btn-secondary">Back to Home</a>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>
+
+@await Html.PartialAsync("_Footer")
+

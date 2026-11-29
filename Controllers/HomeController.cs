@@ -361,6 +361,21 @@ namespace MedLinkPortal.Controllers
             return View();
         }
 
+        public IActionResult HowItWorks()
+        {
+            return View();
+        }
+
+        public IActionResult Security()
+        {
+            return View();
+        }
+
+        public IActionResult Vision()
+        {
+            return View();
+        }
+
         public IActionResult Offline()
         {
             return View();

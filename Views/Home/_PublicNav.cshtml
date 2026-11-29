@@ -155,7 +155,7 @@
         </a>
 
         <div class="ml-pub-links">
-            <a href="/#features" class="ml-pub-link">Features</a>
+            <a href="@Url.Action("Features", "Home")" class="ml-pub-link @(currentAction == "Features" ? "active" : "")">Features</a>
             <a href="@Url.Action("HowItWorks", "Home")" class="ml-pub-link @(currentAction == "HowItWorks" ? "active" : "")">How it Works</a>
             <a href="@Url.Action("Security", "Home")" class="ml-pub-link @(currentAction == "Security" ? "active" : "")">Security</a>
             <a href="@Url.Action("Vision", "Home")" class="ml-pub-link @(currentAction == "Vision" ? "active" : "")">Vision</a>
@@ -172,7 +172,7 @@
     </div>
 
     <div id="pubMobileMenu" class="ml-pub-mobile-menu">
-        <a href="/#features" class="ml-pub-link">Features</a>
+        <a href="@Url.Action("Features", "Home")" class="ml-pub-link @(currentAction == "Features" ? "active" : "")">Features</a>
         <a href="@Url.Action("HowItWorks", "Home")" class="ml-pub-link @(currentAction == "HowItWorks" ? "active" : "")">How it Works</a>
         <a href="@Url.Action("Security", "Home")" class="ml-pub-link @(currentAction == "Security" ? "active" : "")">Security</a>
         <a href="@Url.Action("Vision", "Home")" class="ml-pub-link @(currentAction == "Vision" ? "active" : "")">Vision</a>

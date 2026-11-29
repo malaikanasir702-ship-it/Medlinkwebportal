@@ -14,7 +14,7 @@
         </div>
 
         <div class="hidden md:flex items-center gap-8 text-sm font-medium text-gray-600">
-            <a href="#features" class="hover:text-blue-600 transition-colors">Features</a>
+            <a href="@Url.Action("Features", "Home")" class="hover:text-blue-600 transition-colors">Features</a>
             <a href="@Url.Action("HowItWorks", "Home")" class="hover:text-blue-600 transition-colors">How it Works</a>
             <a href="@Url.Action("Security", "Home")" class="hover:text-blue-600 transition-colors">Security</a>
             <a href="@Url.Action("Vision", "Home")" class="hover:text-blue-600 transition-colors">Vision</a>
@@ -38,7 +38,7 @@
 
     <!-- Mobile Menu -->
     <div id="mobileMenu" class="md:hidden bg-white border-b border-gray-100 absolute w-full px-6 py-5 flex-col gap-3 hidden">
-        <a href="#features" class="text-base font-semibold text-gray-800 py-2">Features</a>
+        <a href="@Url.Action("Features", "Home")" class="text-base font-semibold text-gray-800 py-2">Features</a>
         <a href="@Url.Action("HowItWorks", "Home")" class="text-base font-semibold text-gray-800 py-2">How it Works</a>
         <a href="@Url.Action("Security", "Home")" class="text-base font-semibold text-gray-800 py-2">Security</a>
         <a href="@Url.Action("Vision", "Home")" class="text-base font-semibold text-gray-800 py-2">Vision</a>
@@ -272,9 +272,6 @@
 
 <!-- Testimonials -->
 @await Html.PartialAsync("_Testimonials")
-
-<!-- Feature Grid -->
-@await Html.PartialAsync("_FeatureGrid")
 
 <!-- Process Flow - REMOVED -->
 

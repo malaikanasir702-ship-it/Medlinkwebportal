@@ -1,0 +1,619 @@
+@{
+    ViewData["Title"] = "Platform Features | MedLink";
+}
+
+@await Html.PartialAsync("_PublicNav")
+
+<style>
+    .ml-feat-page {
+        background-color: #ffffff;
+        color: #0f172a;
+        padding-top: 68px;
+    }
+
+    .ml-wrap {
+        max-width: 1280px;
+        margin: 0 auto;
+    }
+
+    .ml-hero {
+        background-color: #ffffff;
+        padding: 88px 24px 72px;
+        border-bottom: 1px solid #e2e8f0;
+    }
+
+    .ml-hero-grid {
+        display: grid;
+        grid-template-columns: 1.15fr 0.85fr;
+        gap: 56px;
+        align-items: center;
+    }
+
+    .ml-pill-tag {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 14px;
+        border-radius: 9999px;
+        background-color: #f8fafc;
+        border: 1px solid #e2e8f0;
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: #0f172a;
+        margin-bottom: 22px;
+    }
+
+    .ml-h1 {
+        font-size: clamp(2.25rem, 4vw, 3.25rem);
+        font-weight: 800;
+        letter-spacing: -0.03em;
+        line-height: 1.1;
+        color: #0f172a;
+        margin: 0 0 20px;
+    }
+
+    .ml-lead {
+        font-size: 17px;
+        line-height: 1.7;
+        color: #475569;
+        margin: 0 0 32px;
+        max-width: 560px;
+    }
+
+    .ml-btn-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+
+    .ml-btn-primary {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        background-color: #2563eb;
+        color: #ffffff;
+        font-size: 14px;
+        font-weight: 600;
+        padding: 13px 26px;
+        border-radius: 9999px;
+        text-decoration: none;
+        transition: background-color 0.16s ease;
+    }
+
+    .ml-btn-primary:hover {
+        background-color: #1d4ed8;
+        color: #ffffff;
+    }
+
+    .ml-btn-secondary {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        background-color: #ffffff;
+        color: #0f172a;
+        border: 1px solid #cbd5e1;
+        font-size: 14px;
+        font-weight: 600;
+        padding: 13px 26px;
+        border-radius: 9999px;
+        text-decoration: none;
+        transition: background-color 0.16s ease, border-color 0.16s ease;
+    }
+
+    .ml-btn-secondary:hover {
+        background-color: #f8fafc;
+        border-color: #94a3b8;
+        color: #0f172a;
+    }
+
+    .ml-hero-bento {
+        background-color: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 24px;
+        padding: 20px;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+    }
+
+    .ml-hero-tile {
+        background-color: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 16px;
+        padding: 20px;
+    }
+
+    .ml-hero-tile-num {
+        font-size: 26px;
+        font-weight: 800;
+        color: #0f172a;
+        letter-spacing: -0.025em;
+        margin: 0 0 4px;
+    }
+
+    .ml-hero-tile-lbl {
+        font-size: 12.5px;
+        font-weight: 600;
+        color: #64748b;
+        margin: 0;
+    }
+
+    .ml-band-gray {
+        background-color: #f8fafc;
+        padding: 88px 24px;
+        border-bottom: 1px solid #e2e8f0;
+    }
+
+    .ml-band-white {
+        background-color: #ffffff;
+        padding: 88px 24px;
+        border-bottom: 1px solid #e2e8f0;
+    }
+
+    .ml-sec-head {
+        max-width: 680px;
+        margin-bottom: 48px;
+    }
+
+    .ml-h2 {
+        font-size: clamp(1.75rem, 3vw, 2.35rem);
+        font-weight: 800;
+        letter-spacing: -0.025em;
+        color: #0f172a;
+        margin: 0 0 12px;
+    }
+
+    .ml-sub {
+        font-size: 16px;
+        line-height: 1.65;
+        color: #475569;
+        margin: 0;
+    }
+
+    .ml-cap-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 20px;
+    }
+
+    .ml-cap-card {
+        background-color: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 20px;
+        padding: 28px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        transition: border-color 0.16s ease;
+    }
+
+    .ml-cap-card:hover {
+        border-color: #94a3b8;
+    }
+
+    .ml-cap-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 18px;
+    }
+
+    .ml-cap-icon {
+        width: 42px;
+        height: 42px;
+        border-radius: 12px;
+        background-color: #f8fafc;
+        border: 1px solid #e2e8f0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #2563eb;
+    }
+
+    .ml-cap-tag {
+        font-size: 11px;
+        font-weight: 700;
+        color: #334155;
+        background-color: #f8fafc;
+        border: 1px solid #e2e8f0;
+        padding: 4px 10px;
+        border-radius: 9999px;
+    }
+
+    .ml-cap-title {
+        font-size: 19px;
+        font-weight: 700;
+        color: #0f172a;
+        margin: 0 0 10px;
+    }
+
+    .ml-cap-desc {
+        font-size: 14px;
+        line-height: 1.65;
+        color: #475569;
+        margin: 0 0 20px;
+    }
+
+    .ml-cap-bullets {
+        list-style: none;
+        padding: 16px 0 0;
+        margin: 0;
+        border-top: 1px solid #f1f5f9;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px 16px;
+    }
+
+    .ml-cap-bullets li {
+        font-size: 12.5px;
+        font-weight: 500;
+        color: #334155;
+        display: flex;
+        align-items: center;
+        gap: 7px;
+    }
+
+    .ml-suite-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 20px;
+    }
+
+    .ml-suite-card {
+        background-color: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 20px;
+        padding: 28px;
+    }
+
+    .ml-suite-kicker {
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: #2563eb;
+        margin: 0 0 10px;
+    }
+
+    .ml-suite-list {
+        list-style: none;
+        padding: 0;
+        margin: 18px 0 0;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .ml-suite-list li {
+        font-size: 14px;
+        color: #334155;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .ml-cta-banner {
+        background-color: #f8fafc;
+        padding: 80px 24px;
+    }
+
+    .ml-cta-box {
+        background-color: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 24px;
+        padding: 56px 40px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 32px;
+        flex-wrap: wrap;
+    }
+
+    @@media (max-width: 1024px) {
+        .ml-hero-grid, .ml-cap-grid, .ml-suite-grid {
+            grid-template-columns: 1fr;
+            gap: 24px;
+        }
+    }
+
+    @@media (max-width: 640px) {
+        .ml-hero, .ml-band-gray, .ml-band-white, .ml-cta-banner {
+            padding: 56px 20px;
+        }
+
+        .ml-hero-bento, .ml-cap-bullets {
+            grid-template-columns: 1fr;
+        }
+
+        .ml-cta-box {
+            padding: 36px 24px;
+        }
+    }
+</style>
+
+<main class="ml-feat-page">
+    <!-- Hero -->
+    <section class="ml-hero">
+        <div class="ml-wrap ml-hero-grid">
+            <div>
+                <div class="ml-pill-tag">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+                    Core Capabilities
+                </div>
+                <h1 class="ml-h1">
+                    Everything you need in <br />
+                    <span style="color:#2563eb;">one clinical platform.</span>
+                </h1>
+                <p class="ml-lead">
+                    From real-time specialist scheduling and HD video consultations to digital prescriptions, home diagnostics, and unified health records—engineered for patients and care teams.
+                </p>
+                <div class="ml-btn-row">
+                    <a asp-area="Identity" asp-page="/Account/Register" class="ml-btn-primary">
+                        <span>Get Started</span>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>
+                    </a>
+                    <a href="#capabilities" class="ml-btn-secondary">Explore Capabilities</a>
+                </div>
+            </div>
+
+            <div class="ml-hero-bento">
+                <div class="ml-hero-tile">
+                    <p class="ml-hero-tile-num">8 Modules</p>
+                    <p class="ml-hero-tile-lbl">Integrated care workflows</p>
+                </div>
+                <div class="ml-hero-tile">
+                    <p class="ml-hero-tile-num">1080p</p>
+                    <p class="ml-hero-tile-lbl">Encrypted WebRTC video</p>
+                </div>
+                <div class="ml-hero-tile">
+                    <p class="ml-hero-tile-num">FHIR R4</p>
+                    <p class="ml-hero-tile-lbl">Interoperable health records</p>
+                </div>
+                <div class="ml-hero-tile">
+                    <p class="ml-hero-tile-num">24/7</p>
+                    <p class="ml-hero-tile-lbl">Triage, pharmacy &amp; labs</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 8 Detailed Capabilities -->
+    <section id="capabilities" class="ml-band-gray">
+        <div class="ml-wrap">
+            <div class="ml-sec-head">
+                <div class="ml-pill-tag" style="background-color:#ffffff;">Platform Modules</div>
+                <h2 class="ml-h2">Eight core capabilities built to work together</h2>
+                <p class="ml-sub">Every module shares one unified patient timeline, eliminating duplicate data entry and fragmented follow-ups.</p>
+            </div>
+
+            <div class="ml-cap-grid">
+                <!-- 1. Smart Scheduling -->
+                <div class="ml-cap-card">
+                    <div>
+                        <div class="ml-cap-top">
+                            <div class="ml-cap-icon">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                            </div>
+                            <span class="ml-cap-tag">Scheduling</span>
+                        </div>
+                        <h3 class="ml-cap-title">Smart Scheduling</h3>
+                        <p class="ml-cap-desc">Browse verified specialists by live availability, ratings, specialty, and consultation fee with instant slot locking and zero double-booking.</p>
+                    </div>
+                    <ul class="ml-cap-bullets">
+                        <li><span style="color:#2563eb;">&#10003;</span> Live calendar sync</li>
+                        <li><span style="color:#2563eb;">&#10003;</span> Instant GP triage</li>
+                        <li><span style="color:#2563eb;">&#10003;</span> Automated reminders</li>
+                        <li><span style="color:#2563eb;">&#10003;</span> One-tap rescheduling</li>
+                    </ul>
+                </div>
+
+                <!-- 2. Expert Profiles -->
+                <div class="ml-cap-card">
+                    <div>
+                        <div class="ml-cap-top">
+                            <div class="ml-cap-icon">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                            </div>
+                            <span class="ml-cap-tag">Credentialing</span>
+                        </div>
+                        <h3 class="ml-cap-title">Verified Expert Profiles</h3>
+                        <p class="ml-cap-desc">Review PMDC-verified qualifications, hospital affiliations, clinical case volume, and authenticated patient feedback before booking.</p>
+                    </div>
+                    <ul class="ml-cap-bullets">
+                        <li><span style="color:#2563eb;">&#10003;</span> PMDC license checks</li>
+                        <li><span style="color:#2563eb;">&#10003;</span> Specialty filtering</li>
+                        <li><span style="color:#2563eb;">&#10003;</span> Verified reviews</li>
+                        <li><span style="color:#2563eb;">&#10003;</span> Transparent fees</li>
+                    </ul>
+                </div>
+
+                <!-- 3. Unified Health Records -->
+                <div class="ml-cap-card">
+                    <div>
+                        <div class="ml-cap-top">
+                            <div class="ml-cap-icon">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+                            </div>
+                            <span class="ml-cap-tag">FHIR Vault</span>
+                        </div>
+                        <h3 class="ml-cap-title">Unified Health Records</h3>
+                        <p class="ml-cap-desc">Encrypted cloud storage for medical history, imaging scans, prescriptions, and diagnostic lab PDFs with explicit patient consent control.</p>
+                    </div>
+                    <ul class="ml-cap-bullets">
+                        <li><span style="color:#2563eb;">&#10003;</span> AES-256 encrypted</li>
+                        <li><span style="color:#2563eb;">&#10003;</span> FHIR exportable</li>
+                        <li><span style="color:#2563eb;">&#10003;</span> Revocable access</li>
+                        <li><span style="color:#2563eb;">&#10003;</span> Full audit logs</li>
+                    </ul>
+                </div>
+
+                <!-- 4. HD Video Consultation -->
+                <div class="ml-cap-card">
+                    <div>
+                        <div class="ml-cap-top">
+                            <div class="ml-cap-icon">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
+                            </div>
+                            <span class="ml-cap-tag">Telehealth</span>
+                        </div>
+                        <h3 class="ml-cap-title">HD Video Consultation</h3>
+                        <p class="ml-cap-desc">Browser and mobile WebRTC video rooms with screen-sharing for reviewing X-rays and lab reports, plus consultation transcription history.</p>
+                    </div>
+                    <ul class="ml-cap-bullets">
+                        <li><span style="color:#2563eb;">&#10003;</span> 1080p WebRTC rooms</li>
+                        <li><span style="color:#2563eb;">&#10003;</span> Screen sharing</li>
+                        <li><span style="color:#2563eb;">&#10003;</span> Auto transcription</li>
+                        <li><span style="color:#2563eb;">&#10003;</span> In-call notes</li>
+                    </ul>
+                </div>
+
+                <!-- 5. Digital Prescriptions -->
+                <div class="ml-cap-card">
+                    <div>
+                        <div class="ml-cap-top">
+                            <div class="ml-cap-icon">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                            </div>
+                            <span class="ml-cap-tag">Pharmacy</span>
+                        </div>
+                        <h3 class="ml-cap-title">Digital Prescriptions</h3>
+                        <p class="ml-cap-desc">Structured e-prescriptions sent directly to your profile, verified by licensed pharmacists, and fulfilled with same-day doorstep delivery.</p>
+                    </div>
+                    <ul class="ml-cap-bullets">
+                        <li><span style="color:#2563eb;">&#10003;</span> Dosage &amp; duration</li>
+                        <li><span style="color:#2563eb;">&#10003;</span> Pharmacist review</li>
+                        <li><span style="color:#2563eb;">&#10003;</span> Refill reminders</li>
+                        <li><span style="color:#2563eb;">&#10003;</span> Live rider tracking</li>
+                    </ul>
+                </div>
+
+                <!-- 6. Secure Messaging -->
+                <div class="ml-cap-card">
+                    <div>
+                        <div class="ml-cap-top">
+                            <div class="ml-cap-icon">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                            </div>
+                            <span class="ml-cap-tag">Real-Time Chat</span>
+                        </div>
+                        <h3 class="ml-cap-title">Secure Messaging</h3>
+                        <p class="ml-cap-desc">Encrypted real-time SignalR messaging for asynchronous follow-up questions, report clarifications, and care coordination.</p>
+                    </div>
+                    <ul class="ml-cap-bullets">
+                        <li><span style="color:#2563eb;">&#10003;</span> Encrypted channels</li>
+                        <li><span style="color:#2563eb;">&#10003;</span> Report attachments</li>
+                        <li><span style="color:#2563eb;">&#10003;</span> Instant notifications</li>
+                        <li><span style="color:#2563eb;">&#10003;</span> Persistent thread log</li>
+                    </ul>
+                </div>
+
+                <!-- 7. Health Reminders & Diagnostics -->
+                <div class="ml-cap-card">
+                    <div>
+                        <div class="ml-cap-top">
+                            <div class="ml-cap-icon">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                            </div>
+                            <span class="ml-cap-tag">Diagnostics &amp; Alerts</span>
+                        </div>
+                        <h3 class="ml-cap-title">Health Reminders &amp; Home Labs</h3>
+                        <p class="ml-cap-desc">Automated alerts for upcoming appointments, medication schedules, and home phlebotomist lab sample pickups with digital report delivery.</p>
+                    </div>
+                    <ul class="ml-cap-bullets">
+                        <li><span style="color:#2563eb;">&#10003;</span> 500+ lab tests</li>
+                        <li><span style="color:#2563eb;">&#10003;</span> Free home collection</li>
+                        <li><span style="color:#2563eb;">&#10003;</span> Push &amp; email alerts</li>
+                        <li><span style="color:#2563eb;">&#10003;</span> Screening schedules</li>
+                    </ul>
+                </div>
+
+                <!-- 8. Provider Dashboard -->
+                <div class="ml-cap-card">
+                    <div>
+                        <div class="ml-cap-top">
+                            <div class="ml-cap-icon">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/></svg>
+                            </div>
+                            <span class="ml-cap-tag">Clinical Ops</span>
+                        </div>
+                        <h3 class="ml-cap-title">Provider &amp; Fulfillment Dashboards</h3>
+                        <p class="ml-cap-desc">Purpose-built workspaces for physicians, lab managers, pharmacists, and medical tourism coordinators to manage queues, payouts, and referrals.</p>
+                    </div>
+                    <ul class="ml-cap-bullets">
+                        <li><span style="color:#2563eb;">&#10003;</span> Waiting room queue</li>
+                        <li><span style="color:#2563eb;">&#10003;</span> Walk-in patient logs</li>
+                        <li><span style="color:#2563eb;">&#10003;</span> Specialist referrals</li>
+                        <li><span style="color:#2563eb;">&#10003;</span> Wallet &amp; settlements</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Role Suite -->
+    <section class="ml-band-white">
+        <div class="ml-wrap">
+            <div class="ml-sec-head">
+                <div class="ml-pill-tag">Cross-Platform Suite</div>
+                <h2 class="ml-h2">Web portal and mobile app in real-time sync</h2>
+                <p class="ml-sub">Every consultation, prescription, and diagnostic update reflects immediately across desktop and mobile.</p>
+            </div>
+
+            <div class="ml-suite-grid">
+                <div class="ml-suite-card">
+                    <p class="ml-suite-kicker">Patient Experience</p>
+                    <h3 class="ml-cap-title">Care Without Friction</h3>
+                    <ul class="ml-suite-list">
+                        <li><span style="color:#2563eb; font-weight:700;">&#10003;</span> Instant &amp; scheduled doctor bookings</li>
+                        <li><span style="color:#2563eb; font-weight:700;">&#10003;</span> Stripe &amp; bank-verified checkout</li>
+                        <li><span style="color:#2563eb; font-weight:700;">&#10003;</span> International medical tourism visas</li>
+                    </ul>
+                </div>
+
+                <div class="ml-suite-card">
+                    <p class="ml-suite-kicker">Clinical Practice</p>
+                    <h3 class="ml-cap-title">Streamlined Consultations</h3>
+                    <ul class="ml-suite-list">
+                        <li><span style="color:#2563eb; font-weight:700;">&#10003;</span> Reusable prescription templates</li>
+                        <li><span style="color:#2563eb; font-weight:700;">&#10003;</span> Follow-up reminders &amp; peak analytics</li>
+                        <li><span style="color:#2563eb; font-weight:700;">&#10003;</span> Clinic staff &amp; CPD tracking</li>
+                    </ul>
+                </div>
+
+                <div class="ml-suite-card">
+                    <p class="ml-suite-kicker">Enterprise Governance</p>
+                    <h3 class="ml-cap-title">Built for Compliance</h3>
+                    <ul class="ml-suite-list">
+                        <li><span style="color:#2563eb; font-weight:700;">&#10003;</span> Granular consent &amp; data access logs</li>
+                        <li><span style="color:#2563eb; font-weight:700;">&#10003;</span> De-identified clinical analytics</li>
+                        <li><span style="color:#2563eb; font-weight:700;">&#10003;</span> Webhook &amp; partner API integrations</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- CTA -->
+    <section class="ml-cta-banner">
+        <div class="ml-wrap">
+            <div class="ml-cta-box">
+                <div>
+                    <h2 class="ml-h2" style="margin-bottom:8px;">Ready to explore MedLink in action?</h2>
+                    <p class="ml-sub">Create your account to book a consultation, order medicines, or connect your clinic.</p>
+                </div>
+                <div class="ml-btn-row">
+                    <a asp-area="Identity" asp-page="/Account/Register" class="ml-btn-primary">
+                        <span>Get Started</span>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>
+                    </a>
+                    <a href="@Url.Action("HowItWorks", "Home")" class="ml-btn-secondary">How it Works</a>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>
+
+@await Html.PartialAsync("_Footer")
+

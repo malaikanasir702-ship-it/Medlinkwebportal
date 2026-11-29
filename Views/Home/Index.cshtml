@@ -65,7 +65,7 @@
                 <h1 class="text-4xl md:text-5xl xl:text-6xl font-bold text-gray-900 leading-tight mb-6 tracking-tight fade-up" data-animate>
                     Precision <br />
                     Healthcare, <br />
-                    <span class="gradient-text">Without Borders.</span>
+                    <span style="color:#2563eb;">Without Borders.</span>
                 </h1>
 
                 <p class="text-base md:text-lg text-gray-600 max-w-lg mb-8 leading-relaxed fade-up delay-200" data-animate>
@@ -118,8 +118,8 @@
                 </div>
             </div>
 
-            <!-- Right Column: Visual Composition -->
-            <div class="hero-visual-col relative h-[350px] md:h-[400px] xl:h-[450px] flex items-center justify-center zoom-in duration-1000" data-animate
+            <!-- Right Column: Visual Composition (hidden on mobile) -->
+            <div class="hero-visual-col hidden lg:flex relative h-[350px] md:h-[400px] xl:h-[450px] items-center justify-center zoom-in duration-1000" data-animate
                  onmouseenter="this.classList.add('hovered')" onmouseleave="this.classList.remove('hovered')">
                 <!-- Main Image Base -->
                 <div class="hero-main-image relative w-full max-w-xs xl:max-w-sm aspect-[4/5] bg-white rounded-[2rem] shadow-lg overflow-hidden border border-gray-100 transition-all duration-700 ease-out scale-100 hover:scale-105 hover:shadow-blue-500/10">
@@ -200,21 +200,49 @@
 
     @@keyframes float {
         0%, 100% {
-            transform: translateY(0) rotate(-6deg);
+            transform: translateY(0);
         }
 
         50% {
-            transform: translateY(-8px) rotate(-6deg);
+            transform: translateY(-8px);
         }
     }
 
     @@keyframes float-delayed {
         0%, 100% {
-            transform: translateY(0) rotate(6deg);
+            transform: translateY(0);
         }
 
         50% {
-            transform: translateY(-6px) rotate(6deg);
+            transform: translateY(-6px);
+        }
+    }
+
+    @@media (max-width: 1023px) {
+        .hero-visual-col {
+            display: none !important;
+        }
+
+        .hero-content {
+            align-items: flex-start !important;
+            text-align: left !important;
+            padding: 0 4px;
+        }
+
+        .hero-content h1,
+        .hero-content p {
+            text-align: left !important;
+        }
+
+        .hero-cta-group {
+            align-items: stretch !important;
+            justify-content: flex-start !important;
+        }
+
+        .hero-trust-bar {
+            flex-wrap: wrap !important;
+            justify-content: flex-start !important;
+            gap: 14px !important;
         }
     }
 

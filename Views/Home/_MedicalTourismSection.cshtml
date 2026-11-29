@@ -120,18 +120,24 @@
     }
 
     @@media (max-width: 960px) {
+        .ml-sec-tourism {
+            padding-bottom: 0;
+        }
+
         .ml-tourism-edge-media {
             position: static;
             width: 100%;
             margin-top: 36px;
             justify-content: center;
+            overflow: hidden;
         }
 
         .ml-tourism-edge-media img {
-            max-height: 360px;
-            object-fit: contain;
-            object-position: center;
-            transform: rotate(90deg);
+            width: 100%;
+            height: auto;
+            object-fit: cover;
+            transform: rotate(90deg) scale(1.42);
+            display: block;
         }
     }
 

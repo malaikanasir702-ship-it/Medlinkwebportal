@@ -1,7 +1,7 @@
 <style>
     .ml-sec-tourism {
         background-color: #ffffff;
-        padding: 88px 24px;
+        padding: 96px 24px;
         border-top: 1px solid #e2e8f0;
     }
 
@@ -16,17 +16,20 @@
     }
 
     .ml-dest-list {
-        display: flex;
-        flex-direction: column;
+        background-color: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 16px;
+        overflow: hidden;
+        margin-bottom: 12px;
     }
 
     .ml-dest-row {
         display: flex;
         align-items: center;
         justify-content: space-between;
-        padding: 16px 24px;
+        padding: 15px 20px;
         border-bottom: 1px solid #f1f5f9;
-        transition: background-color 0.18s ease;
+        transition: background-color 0.16s ease;
     }
 
     .ml-dest-row:last-child {
@@ -41,11 +44,6 @@
         display: flex;
         align-items: center;
         gap: 14px;
-        transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-
-    .ml-dest-row:hover .ml-dest-left {
-        transform: translateX(4px);
     }
 
     .ml-dest-pin {
@@ -59,14 +57,13 @@
         justify-content: center;
         flex-shrink: 0;
         color: #0f172a;
-        transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
+        transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
     }
 
     .ml-dest-row:hover .ml-dest-pin {
         background-color: #f5f3ff;
         border-color: #ddd6fe;
         color: #6d28d9;
-        transform: scale(1.05);
     }
 
     .ml-dest-country {
@@ -91,20 +88,13 @@
     .ml-dest-tag {
         font-size: 12px;
         font-weight: 600;
-        color: #334155;
-        background-color: #f8fafc;
-        border: 1px solid #e2e8f0;
-        padding: 5px 10px;
-        border-radius: 6px;
+        color: #5b21b6;
+        background-color: #f5f3ff;
+        border: 1px solid #ddd6fe;
+        padding: 5px 12px;
+        border-radius: 9999px;
         white-space: nowrap;
         margin-left: 12px;
-        transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
-    }
-
-    .ml-dest-row:hover .ml-dest-tag {
-        background-color: #f5f3ff;
-        border-color: #ddd6fe;
-        color: #6d28d9;
     }
 
     @@media (max-width: 640px) {
@@ -122,10 +112,6 @@
             margin-left: 52px;
         }
     }
-
-    @@media (prefers-reduced-motion: reduce) {
-        .ml-dest-row, .ml-dest-left, .ml-dest-pin, .ml-dest-tag { transition: none; }
-    }
 </style>
 
 <section id="medical-tourism" class="ml-sec-tourism">
@@ -135,12 +121,12 @@
             <!-- Left: Content -->
             <div class="fade-up" data-animate>
                 <div class="ml-eyebrow">
-                    <span class="ml-eyebrow-dot" style="background-color:#6d28d9;"></span>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6d28d9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
                     Medical Tourism
                 </div>
                 <h2 class="ml-sec-title">
                     World-class treatment, <br />
-                    <span class="ml-sec-title-muted">planned end-to-end.</span>
+                    <span style="color:#6d28d9;">planned end-to-end.</span>
                 </h2>
                 <p class="ml-sec-lead">
                     Connect with internationally accredited hospitals across Turkey, Thailand, Germany, and the UAE. MedLink handles everything — from pre-treatment consultations and visa assistance to accommodation and post-care follow-ups.
@@ -166,21 +152,19 @@
                 <div>
                     <a asp-area="Identity" asp-page="/Account/Login" class="ml-cta-btn ml-cta-violet">
                         <span>Explore Medical Tourism</span>
-                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="ml-cta-arrow"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>
                     </a>
                 </div>
             </div>
 
-            <!-- Right: Destination Cards -->
+            <!-- Right: Bento Visual Card -->
             <div class="fade-up delay-200" data-animate>
-                <div class="ml-corp-card">
-                    <!-- Card Header -->
-                    <div class="ml-corp-card-head">
-                        <p class="ml-corp-card-label">Top Destinations</p>
-                        <span class="ml-corp-card-meta">JCI Accredited</span>
+                <div class="ml-bento-wrap">
+                    <div class="ml-bento-head">
+                        <p class="ml-bento-label">Top Destinations</p>
+                        <span class="ml-bento-pill">JCI Accredited</span>
                     </div>
 
-                    <!-- Destination List -->
                     <div class="ml-dest-list">
                         @foreach (var dest in new[] {
                             new { country = "Turkey", city = "Istanbul", specialty = "Hair Transplant · Oncology · Dental", saving = "Up to 70% savings" },
@@ -204,19 +188,18 @@
                         }
                     </div>
 
-                    <!-- Card Footer Stats -->
-                    <div class="ml-corp-stats">
-                        <div class="ml-corp-stat">
-                            <p class="ml-corp-stat-label">Partner hospitals</p>
-                            <p class="ml-corp-stat-val">200+</p>
+                    <div class="ml-bento-stats">
+                        <div class="ml-bento-stat-card">
+                            <p class="ml-bento-stat-label">Partner hospitals</p>
+                            <p class="ml-bento-stat-val">200+</p>
                         </div>
-                        <div class="ml-corp-stat">
-                            <p class="ml-corp-stat-label">Countries</p>
-                            <p class="ml-corp-stat-val">15+</p>
+                        <div class="ml-bento-stat-card">
+                            <p class="ml-bento-stat-label">Countries</p>
+                            <p class="ml-bento-stat-val">15+</p>
                         </div>
-                        <div class="ml-corp-stat">
-                            <p class="ml-corp-stat-label">Patients served</p>
-                            <p class="ml-corp-stat-val">8,000+</p>
+                        <div class="ml-bento-stat-card">
+                            <p class="ml-bento-stat-label">Patients served</p>
+                            <p class="ml-bento-stat-val">8,000+</p>
                         </div>
                     </div>
                 </div>

@@ -126,7 +126,9 @@
 
         .ml-tourism-edge-media {
             position: static;
-            width: 100%;
+            width: calc(100% + 48px);
+            margin-left: -24px;
+            margin-right: -24px;
             margin-top: 36px;
             justify-content: center;
             overflow: hidden;
@@ -143,7 +145,13 @@
 
     @@media (max-width: 640px) {
         .ml-sec-tourism {
-            padding: 64px 20px;
+            padding: 64px 20px 0 20px;
+        }
+
+        .ml-tourism-edge-media {
+            width: calc(100% + 40px);
+            margin-left: -20px;
+            margin-right: -20px;
         }
 
         .ml-dest-row {

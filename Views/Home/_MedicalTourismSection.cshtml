@@ -157,51 +157,10 @@
                 </div>
             </div>
 
-            <!-- Right: Bento Visual Card -->
+            <!-- Right: Visual Media -->
             <div class="fade-up delay-200" data-animate>
-                <div class="ml-bento-wrap">
-                    <div class="ml-bento-head">
-                        <p class="ml-bento-label">Top Destinations</p>
-                        <span class="ml-bento-pill">JCI Accredited</span>
-                    </div>
-
-                    <div class="ml-dest-list">
-                        @foreach (var dest in new[] {
-                            new { country = "Turkey", city = "Istanbul", specialty = "Hair Transplant · Oncology · Dental", saving = "Up to 70% savings" },
-                            new { country = "Thailand", city = "Bangkok", specialty = "Orthopaedics · Cardiac · Wellness", saving = "Up to 65% savings" },
-                            new { country = "Germany", city = "Munich", specialty = "Neurology · Cancer · Rare Diseases", saving = "World-class precision" },
-                            new { country = "UAE", city = "Dubai", specialty = "Fertility · Cardiology · Aesthetics", saving = "Premium concierge care" }
-                        })
-                        {
-                            <div class="ml-dest-row">
-                                <div class="ml-dest-left">
-                                    <div class="ml-dest-pin">
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-                                    </div>
-                                    <div>
-                                        <p class="ml-dest-country">@dest.country <span class="ml-dest-city">· @dest.city</span></p>
-                                        <p class="ml-dest-spec">@dest.specialty</p>
-                                    </div>
-                                </div>
-                                <span class="ml-dest-tag">@dest.saving</span>
-                            </div>
-                        }
-                    </div>
-
-                    <div class="ml-bento-stats">
-                        <div class="ml-bento-stat-card">
-                            <p class="ml-bento-stat-label">Partner hospitals</p>
-                            <p class="ml-bento-stat-val">200+</p>
-                        </div>
-                        <div class="ml-bento-stat-card">
-                            <p class="ml-bento-stat-label">Countries</p>
-                            <p class="ml-bento-stat-val">15+</p>
-                        </div>
-                        <div class="ml-bento-stat-card">
-                            <p class="ml-bento-stat-label">Patients served</p>
-                            <p class="ml-bento-stat-val">8,000+</p>
-                        </div>
-                    </div>
+                <div class="ml-section-media">
+                    <img src="/images/Glossy%20Global%20Telemedicine%20Stethoscope.png" alt="Global Medical Tourism" />
                 </div>
             </div>
 

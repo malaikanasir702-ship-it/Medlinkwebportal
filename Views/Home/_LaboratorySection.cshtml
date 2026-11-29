@@ -94,47 +94,10 @@
     <div class="ml-sec-inner">
         <div class="ml-sec-grid">
 
-            <!-- Left: Bento Visual Card -->
+            <!-- Left: Visual Media -->
             <div class="fade-up" data-animate>
-                <div class="ml-lab-bento">
-                    <div class="ml-bento-head">
-                        <p class="ml-bento-label">Common Lab Tests</p>
-                        <span class="ml-bento-pill">ISO &amp; NABL Certified</span>
-                    </div>
-
-                    <div class="ml-lab-list">
-                        @foreach (var test in new[] {
-                            new { name = "Complete Blood Count (CBC)", time = "4–6 hrs", price = "Rs. 850" },
-                            new { name = "HbA1c (Diabetes)", time = "Same Day", price = "Rs. 1,200" },
-                            new { name = "Thyroid Panel (T3/T4/TSH)", time = "6–8 hrs", price = "Rs. 1,800" },
-                            new { name = "Lipid Profile", time = "Same Day", price = "Rs. 950" },
-                            new { name = "Liver Function Test (LFT)", time = "4–6 hrs", price = "Rs. 1,100" }
-                        })
-                        {
-                            <div class="ml-lab-row">
-                                <div>
-                                    <p class="ml-lab-name">@test.name</p>
-                                    <p class="ml-lab-time">Results in @test.time</p>
-                                </div>
-                                <span class="ml-lab-price">@test.price</span>
-                            </div>
-                        }
-                    </div>
-
-                    <div class="ml-bento-stats">
-                        <div class="ml-lab-stat-card">
-                            <p class="ml-bento-stat-label">Tests available</p>
-                            <p class="ml-bento-stat-val">500+</p>
-                        </div>
-                        <div class="ml-lab-stat-card">
-                            <p class="ml-bento-stat-label">Home collection</p>
-                            <p class="ml-bento-stat-val">Free</p>
-                        </div>
-                        <div class="ml-lab-stat-card">
-                            <p class="ml-bento-stat-label">Partner labs</p>
-                            <p class="ml-bento-stat-val">80+</p>
-                        </div>
-                    </div>
+                <div class="ml-section-media">
+                    <img src="/images/Translucent%20Pink%20Flower%20with%20Glossy%20Spiral%20Binding.png" alt="Diagnostic Labs" />
                 </div>
             </div>
 

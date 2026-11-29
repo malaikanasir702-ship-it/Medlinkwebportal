@@ -108,14 +108,20 @@
         color: #0f172a;
     }
 
-    .ml-summary-bento {
-        background-color: #f8fafc;
-        border: 1px solid #e2e8f0;
-        border-radius: 24px;
-        padding: 20px;
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 12px;
+    .ml-hero-media {
+        background-color: transparent;
+        border: none;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .ml-hero-media img {
+        width: 100%;
+        height: auto;
+        max-height: 440px;
+        object-fit: contain;
+        display: block;
     }
 
     .ml-stat-box {
@@ -369,22 +375,8 @@
                 </div>
             </div>
 
-            <div class="ml-summary-bento">
-                <div class="ml-stat-box">
-                    <p class="ml-stat-kicker">Avg. Booking</p>
-                    <p class="ml-stat-num">&lt; 45s</p>
-                    <p class="ml-stat-sub">Real-time slot lock</p>
-                </div>
-                <div class="ml-stat-box">
-                    <p class="ml-stat-kicker">Lab Turnaround</p>
-                    <p class="ml-stat-num">4–6 hrs</p>
-                    <p class="ml-stat-sub">Digital FHIR report</p>
-                </div>
-                <div class="ml-stat-box ml-stat-box-wide">
-                    <p class="ml-stat-kicker">End-to-End Synchronization</p>
-                    <p class="ml-stat-num">4 Connected Portals</p>
-                    <p class="ml-stat-sub">Patient, Doctor, Diagnostic Lab, and Pharmacy operate on one shared clinical record.</p>
-                </div>
+            <div class="ml-hero-media">
+                <img src="/images/Connected%20Care_%20Doctor%2C%20Child%2C%20and%20Stethoscope.png" alt="Connected Care" />
             </div>
         </div>
     </section>

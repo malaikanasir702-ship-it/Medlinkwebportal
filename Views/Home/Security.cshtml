@@ -108,14 +108,20 @@
         color: #0f172a;
     }
 
-    .ml-posture-bento {
-        background-color: #f8fafc;
-        border: 1px solid #e2e8f0;
-        border-radius: 24px;
-        padding: 20px;
+    .ml-hero-media {
+        background-color: transparent;
+        border: none;
         display: flex;
-        flex-direction: column;
-        gap: 12px;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .ml-hero-media img {
+        width: 100%;
+        height: auto;
+        max-height: 440px;
+        object-fit: contain;
+        display: block;
     }
 
     .ml-posture-row {
@@ -329,35 +335,8 @@
                 </div>
             </div>
 
-            <div class="ml-posture-bento">
-                <div class="ml-posture-row">
-                    <div>
-                        <p class="ml-posture-title">Encryption at Rest &amp; Transit</p>
-                        <p class="ml-posture-sub">AES-256 storage &amp; TLS 1.3 transport</p>
-                    </div>
-                    <span class="ml-posture-status">Enforced</span>
-                </div>
-                <div class="ml-posture-row">
-                    <div>
-                        <p class="ml-posture-title">Role-Based Access &amp; Consent</p>
-                        <p class="ml-posture-sub">Patient-controlled record permissions</p>
-                    </div>
-                    <span class="ml-posture-status">Active</span>
-                </div>
-                <div class="ml-posture-row">
-                    <div>
-                        <p class="ml-posture-title">Immutable Data Access Logs</p>
-                        <p class="ml-posture-sub">Every read &amp; export event audited</p>
-                    </div>
-                    <span class="ml-posture-status">Audited 24/7</span>
-                </div>
-                <div class="ml-posture-row">
-                    <div>
-                        <p class="ml-posture-title">FHIR &amp; De-Identification</p>
-                        <p class="ml-posture-sub">PII stripped from analytics pipelines</p>
-                    </div>
-                    <span class="ml-posture-status">Verified</span>
-                </div>
+            <div class="ml-hero-media">
+                <img src="/images/Glossy%20Blue%20Cybersecurity%20Lock%20Emblem%20(1).png" alt="Security" />
             </div>
         </div>
     </section>

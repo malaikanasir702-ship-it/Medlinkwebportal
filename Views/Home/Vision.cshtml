@@ -108,14 +108,20 @@
         color: #0f172a;
     }
 
-    .ml-impact-bento {
-        background-color: #f8fafc;
-        border: 1px solid #e2e8f0;
-        border-radius: 24px;
-        padding: 20px;
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 12px;
+    .ml-hero-media {
+        background-color: transparent;
+        border: none;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .ml-hero-media img {
+        width: 100%;
+        height: auto;
+        max-height: 440px;
+        object-fit: contain;
+        display: block;
     }
 
     .ml-impact-card {
@@ -303,23 +309,8 @@
                 </div>
             </div>
 
-            <div class="ml-impact-bento">
-                <div class="ml-impact-card">
-                    <p class="ml-impact-num">15+</p>
-                    <p class="ml-impact-label">Partner care countries</p>
-                </div>
-                <div class="ml-impact-card">
-                    <p class="ml-impact-num">200+</p>
-                    <p class="ml-impact-label">JCI accredited hospitals</p>
-                </div>
-                <div class="ml-impact-card">
-                    <p class="ml-impact-num">500+</p>
-                    <p class="ml-impact-label">Home diagnostic tests</p>
-                </div>
-                <div class="ml-impact-card">
-                    <p class="ml-impact-num">99.9%</p>
-                    <p class="ml-impact-label">Platform availability</p>
-                </div>
+            <div class="ml-hero-media">
+                <img src="/images/Neon%20Glass%20Helix%20Ribbon.png" alt="Vision" />
             </div>
         </div>
     </section>

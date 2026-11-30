@@ -118,6 +118,8 @@ namespace MedLinkPortal.Migrations
                     CONSTRAINT ""FK_TriageSessions_TriageRequests_TriageRequestId"" FOREIGN KEY (""TriageRequestId"") REFERENCES ""TriageRequests"" (""Id"") ON DELETE CASCADE
                 );
 
+                ALTER TABLE ""MedicalTourismRequests"" ADD COLUMN IF NOT EXISTS ""PreArrivalAppointmentId"" integer;
+
                 CREATE INDEX IF NOT EXISTS ""IX_MedicalTourismRequests_PreArrivalAppointmentId"" ON ""MedicalTourismRequests"" (""PreArrivalAppointmentId"");
                 CREATE INDEX IF NOT EXISTS ""IX_TriageRequests_AssignedDoctorId"" ON ""TriageRequests"" (""AssignedDoctorId"");
                 CREATE INDEX IF NOT EXISTS ""IX_TriageRequests_PatientUserId"" ON ""TriageRequests"" (""PatientUserId"");

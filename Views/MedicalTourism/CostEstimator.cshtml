@@ -5,69 +5,74 @@
     Layout = "~/Views/Shared/_DashboardLayout.cshtml";
 }
 
-<div class="relative min-h-[calc(100vh-100px)] -mt-6 -mx-8 px-8 py-10 overflow-hidden">
-    <!-- Cinematic Background Layer -->
-    <div class="absolute inset-0 pointer-events-none select-none overflow-hidden">
-        <div class="absolute top-[10%] left-[5%] w-[600px] h-[600px] bg-blue-100/30 rounded-full blur-[120px] animate-pulse"></div>
-        <div class="absolute bottom-[10%] right-[5%] w-[500px] h-[500px] bg-indigo-100/20 rounded-full blur-[100px] animate-pulse delay-1000"></div>
+<div class="max-w-6xl mx-auto py-6 px-4 space-y-6 pb-12">
+    <!-- Corporate Header -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200/70 pb-5">
+        <div>
+            <div class="flex items-center gap-2 mb-1">
+                <a href="@Url.Action("Index")" class="text-slate-400 hover:text-blue-600 transition-colors">
+                    <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+                </a>
+                <span class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">AI-Powered Comparison</span>
+            </div>
+            <h1 class="text-2xl font-bold text-slate-900 tracking-tight">
+                Treatment <span class="text-blue-600">Cost Estimator</span>
+            </h1>
+            <p class="text-slate-500 text-sm mt-0.5">
+                Compare treatment costs in Pakistan against international clinics and save up to 70%.
+            </p>
+        </div>
+        <a href="@Url.Action("RequestInbound")"
+           class="inline-flex items-center gap-2 px-4 py-2.5 bg-slate-900 text-white rounded-xl text-xs font-semibold hover:bg-blue-600 transition-all shadow-sm shrink-0">
+            <span>Get Custom Quote</span>
+            <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+        </a>
     </div>
 
-    <div class="relative z-10 max-w-6xl mx-auto space-y-12">
-        <!-- Header -->
-        <div class="text-center space-y-4">
-            <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-blue-50 border border-blue-100 text-blue-600 text-[10px] font-black uppercase tracking-[0.3em]">
-                <i data-lucide="calculator" class="w-3 h-3"></i>
-                AI-Powered Comparison
-            </div>
-            <h1 class="text-5xl font-black text-slate-900 tracking-tighter">Treatment <span class="text-blue-600">Cost Estimator</span></h1>
-            <p class="text-slate-500 font-medium max-w-2xl mx-auto">Compare global treatment costs and save up to 70% on world-class healthcare with MedLink.</p>
-        </div>
-
-        <!-- Estimator Tool -->
-        <div class="bg-white rounded-[40px] p-8 md:p-12 shadow-2xl shadow-slate-200/50 border border-slate-100">
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-12">
-                <!-- Selection Panel -->
-                <div class="space-y-8">
-                    <div class="space-y-4">
-                        <label class="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">Select Treatment Type</label>
-                        <select id="treatmentSelect" class="w-full px-6 py-4 bg-slate-50 border-none rounded-2xl font-bold text-slate-900 focus:ring-2 focus:ring-blue-500 transition-all cursor-pointer">
-                            <option value="dental">Dental Implants (Full Mouth)</option>
-                            <option value="cardiac">Cardiac Bypass Surgery</option>
-                            <option value="knee">Knee Replacement</option>
-                            <option value="laser">LASIK Eye Surgery (Both Eyes)</option>
-                            <option value="cosmetic">Rhinoplasty</option>
-                            <option value="ivf">IVF Treatment Cycle</option>
-                        </select>
-                    </div>
-
-                    <div class="p-8 bg-blue-600 rounded-[32px] text-white space-y-6 relative overflow-hidden group">
-                        <div class="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -mr-16 -mt-16 group-hover:scale-150 transition-transform duration-700"></div>
-                        <h3 class="text-xl font-black leading-tight relative z-10">Why prices vary?</h3>
-                        <p class="text-blue-100 text-sm font-medium leading-relaxed relative z-10">
-                            Costs vary due to local economic factors, labor costs, and facility overheads. 
-                            MedLink guarantees top-tier accredited hospitals regardless of the price point.
-                        </p>
-                        <div class="flex items-center gap-4 relative z-10">
-                            <i data-lucide="shield-check" class="w-6 h-6 text-blue-300"></i>
-                            <span class="text-xs font-black uppercase tracking-widest text-blue-200">ISO Accredited Care</span>
-                        </div>
-                    </div>
+    <!-- Estimator Tool -->
+    <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200/80">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <!-- Selection Panel -->
+            <div class="space-y-5">
+                <div class="space-y-1.5">
+                    <label class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block">Select Treatment Type</label>
+                    <select id="treatmentSelect"
+                            class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold text-slate-900 focus:bg-white focus:border-blue-400 focus:ring-2 focus:ring-blue-500/15 outline-none transition-all cursor-pointer">
+                        <option value="dental">Dental Implants (Full Mouth)</option>
+                        <option value="cardiac">Cardiac Bypass Surgery</option>
+                        <option value="knee">Knee Replacement</option>
+                        <option value="laser">LASIK Eye Surgery (Both Eyes)</option>
+                        <option value="cosmetic">Rhinoplasty</option>
+                        <option value="ivf">IVF Treatment Cycle</option>
+                    </select>
                 </div>
 
-                <!-- Results Panel -->
-                <div class="bg-slate-50 rounded-[32px] p-8 space-y-6">
-                    <h3 class="text-lg font-black text-slate-900 border-b border-slate-200 pb-4">Estimated Global Costs</h3>
-                    
-                    <div id="resultsContainer" class="space-y-4">
-                        <!-- Dynamic Results via JS -->
+                <div class="p-5 bg-blue-600 rounded-2xl text-white space-y-3">
+                    <h3 class="text-base font-bold">Why choose Pakistan?</h3>
+                    <p class="text-blue-100 text-xs leading-relaxed">
+                        Lower facility overheads and currency advantage mean international patients save 60–75% while receiving care at JCI &amp; ISO-accredited hospitals.
+                    </p>
+                    <div class="flex items-center gap-2 pt-1">
+                        <i data-lucide="shield-check" class="w-4 h-4 text-blue-200"></i>
+                        <span class="text-[11px] font-semibold uppercase tracking-wider text-blue-100">ISO Accredited Care</span>
                     </div>
+                </div>
+            </div>
 
-                    <div class="pt-6 border-t border-slate-200">
-                        <a href="@Url.Action("RequestInbound")" class="w-full flex items-center justify-center gap-3 px-8 py-5 bg-slate-900 text-white rounded-2xl font-black text-xs uppercase tracking-[0.2em] hover:bg-blue-600 transition-all shadow-xl group">
-                            <span>Get My Custom Quote</span>
-                            <i data-lucide="arrow-right" class="w-4 h-4 group-hover:translate-x-1 transition-transform"></i>
-                        </a>
-                    </div>
+            <!-- Results Panel -->
+            <div class="bg-slate-50 rounded-2xl p-5 border border-slate-200/70 space-y-4">
+                <h3 class="text-sm font-bold text-slate-900 border-b border-slate-200 pb-3">Estimated Cost Comparison</h3>
+
+                <div id="resultsContainer" class="space-y-2.5">
+                    <!-- Dynamic Results via JS -->
+                </div>
+
+                <div class="pt-3 border-t border-slate-200">
+                    <a href="@Url.Action("RequestInbound")"
+                       class="w-full flex items-center justify-center gap-2 px-5 py-2.5 bg-slate-900 text-white rounded-xl font-semibold text-xs hover:bg-blue-600 transition-all">
+                        <span>Get My Custom Quote</span>
+                        <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                    </a>
                 </div>
             </div>
         </div>

@@ -48,9 +48,7 @@ namespace MedLinkPortal.Controllers
 
         public IActionResult OutboundSelection()
         {
-            var model = GetBaseModel();
-            model.ActiveTab = "medical-tourism";
-            return View(model);
+            return RedirectToAction("InboundLanding");
         }
 
         public IActionResult WatchFilm()
@@ -215,10 +213,7 @@ namespace MedLinkPortal.Controllers
         [HttpGet]
         public IActionResult RequestOutbound(string destination)
         {
-            var model = GetBaseModel();
-            model.ActiveTab = "medical-tourism";
-            ViewBag.Destination = destination;
-            return View(model);
+            return RedirectToAction("RequestInbound");
         }
 
         [HttpPost]

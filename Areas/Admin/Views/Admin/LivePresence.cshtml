@@ -20,7 +20,7 @@
         <div class="flex items-center gap-3">
             <span id="lastUpdated" class="text-xs text-gray-400 font-medium"></span>
             <button onclick="loadPresence()" class="px-4 py-2 bg-slate-900 text-white rounded-xl text-xs font-bold uppercase tracking-widest hover:bg-blue-600 transition-all flex items-center gap-2">
-                <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Refresh
+                <i id="refreshIcon" class="fas fa-sync-alt text-xs"></i> Refresh
             </button>
         </div>
     </div>
@@ -60,7 +60,7 @@
             <div class="p-6 border-b border-gray-50 flex items-center justify-between">
                 <div class="flex items-center gap-3">
                     <div class="w-10 h-10 bg-blue-50 rounded-2xl flex items-center justify-center text-blue-600">
-                        <i data-lucide="stethoscope" class="w-5 h-5"></i>
+                        <i class="fas fa-stethoscope text-base"></i>
                     </div>
                     <div>
                         <h3 class="text-base font-bold text-gray-900">Doctors</h3>
@@ -85,7 +85,7 @@
             <div class="p-6 border-b border-gray-50 flex items-center justify-between">
                 <div class="flex items-center gap-3">
                     <div class="w-10 h-10 bg-amber-50 rounded-2xl flex items-center justify-center text-amber-600">
-                        <i data-lucide="users" class="w-5 h-5"></i>
+                        <i class="fas fa-users text-base"></i>
                     </div>
                     <div>
                         <h3 class="text-base font-bold text-gray-900">Active Patients</h3>
@@ -106,20 +106,21 @@
 
 @section Scripts {
 <script>
-    lucide.createIcons();
-
     let allDoctors = [];
     let allPatients = [];
     let doctorFilter = 'all';
     let patientFilter = 'all';
 
     async function loadPresence() {
+        const icon = document.getElementById('refreshIcon');
+        if (icon) icon.classList.add('fa-spin');
         try {
-            const res = await fetch('/Admin/Admin/GetLivePresenceData');
+            const res = await fetch('/Admin/Admin/GetLivePresenceData', { credentials: 'same-origin' });
+            if (!res.ok) throw new Error('HTTP ' + res.status);
             const data = await res.json();
 
-            allDoctors = data.doctors;
-            allPatients = data.patients;
+            allDoctors = data.doctors || [];
+            allPatients = data.patients || [];
 
             // Stats
             document.getElementById('stat-online').textContent = data.stats.totalOnlineDoctors;
@@ -136,6 +137,10 @@
                 'Updated: ' + new Date().toLocaleTimeString();
         } catch (e) {
             console.error('Failed to load presence:', e);
+            document.getElementById('doctorsList').innerHTML = '<div class="p-8 text-center text-red-500 text-sm">Failed to load doctors presence. Click Refresh to retry.</div>';
+            document.getElementById('patientsList').innerHTML = '<div class="p-8 text-center text-red-500 text-sm">Failed to load patients presence. Click Refresh to retry.</div>';
+        } finally {
+            if (icon) icon.classList.remove('fa-spin');
         }
     }
 
@@ -171,7 +176,7 @@
 
     function renderDoctors() {
         let docs = allDoctors;
-        if (doctorFilter === 'online') docs = docs.filter(d => d.isOnline && !d.isInConsultation);
+        if (doctorFilter === 'online') docs = docs.filter(d => d.isOnline);
         else if (doctorFilter === 'consultation') docs = docs.filter(d => d.isInConsultation);
         else if (doctorFilter === 'free') docs = docs.filter(d => d.isOnline && !d.isInConsultation);
 
@@ -211,7 +216,6 @@
                 </div>
             </div>`;
         }).join('');
-        lucide.createIcons();
     }
 
     function renderPatients() {

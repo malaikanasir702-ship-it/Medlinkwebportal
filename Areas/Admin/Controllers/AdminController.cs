@@ -371,8 +371,10 @@ namespace MedLinkPortal.Areas.Admin.Controllers
         [HttpGet]
         public async Task<IActionResult> GetLivePresenceData()
         {
-            var fifteenMinAgo = DateTime.UtcNow.AddMinutes(-15);
-            var today = DateTime.UtcNow.Date;
+            var now = DateTime.UtcNow;
+            var fifteenMinAgo = now.AddMinutes(-15);
+            var todayStart = now.Date;
+            var todayEnd = todayStart.AddDays(1);
 
             // ── Doctors ──────────────────────────────────────────────────────
             var doctors = await _context.Doctors
@@ -381,15 +383,42 @@ namespace MedLinkPortal.Areas.Admin.Controllers
                 .Where(d => !d.IsSuspended)
                 .ToListAsync();
 
+            var todayAppointments = await _context.Appointments
+                .AsNoTracking()
+                .Where(a => a.AppointmentDate >= todayStart && a.AppointmentDate < todayEnd)
+                .Select(a => new { a.DoctorId, a.UserId, a.Status, a.AppointmentDate })
+                .ToListAsync();
+
+            var activeTriageRequests = await _context.TriageRequests
+                .AsNoTracking()
+                .Where(t => t.Status == TriageStatus.DoctorAssigned || t.Status == TriageStatus.Pending || t.Status == TriageStatus.Escalated)
+                .Select(t => new { t.PatientUserId, t.AssignedDoctorUserId, t.Status })
+                .ToListAsync();
+
+            var triageDoctorUserIds = activeTriageRequests
+                .Where(t => t.Status == TriageStatus.DoctorAssigned && !string.IsNullOrEmpty(t.AssignedDoctorUserId))
+                .Select(t => t.AssignedDoctorUserId!)
+                .ToHashSet();
+
+            var triagePatientUserIds = activeTriageRequests
+                .Select(t => t.PatientUserId)
+                .ToHashSet();
+
+            var triageConsultingPatientIds = activeTriageRequests
+                .Where(t => t.Status == TriageStatus.DoctorAssigned)
+                .Select(t => t.PatientUserId)
+                .ToHashSet();
+
             var doctorData = doctors.Select(d =>
             {
-                // Determine login source: if has active SignalR → portal, else check mobile via JWT session marker
                 var isOnlinePortal = d.User != null && !string.IsNullOrEmpty(d.User.ActiveSignalRConnectionId);
                 var isOnline = d.Online || isOnlinePortal;
+                var isInTriage = !string.IsNullOrEmpty(d.UserId) && triageDoctorUserIds.Contains(d.UserId);
+                var inConsultation = d.IsInConsultation || isInTriage;
 
                 string statusLabel;
                 string statusClass;
-                if (d.IsInConsultation)
+                if (inConsultation)
                 {
                     statusLabel = "In Consultation";
                     statusClass = "consultation";
@@ -405,6 +434,8 @@ namespace MedLinkPortal.Areas.Admin.Controllers
                     statusClass = "offline";
                 }
 
+                var docAppts = todayAppointments.Where(a => a.DoctorId == d.Id).ToList();
+
                 return new
                 {
                     id = d.Id,
@@ -413,29 +444,49 @@ namespace MedLinkPortal.Areas.Admin.Controllers
                     image = d.Image,
                     status = statusLabel,
                     statusClass,
-                    isInConsultation = d.IsInConsultation,
+                    isInConsultation = inConsultation,
                     isOnline,
                     isOnlinePortal,
-                    todayAppointments = _context.Appointments
-                        .Count(a => a.DoctorId == d.Id && a.AppointmentDate.Date == today),
-                    completedToday = _context.Appointments
-                        .Count(a => a.DoctorId == d.Id && a.AppointmentDate.Date == today && a.Status == "Completed"),
+                    todayAppointments = docAppts.Count,
+                    completedToday = docAppts.Count(a => a.Status == "Completed"),
                 };
             }).OrderByDescending(d => d.isInConsultation)
               .ThenByDescending(d => d.isOnline)
               .ToList();
 
-            // ── Patients (active sessions) ─────────────────────────────────
+            // ── Patients (active sessions + SignalR + active triage) ─────────
             var activeSessions = await _context.UserSessions
                 .AsNoTracking()
                 .Where(s => !s.IsRevoked && s.LastSeen >= fifteenMinAgo)
                 .ToListAsync();
 
-            var activeUserIds = activeSessions.Select(s => s.UserId).Distinct().ToList();
+            var signalRPatientIds = await _context.Users
+                .AsNoTracking()
+                .Where(u => !string.IsNullOrEmpty(u.ActiveSignalRConnectionId))
+                .Select(u => u.Id)
+                .ToListAsync();
 
-            // Exclude doctors and admins — get patients only
-            var doctorUserIds = doctors.Select(d => d.UserId).Where(id => id != null).ToList();
-            var patientUserIds = activeUserIds.Except(doctorUserIds).ToList();
+            var activeUserIds = activeSessions.Select(s => s.UserId)
+                .Concat(signalRPatientIds)
+                .Concat(triagePatientUserIds)
+                .Distinct()
+                .ToList();
+
+            var doctorUserIds = doctors.Select(d => d.UserId).Where(id => id != null).ToHashSet();
+            var adminRoleId = await _context.Roles
+                .Where(r => r.Name == "Admin")
+                .Select(r => r.Id)
+                .FirstOrDefaultAsync();
+            var adminUserIds = adminRoleId != null
+                ? (await _context.UserRoles
+                    .Where(ur => ur.RoleId == adminRoleId)
+                    .Select(ur => ur.UserId)
+                    .ToListAsync()).ToHashSet()
+                : new HashSet<string>();
+
+            var patientUserIds = activeUserIds
+                .Where(id => !doctorUserIds.Contains(id) && !adminUserIds.Contains(id))
+                .ToList();
 
             var patientUsers = await _context.Users
                 .AsNoTracking()
@@ -449,17 +500,17 @@ namespace MedLinkPortal.Areas.Admin.Controllers
                     .OrderByDescending(s => s.LastSeen)
                     .FirstOrDefault();
 
-                // Check if patient is in active consultation
-                var inConsultation = _context.Appointments
+                var inApptConsultation = todayAppointments
                     .Any(a => a.UserId == u.Id
-                        && a.AppointmentDate.Date == today
                         && a.Status == "Confirmed"
-                        && a.AppointmentDate <= DateTime.UtcNow.AddMinutes(30)
-                        && a.AppointmentDate >= DateTime.UtcNow.AddMinutes(-60));
+                        && a.AppointmentDate <= now.AddMinutes(30)
+                        && a.AppointmentDate >= now.AddMinutes(-60));
+
+                var inConsultation = inApptConsultation || triageConsultingPatientIds.Contains(u.Id);
 
                 var lastSeenMinutes = session != null
-                    ? (int)(DateTime.UtcNow - session.LastSeen).TotalMinutes
-                    : 999;
+                    ? (int)Math.Max(0, (now - session.LastSeen).TotalMinutes)
+                    : (!string.IsNullOrEmpty(u.ActiveSignalRConnectionId) || triagePatientUserIds.Contains(u.Id) ? 0 : 999);
 
                 string statusLabel = inConsultation ? "In Consultation" :
                                      lastSeenMinutes <= 2 ? "Active Now" :
@@ -468,10 +519,10 @@ namespace MedLinkPortal.Areas.Admin.Controllers
                 return new
                 {
                     id = u.Id,
-                    name = u.FullName ?? u.Email ?? "Patient",
+                    name = !string.IsNullOrWhiteSpace(u.FullName) ? u.FullName : (u.Email ?? "Patient"),
                     email = u.Email,
                     image = u.ProfileImage,
-                    deviceName = session?.DeviceName ?? "Unknown",
+                    deviceName = session?.DeviceName ?? (!string.IsNullOrEmpty(u.ActiveSignalRConnectionId) ? "Web Portal" : "Live Triage"),
                     lastSeen = session?.LastSeen,
                     lastSeenMinutes,
                     inConsultation,

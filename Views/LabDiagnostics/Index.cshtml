@@ -99,26 +99,26 @@
 
             <!-- Right: Selection Preview -->
             <div class="lg:col-span-5">
-                <div id="selectionPreview" class="h-full bg-slate-900 rounded-2xl p-6 text-white min-h-[220px] flex flex-col items-center justify-center text-center">
+                <div id="selectionPreview" class="h-full bg-blue-600 rounded-2xl p-6 text-white min-h-[220px] flex flex-col items-center justify-center text-center">
                     <div id="emptyState" class="flex flex-col items-center">
-                        <div class="w-12 h-12 bg-white/10 rounded-xl flex items-center justify-center mb-3.5">
-                            <i data-lucide="map" class="w-5 h-5 text-blue-300"></i>
+                        <div class="w-12 h-12 bg-white/15 rounded-xl flex items-center justify-center mb-3.5">
+                            <i data-lucide="map" class="w-5 h-5 text-white"></i>
                         </div>
                         <h3 class="text-base font-bold mb-1">Select a City</h3>
-                        <p class="text-slate-300 text-xs max-w-[230px] leading-relaxed">
+                        <p class="text-blue-100 text-xs max-w-[230px] leading-relaxed">
                             Choose a city to unlock diagnostic packages and home sample collection.
                         </p>
                     </div>
 
                     <div id="selectedState" class="hidden flex flex-col items-center w-full">
-                        <div class="w-12 h-12 bg-blue-600/30 border border-blue-400/30 rounded-xl flex items-center justify-center mb-3">
-                            <i data-lucide="map-pinned" class="w-5 h-5 text-blue-300"></i>
+                        <div class="w-12 h-12 bg-white/15 border border-white/25 rounded-xl flex items-center justify-center mb-3">
+                            <i data-lucide="map-pinned" class="w-5 h-5 text-white"></i>
                         </div>
                         <h3 id="selectedCityName" class="text-xl font-bold mb-0.5">Karachi</h3>
-                        <p id="selectedCityInfo" class="text-blue-300 font-semibold uppercase tracking-wider text-[11px] mb-5">15 Labs Available</p>
+                        <p id="selectedCityInfo" class="text-blue-100 font-semibold uppercase tracking-wider text-[11px] mb-5">15 Labs Available</p>
 
                         <button type="button" onclick="navigateToLabs()"
-                                class="w-full max-w-[220px] bg-blue-600 hover:bg-blue-500 text-white px-5 py-2.5 rounded-xl font-semibold text-sm transition-all active:scale-95 flex items-center justify-center gap-2">
+                                class="w-full max-w-[220px] bg-white hover:bg-blue-50 text-blue-600 px-5 py-2.5 rounded-xl font-semibold text-sm shadow-sm transition-all active:scale-95 flex items-center justify-center gap-2">
                             <span>Explore Labs</span>
                             <i data-lucide="arrow-right" class="w-4 h-4"></i>
                         </button>

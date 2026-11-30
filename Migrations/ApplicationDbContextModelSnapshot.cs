@@ -3191,6 +3191,12 @@ namespace MedLinkPortal.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<int?>("HotelNights")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("HotelPreference")
+                        .HasColumnType("text");
+
                     b.Property<string>("InterestedTourLocations")
                         .HasColumnType("text");
 
@@ -3199,6 +3205,9 @@ namespace MedLinkPortal.Migrations
 
                     b.Property<bool>("PassportAvailable")
                         .HasColumnType("boolean");
+
+                    b.Property<int?>("PreArrivalAppointmentId")
+                        .HasColumnType("integer");
 
                     b.Property<string>("PreferredCity")
                         .HasColumnType("text");
@@ -3215,30 +3224,11 @@ namespace MedLinkPortal.Migrations
                     b.Property<int>("Status")
                         .HasColumnType("integer");
 
+                    b.Property<string>("TransportPreference")
+                        .HasColumnType("text");
+
                     b.Property<bool>("TravelWithFamily")
                         .HasColumnType("boolean");
-
-                    b.Property<bool>("WantsHotel")
-                        .HasColumnType("boolean")
-                        .HasDefaultValue(false);
-
-                    b.Property<string>("HotelPreference")
-                        .HasColumnType("text")
-                        .HasDefaultValue("Not Required");
-
-                    b.Property<int?>("HotelNights")
-                        .HasColumnType("integer");
-
-                    b.Property<bool>("WantsAirportPickup")
-                        .HasColumnType("boolean")
-                        .HasDefaultValue(false);
-
-                    b.Property<string>("TransportPreference")
-                        .HasColumnType("text")
-                        .HasDefaultValue("Not Required");
-
-                    b.Property<int?>("PreArrivalAppointmentId")
-                        .HasColumnType("integer");
 
                     b.Property<string>("TreatmentType")
                         .IsRequired()
@@ -3250,9 +3240,17 @@ namespace MedLinkPortal.Migrations
                     b.Property<string>("UserId")
                         .HasColumnType("text");
 
+                    b.Property<bool>("WantsAirportPickup")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("WantsHotel")
+                        .HasColumnType("boolean");
+
                     b.HasKey("Id");
 
                     b.HasIndex("AssignedPackageId");
+
+                    b.HasIndex("PreArrivalAppointmentId");
 
                     b.HasIndex("Status");
 
@@ -4200,6 +4198,139 @@ namespace MedLinkPortal.Migrations
                     b.ToTable("TrackingAuditLogs");
                 });
 
+            modelBuilder.Entity("MedLinkPortal.Models.TriageRequest", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime?>("AssignedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("AssignedDoctorId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("AssignedDoctorUserId")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("DoctorResponseDeadline")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Duration")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("EscalationCount")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Intensity")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("PatientUserId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Priority")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<decimal>("RevenueAmount")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("SessionId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Specialty")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Symptoms")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("TriedDoctorIds")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AssignedDoctorId");
+
+                    b.HasIndex("PatientUserId");
+
+                    b.HasIndex("SessionId")
+                        .IsUnique();
+
+                    b.HasIndex("Status");
+
+                    b.ToTable("TriageRequests");
+                });
+
+            modelBuilder.Entity("MedLinkPortal.Models.TriageSession", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("DoctorPaid")
+                        .HasColumnType("boolean");
+
+                    b.Property<decimal>("DoctorShare")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("DoctorUserId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("DurationMinutes")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("EndedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("PatientUserId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<decimal>("PlatformShare")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime>("StartedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<decimal>("TotalRevenue")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("TriageRequestId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DoctorUserId");
+
+                    b.HasIndex("TriageRequestId")
+                        .IsUnique();
+
+                    b.ToTable("TriageSessions");
+                });
+
             modelBuilder.Entity("MedLinkPortal.Models.UserSession", b =>
                 {
                     b.Property<string>("Id")
@@ -4236,6 +4367,91 @@ namespace MedLinkPortal.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("UserSessions");
+                });
+
+            modelBuilder.Entity("MedLinkPortal.Models.VisaApplication", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("AdditionalNotes")
+                        .HasColumnType("text");
+
+                    b.Property<string>("AdminNotes")
+                        .HasColumnType("text");
+
+                    b.Property<string>("BankStatementUrl")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("FullName")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("HospitalName")
+                        .HasColumnType("text");
+
+                    b.Property<string>("InvitationLetterUrl")
+                        .HasColumnType("text");
+
+                    b.Property<string>("MedicalReportsUrl")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Nationality")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("PassportCopyUrl")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("PassportExpiry")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("PassportNumber")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("PlannedArrivalDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("ProcessedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ProcessedBy")
+                        .HasColumnType("text");
+
+                    b.Property<string>("ReferenceId")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("TourismRequestId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("TreatmentType")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TourismRequestId");
+
+                    b.ToTable("VisaApplications");
                 });
 
             modelBuilder.Entity("MedLinkPortal.Models.WaitingRoomEntry", b =>
@@ -4994,7 +5210,13 @@ namespace MedLinkPortal.Migrations
                         .WithMany()
                         .HasForeignKey("AssignedPackageId");
 
+                    b.HasOne("MedLinkPortal.Models.Appointment", "PreArrivalAppointment")
+                        .WithMany()
+                        .HasForeignKey("PreArrivalAppointmentId");
+
                     b.Navigation("AssignedPackage");
+
+                    b.Navigation("PreArrivalAppointment");
                 });
 
             modelBuilder.Entity("MedLinkPortal.Models.PatientFollowUpReminder", b =>
@@ -5198,6 +5420,37 @@ namespace MedLinkPortal.Migrations
                     b.Navigation("RiderProfile");
                 });
 
+            modelBuilder.Entity("MedLinkPortal.Models.TriageRequest", b =>
+                {
+                    b.HasOne("MedLinkPortal.Areas.Identity.Pages.Account.ApplicationUser", "Patient")
+                        .WithMany()
+                        .HasForeignKey("PatientUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Patient");
+                });
+
+            modelBuilder.Entity("MedLinkPortal.Models.TriageSession", b =>
+                {
+                    b.HasOne("MedLinkPortal.Models.TriageRequest", "TriageRequest")
+                        .WithOne("Session")
+                        .HasForeignKey("MedLinkPortal.Models.TriageSession", "TriageRequestId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("TriageRequest");
+                });
+
+            modelBuilder.Entity("MedLinkPortal.Models.VisaApplication", b =>
+                {
+                    b.HasOne("MedLinkPortal.Models.MedicalTourismRequest", "TourismRequest")
+                        .WithMany()
+                        .HasForeignKey("TourismRequestId");
+
+                    b.Navigation("TourismRequest");
+                });
+
             modelBuilder.Entity("MedLinkPortal.Models.WaitingRoomEntry", b =>
                 {
                     b.HasOne("MedLinkPortal.Models.Appointment", "Appointment")
@@ -5328,6 +5581,11 @@ namespace MedLinkPortal.Migrations
             modelBuilder.Entity("MedLinkPortal.Models.Prescription", b =>
                 {
                     b.Navigation("PrescriptionMedicines");
+                });
+
+            modelBuilder.Entity("MedLinkPortal.Models.TriageRequest", b =>
+                {
+                    b.Navigation("Session");
                 });
 #pragma warning restore 612, 618
         }

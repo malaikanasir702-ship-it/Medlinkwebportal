@@ -1,0 +1,99 @@
+@model List<MedLinkPortal.Models.TriageRequest>
+@{
+    ViewData["Title"] = "Live Triage Requests";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+}
+
+<div class="p-6">
+    <div class="flex items-center justify-between mb-6">
+        <div>
+            <h1 class="text-2xl font-bold text-gray-900">Live Triage Requests</h1>
+            <p class="text-sm text-gray-500 mt-1">All triage sessions and their current status</p>
+        </div>
+        <a asp-action="Sessions" class="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-semibold hover:bg-blue-700 transition-colors">
+            Revenue Sessions →
+        </a>
+    </div>
+
+    <!-- Summary Stats -->
+    <div class="grid grid-cols-2 md:grid-cols-5 gap-4 mb-6">
+        @{
+            var total = Model.Count;
+            var pending = Model.Count(r => r.Status == MedLinkPortal.Models.TriageStatus.Pending || r.Status == MedLinkPortal.Models.TriageStatus.Escalated);
+            var assigned = Model.Count(r => r.Status == MedLinkPortal.Models.TriageStatus.DoctorAssigned);
+            var completed = Model.Count(r => r.Status == MedLinkPortal.Models.TriageStatus.Completed);
+            var noDoctor = Model.Count(r => r.Status == MedLinkPortal.Models.TriageStatus.NoDoctorAvailable);
+        }
+        <div class="bg-white border border-gray-100 rounded-2xl p-4 shadow-sm">
+            <p class="text-xs text-gray-400 font-semibold uppercase">Total</p>
+            <p class="text-3xl font-bold text-gray-900">@total</p>
+        </div>
+        <div class="bg-white border border-yellow-100 rounded-2xl p-4 shadow-sm">
+            <p class="text-xs text-yellow-600 font-semibold uppercase">Pending</p>
+            <p class="text-3xl font-bold text-yellow-700">@pending</p>
+        </div>
+        <div class="bg-white border border-blue-100 rounded-2xl p-4 shadow-sm">
+            <p class="text-xs text-blue-600 font-semibold uppercase">Assigned</p>
+            <p class="text-3xl font-bold text-blue-700">@assigned</p>
+        </div>
+        <div class="bg-white border border-green-100 rounded-2xl p-4 shadow-sm">
+            <p class="text-xs text-green-600 font-semibold uppercase">Completed</p>
+            <p class="text-3xl font-bold text-green-700">@completed</p>
+        </div>
+        <div class="bg-white border border-red-100 rounded-2xl p-4 shadow-sm">
+            <p class="text-xs text-red-600 font-semibold uppercase">No Doctor</p>
+            <p class="text-3xl font-bold text-red-700">@noDoctor</p>
+        </div>
+    </div>
+
+    <div class="bg-white rounded-2xl border border-gray-100 overflow-hidden shadow-sm">
+        <table class="w-full text-sm">
+            <thead class="bg-gray-50 border-b border-gray-100">
+                <tr>
+                    <th class="text-left px-4 py-3 font-semibold text-gray-600">Session</th>
+                    <th class="text-left px-4 py-3 font-semibold text-gray-600">Symptoms</th>
+                    <th class="text-left px-4 py-3 font-semibold text-gray-600">Priority</th>
+                    <th class="text-left px-4 py-3 font-semibold text-gray-600">Specialty</th>
+                    <th class="text-left px-4 py-3 font-semibold text-gray-600">Status</th>
+                    <th class="text-center px-4 py-3 font-semibold text-gray-600">Escalations</th>
+                    <th class="text-left px-4 py-3 font-semibold text-gray-600">Created</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-50">
+                @foreach (var req in Model)
+                {
+                    var statusBadge = req.Status switch
+                    {
+                        MedLinkPortal.Models.TriageStatus.Pending => "bg-yellow-100 text-yellow-800",
+                        MedLinkPortal.Models.TriageStatus.Escalated => "bg-orange-100 text-orange-800",
+                        MedLinkPortal.Models.TriageStatus.DoctorAssigned => "bg-blue-100 text-blue-800",
+                        MedLinkPortal.Models.TriageStatus.Completed => "bg-green-100 text-green-800",
+                        MedLinkPortal.Models.TriageStatus.NoDoctorAvailable => "bg-red-100 text-red-800",
+                        MedLinkPortal.Models.TriageStatus.Expired => "bg-gray-100 text-gray-600",
+                        _ => "bg-gray-100 text-gray-600"
+                    };
+                    var priorityClass = req.Priority == "Emergency" ? "text-red-600 font-bold" :
+                                        req.Priority == "High" ? "text-orange-600 font-semibold" : "text-blue-600";
+                    <tr class="hover:bg-gray-50 transition-colors">
+                        <td class="px-4 py-3 font-mono text-xs text-gray-400">@(req.SessionId.Length > 8 ? req.SessionId[..8] : req.SessionId)…</td>
+                        <td class="px-4 py-3 text-gray-800 max-w-xs truncate">@req.Symptoms</td>
+                        <td class="px-4 py-3 @priorityClass">@req.Priority</td>
+                        <td class="px-4 py-3 text-gray-500 text-xs">@req.Specialty</td>
+                        <td class="px-4 py-3">
+                            <span class="px-2 py-1 rounded-full text-xs font-semibold @statusBadge">@req.Status</span>
+                        </td>
+                        <td class="px-4 py-3 text-center text-gray-600 font-semibold">@req.EscalationCount</td>
+                        <td class="px-4 py-3 text-gray-400 text-xs">@req.CreatedAt.ToLocalTime().ToString("dd MMM yy HH:mm")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        @if (!Model.Any())
+        {
+            <div class="text-center py-16 text-gray-400">
+                <p class="text-lg font-semibold">No triage requests yet</p>
+                <p class="text-sm mt-1">Requests will appear here when patients initiate live triage.</p>
+            </div>
+        }
+    </div>
+</div>

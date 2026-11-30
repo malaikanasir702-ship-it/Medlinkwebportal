@@ -282,6 +282,7 @@ builder.Services.AddScoped<MedLinkPortal.Services.TrackingAuditService>();
 builder.Services.AddScoped<MedLinkPortal.Services.ICloudinaryService, MedLinkPortal.Services.CloudinaryService>();
 builder.Services.AddSingleton<MedLinkPortal.Services.AgoraTokenService>();
 builder.Services.AddHostedService<MedLinkPortal.BackgroundServices.NotificationBackgroundService>();
+builder.Services.AddHostedService<MedLinkPortal.Services.TriageEscalationService>();
 
 // ── Enterprise AI Layer Services (Phases 1-7) ─────────────────────────────
 // Phase 1: Document Ingestion

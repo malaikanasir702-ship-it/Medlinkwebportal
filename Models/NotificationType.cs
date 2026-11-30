@@ -11,6 +11,9 @@ namespace MedLinkPortal.Models
         SystemUpdate,
         FamilyInviteReceived,
         FamilyInviteAccepted,
-        FamilyInviteRejected
+        FamilyInviteRejected,
+        TriageRequestReceived,
+        TriageDoctorOnline,
+        TriageNoDoctorAvailable
     }
 }

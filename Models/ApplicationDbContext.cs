@@ -90,6 +90,10 @@ namespace MedLinkPortal.Models
         public DbSet<TrackingAuditLog> TrackingAuditLogs { get; set; }
         public DbSet<RiderRating> RiderRatings { get; set; }
 
+        // --- Triage Entities ---
+        public DbSet<TriageRequest> TriageRequests { get; set; }
+        public DbSet<TriageSession> TriageSessions { get; set; }
+
         // --- Admin Area Entities ---
         public DbSet<AdminModels.Physician> AdminPhysicians { get; set; }
         public DbSet<AdminModels.Patient> AdminPatients { get; set; }
@@ -343,6 +347,20 @@ namespace MedLinkPortal.Models
             modelBuilder.Entity<ConsentRecord>().HasIndex(c => c.PatientUserId);
             modelBuilder.Entity<ConsentRecord>().HasIndex(c => c.ConsentType);
             modelBuilder.Entity<IntegrationPartner>().HasIndex(p => p.ApiKey).IsUnique();
+
+            // --- Live Triage Indexes & Relationships ---
+            modelBuilder.Entity<TriageRequest>().HasIndex(t => t.SessionId).IsUnique();
+            modelBuilder.Entity<TriageRequest>().HasIndex(t => t.PatientUserId);
+            modelBuilder.Entity<TriageRequest>().HasIndex(t => t.Status);
+            modelBuilder.Entity<TriageRequest>().HasIndex(t => t.AssignedDoctorId);
+            modelBuilder.Entity<TriageSession>().HasIndex(s => s.TriageRequestId);
+            modelBuilder.Entity<TriageSession>().HasIndex(s => s.DoctorUserId);
+
+            modelBuilder.Entity<TriageRequest>()
+                .HasOne(t => t.Patient)
+                .WithMany()
+                .HasForeignKey(t => t.PatientUserId)
+                .OnDelete(DeleteBehavior.Restrict);
 
             // --- Transparent AES-256 Encryption ---
             var encryptionConverter = new ValueConverter<string, string>(

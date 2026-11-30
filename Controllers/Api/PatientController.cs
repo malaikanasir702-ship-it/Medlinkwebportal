@@ -1190,15 +1190,17 @@ namespace MedLinkPortal.Controllers.Api
         }
 
         [HttpPost("perform-live-triage")]
-        public async Task<IActionResult> PerformLiveTriage([FromBody] TriageRequest request)
+        public async Task<IActionResult> PerformLiveTriage([FromBody] TriageRequestDto request)
         {
             try
             {
                 var userId = _userManager.GetUserId(User);
                 if (string.IsNullOrEmpty(userId)) return Unauthorized();
 
+                // Determine priority from intensity
                 var priority = request.Intensity > 7 ? "Emergency" : (request.Intensity > 4 ? "High" : "Medium");
 
+                // Determine specialty from symptom keywords or explicit category
                 string specialty;
                 if (!string.IsNullOrEmpty(request.Category))
                 {
@@ -1207,7 +1209,7 @@ namespace MedLinkPortal.Controllers.Api
                 else
                 {
                     specialty = "General Practitioner";
-                    var symptomsLower = request.Symptoms.ToLower();
+                    var symptomsLower = request.Symptoms?.ToLower() ?? string.Empty;
                     if (symptomsLower.Contains("chest") || symptomsLower.Contains("breath") || symptomsLower.Contains("heart"))
                         specialty = "Cardiology";
                     else if (symptomsLower.Contains("head") || symptomsLower.Contains("dizzy") || symptomsLower.Contains("faint") || symptomsLower.Contains("unconscious"))
@@ -1220,42 +1222,105 @@ namespace MedLinkPortal.Controllers.Api
                         specialty = "Gastroenterology";
                 }
 
+                var sessionId = Guid.NewGuid().ToString();
+
+                // Find first available online doctor matching specialty
                 var doctor = await _context.Doctors
                     .Where(d => d.Online && d.Specialty.ToLower() == specialty.ToLower())
                     .FirstOrDefaultAsync();
 
+                // Fallback: any online doctor
                 if (doctor == null)
                     doctor = await _context.Doctors.Where(d => d.Online).FirstOrDefaultAsync();
 
-                var result = new
+                // Build triage record
+                var triedIds = new System.Collections.Generic.List<int>();
+                if (doctor != null) triedIds.Add(doctor.Id);
+
+                var triageRecord = new MedLinkPortal.Models.TriageRequest
+                {
+                    SessionId = sessionId,
+                    PatientUserId = userId,
+                    Symptoms = request.Symptoms ?? string.Empty,
+                    Duration = request.Duration ?? string.Empty,
+                    Intensity = request.Intensity,
+                    Priority = priority,
+                    Specialty = specialty,
+                    AssignedDoctorId = doctor?.Id,
+                    AssignedDoctorUserId = doctor?.UserId,
+                    DoctorResponseDeadline = doctor != null ? DateTime.UtcNow.AddSeconds(60) : (DateTime?)null,
+                    TriedDoctorIds = System.Text.Json.JsonSerializer.Serialize(triedIds),
+                    Status = doctor != null ? MedLinkPortal.Models.TriageStatus.Pending : MedLinkPortal.Models.TriageStatus.NoDoctorAvailable,
+                    CreatedAt = DateTime.UtcNow
+                };
+
+                _context.TriageRequests.Add(triageRecord);
+                await _context.SaveChangesAsync();
+
+                // No doctor online at all
+                if (doctor == null)
+                {
+                    return Ok(new
+                    {
+                        Success = true,
+                        NoDoctorAvailable = true,
+                        SessionId = sessionId,
+                        Analysis = new
+                        {
+                            Priority = priority,
+                            Specialty = specialty,
+                            Summary = $"Your symptoms suggest {specialty} care is needed. All specialists are currently offline.",
+                            EstimatedWait = "Unknown — will notify you when a doctor comes online"
+                        }
+                    });
+                }
+
+                // Notify assigned doctor via FCM
+                if (!string.IsNullOrEmpty(doctor.UserId))
+                {
+                    await _notificationService.NotifyUserAsync(
+                        doctor.UserId,
+                        MedLinkPortal.Models.NotificationType.TriageRequestReceived,
+                        "🚨 Urgent Triage Request",
+                        $"Patient needs immediate {specialty} attention. Symptoms: {request.Symptoms}. Priority: {priority}. You have 60 seconds to accept.",
+                        "alert-triangle",
+                        "red",
+                        new System.Collections.Generic.Dictionary<string, string>
+                        {
+                            { "type", "triage_request" },
+                            { "sessionId", sessionId },
+                            { "priority", priority },
+                            { "specialty", specialty }
+                        }
+                    );
+                }
+
+                return Ok(new
                 {
                     Success = true,
+                    NoDoctorAvailable = false,
+                    Pending = true,
+                    SessionId = sessionId,
                     Analysis = new
                     {
                         Priority = priority,
                         Specialty = specialty,
-                        Summary = $"Asessed symptoms: {request.Symptoms}. Detected {priority.ToLower()} priority condition requiring {specialty} assessment.",
-                        EstimatedWait = "1-2 mins"
+                        Summary = $"Assessed symptoms: {request.Symptoms}. {priority} priority condition requiring {specialty} assessment.",
+                        EstimatedWait = "60 seconds"
                     },
-                    Doctor = doctor != null ? new
+                    Doctor = new
                     {
+                        Id = doctor.Id,
+                        UserId = doctor.UserId,
                         Name = doctor.Name,
-                        Id = doctor.UserId,
                         Qualification = doctor.Description ?? "Specialist Consultant",
-                        Image = doctor.Image ?? $"https://ui-avatars.com/api/?name={doctor.Name}&background=random"
-                    } : new
-                    {
-                        Name = "Dr. On Call",
-                        Id = "system_gp",
-                        Qualification = "General Practitioner",
-                        Image = "https://ui-avatars.com/api/?name=On+Call&background=random"
+                        Image = doctor.Image ?? $"https://ui-avatars.com/api/?name={Uri.EscapeDataString(doctor.Name)}&background=random"
                     }
-                };
-
-                return Ok(result);
+                });
             }
             catch (Exception ex)
             {
+                Console.WriteLine($"[PerformLiveTriage] Error: {ex.Message}");
                 return StatusCode(500, new { Success = false, Message = "Triage failed. Please try again." });
             }
         }
@@ -3157,7 +3222,7 @@ namespace MedLinkPortal.Controllers.Api
         public string Frequency { get; set; }
     }
 
-    public class TriageRequest
+    public class TriageRequestDto
     {
         public string Symptoms { get; set; } = string.Empty;
         public int Intensity { get; set; }

@@ -62,9 +62,23 @@
         }
 
         #specialists .doctor-stats-bar {
-            margin-top: 32px !important;
-            padding: 24px 0 !important;
-            gap: 24px !important;
+            display: grid !important;
+            grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+            align-items: start !important;
+            margin-top: 28px !important;
+            padding: 20px 0 !important;
+            gap: 8px !important;
+        }
+
+        #specialists .doctor-stats-bar > div > div:first-child {
+            font-size: 20px !important;
+            line-height: 1.2 !important;
+        }
+
+        #specialists .doctor-stats-bar > div > div:last-child {
+            font-size: 9px !important;
+            letter-spacing: 0.04em !important;
+            line-height: 1.3 !important;
         }
     }
 </style>

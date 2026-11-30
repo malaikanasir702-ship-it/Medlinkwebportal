@@ -691,5 +691,124 @@
                 console.error('Deployment protocol error:', error);
             }
         });
+
+        // ── Live Triage Incoming Request Poller (every 5s) ──
+        (function initLiveTriagePoller() {
+            let activeSessionId = null;
+            let triageSeconds = 60;
+            let countdownInterval = null;
+
+            // Inject clean modal into DOM once
+            const modalHtml = `
+                <div id="liveTriageIncomingModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+                    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-md w-full p-6 shadow-2xl">
+                        <div class="flex items-center justify-between mb-4">
+                            <span id="ltPriorityBadge" class="px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest bg-rose-50 text-rose-600 border border-rose-200">URGENT TRIAGE</span>
+                            <span class="text-sm font-extrabold text-blue-600"><span id="ltCountdown">60</span>s left</span>
+                        </div>
+                        <h3 class="text-xl font-bold text-slate-900 dark:text-white mb-1">Incoming Live Triage</h3>
+                        <p class="text-xs text-slate-500 mb-4" id="ltPatientMeta">Patient requesting immediate consultation</p>
+                        <div class="bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-2xl p-4 mb-5 space-y-1.5">
+                            <div class="text-[10px] font-bold uppercase tracking-widest text-slate-400">Symptoms &amp; Specialty</div>
+                            <div class="text-sm font-semibold text-slate-800 dark:text-slate-100" id="ltSymptoms">-</div>
+                            <div class="text-xs text-blue-600 font-semibold" id="ltSpecialty">-</div>
+                        </div>
+                        <div class="flex gap-3">
+                            <button type="button" id="ltDeclineBtn" class="flex-1 py-3 rounded-full border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 text-xs font-bold hover:bg-slate-100 transition-colors">Decline</button>
+                            <button type="button" id="ltAcceptBtn" class="flex-[2] py-3 rounded-full bg-blue-600 text-white text-xs font-bold hover:bg-blue-700 transition-colors">Accept &amp; Join</button>
+                        </div>
+                    </div>
+                </div>`;
+            document.body.insertAdjacentHTML('beforeend', modalHtml);
+
+            const modal = document.getElementById('liveTriageIncomingModal');
+            const ltCountdown = document.getElementById('ltCountdown');
+            const ltSymptoms = document.getElementById('ltSymptoms');
+            const ltSpecialty = document.getElementById('ltSpecialty');
+            const ltPatientMeta = document.getElementById('ltPatientMeta');
+            const ltPriorityBadge = document.getElementById('ltPriorityBadge');
+
+            function hideModal() {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+                activeSessionId = null;
+                if (countdownInterval) { clearInterval(countdownInterval); countdownInterval = null; }
+            }
+
+            function showModal(data) {
+                activeSessionId = data.sessionId;
+                triageSeconds = typeof data.remainingSeconds === 'number' ? data.remainingSeconds : 60;
+                ltCountdown.textContent = triageSeconds;
+                ltPriorityBadge.textContent = (data.priority || 'URGENT') + ' PRIORITY';
+                ltPatientMeta.textContent = `Patient: ${data.patientName || 'Patient'} · Intensity ${data.intensity || '-'}/10`;
+                ltSymptoms.textContent = data.symptoms || 'No symptoms specified';
+                ltSpecialty.textContent = data.specialty || 'General Practitioner';
+
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+
+                if (countdownInterval) clearInterval(countdownInterval);
+                countdownInterval = setInterval(() => {
+                    if (triageSeconds > 0) {
+                        triageSeconds--;
+                        ltCountdown.textContent = triageSeconds;
+                    } else {
+                        hideModal();
+                    }
+                }, 1000);
+            }
+
+            document.getElementById('ltAcceptBtn').addEventListener('click', async () => {
+                if (!activeSessionId) return;
+                const sid = activeSessionId;
+                try {
+                    const res = await fetch('/api/triage/accept', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ sessionId: sid })
+                    });
+                    const data = await res.json();
+                    if (res.ok && data.success) {
+                        hideModal();
+                        window.location.href = `/Doctor/Doctor/ConsultationRoom?id=triage_${sid}`;
+                    } else {
+                        hideModal();
+                    }
+                } catch (e) {
+                    console.error('Triage accept error:', e);
+                }
+            });
+
+            document.getElementById('ltDeclineBtn').addEventListener('click', async () => {
+                if (!activeSessionId) return;
+                const sid = activeSessionId;
+                hideModal();
+                try {
+                    await fetch('/api/triage/decline', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ sessionId: sid })
+                    });
+                } catch (e) {
+                    console.error('Triage decline error:', e);
+                }
+            });
+
+            async function pollPendingTriage() {
+                try {
+                    const res = await fetch('/api/triage/pending');
+                    if (!res.ok) return;
+                    const data = await res.json();
+                    if (data.hasPending && data.sessionId !== activeSessionId) {
+                        showModal(data);
+                    } else if (!data.hasPending && activeSessionId) {
+                        hideModal();
+                    }
+                } catch (e) { }
+            }
+
+            setInterval(pollPendingTriage, 5000);
+            pollPendingTriage();
+        })();
     </script>
 }

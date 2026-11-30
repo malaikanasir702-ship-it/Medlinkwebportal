@@ -49,10 +49,15 @@ namespace MedLinkPortal.Controllers.Api
             if (request.AssignedDoctorId.HasValue)
                 doctor = await _context.Doctors.FindAsync(request.AssignedDoctorId.Value);
 
+            var remainingSeconds = request.DoctorResponseDeadline.HasValue
+                ? Math.Max(0, (int)Math.Ceiling((request.DoctorResponseDeadline.Value - DateTime.UtcNow).TotalSeconds))
+                : 0;
+
             return Ok(new
             {
                 status = request.Status.ToString(),
                 escalationCount = request.EscalationCount,
+                remainingSeconds = remainingSeconds,
                 priority = request.Priority,
                 specialty = request.Specialty,
                 noDoctorAvailable = request.Status == TriageStatus.NoDoctorAvailable,
@@ -241,6 +246,130 @@ namespace MedLinkPortal.Controllers.Api
                 registered = true,
                 message = "We will notify you as soon as a doctor comes online."
             });
+        }
+
+        /// <summary>
+        /// Doctor polls this endpoint to fetch any active triage request assigned to them.
+        /// </summary>
+        [HttpGet("pending")]
+        public async Task<IActionResult> GetPendingForDoctor()
+        {
+            var doctorUserId = _userManager.GetUserId(User);
+            if (string.IsNullOrEmpty(doctorUserId)) return Unauthorized();
+
+            var now = DateTime.UtcNow;
+            var request = await _context.TriageRequests
+                .Include(t => t.Patient)
+                .Where(t => t.AssignedDoctorUserId == doctorUserId
+                         && (t.Status == TriageStatus.Pending || t.Status == TriageStatus.Escalated)
+                         && t.DoctorResponseDeadline != null
+                         && t.DoctorResponseDeadline > now)
+                .OrderByDescending(t => t.CreatedAt)
+                .FirstOrDefaultAsync();
+
+            if (request == null)
+                return Ok(new { hasPending = false });
+
+            var remainingSeconds = Math.Max(0, (int)Math.Ceiling((request.DoctorResponseDeadline!.Value - now).TotalSeconds));
+
+            return Ok(new
+            {
+                hasPending = true,
+                sessionId = request.SessionId,
+                patientUserId = request.PatientUserId,
+                patientName = request.Patient?.FullName ?? request.Patient?.Email ?? "Patient",
+                symptoms = request.Symptoms,
+                duration = request.Duration,
+                intensity = request.Intensity,
+                priority = request.Priority,
+                specialty = request.Specialty,
+                escalationCount = request.EscalationCount,
+                remainingSeconds = remainingSeconds
+            });
+        }
+
+        /// <summary>
+        /// Doctor declines the triage request — immediately escalate to next online doctor or mark NoDoctorAvailable.
+        /// </summary>
+        [HttpPost("decline")]
+        public async Task<IActionResult> DeclineRequest([FromBody] AcceptTriageDto dto)
+        {
+            var doctorUserId = _userManager.GetUserId(User);
+            if (string.IsNullOrEmpty(doctorUserId)) return Unauthorized();
+
+            var request = await _context.TriageRequests
+                .FirstOrDefaultAsync(t => t.SessionId == dto.SessionId
+                    && (t.Status == TriageStatus.Pending || t.Status == TriageStatus.Escalated)
+                    && t.AssignedDoctorUserId == doctorUserId);
+
+            if (request == null)
+                return NotFound(new { message = "Triage request not found or already reassigned." });
+
+            var triedIds = System.Text.Json.JsonSerializer.Deserialize<List<int>>(request.TriedDoctorIds) ?? new List<int>();
+            if (request.AssignedDoctorId.HasValue && !triedIds.Contains(request.AssignedDoctorId.Value))
+                triedIds.Add(request.AssignedDoctorId.Value);
+
+            var nextDoctor = await _context.Doctors
+                .Where(d => d.Online && !triedIds.Contains(d.Id) && d.Specialty.ToLower() == request.Specialty.ToLower())
+                .FirstOrDefaultAsync();
+
+            if (nextDoctor == null)
+                nextDoctor = await _context.Doctors
+                    .Where(d => d.Online && !triedIds.Contains(d.Id))
+                    .FirstOrDefaultAsync();
+
+            if (nextDoctor != null)
+            {
+                request.AssignedDoctorId = nextDoctor.Id;
+                request.AssignedDoctorUserId = nextDoctor.UserId;
+                request.DoctorResponseDeadline = DateTime.UtcNow.AddSeconds(60);
+                request.TriedDoctorIds = System.Text.Json.JsonSerializer.Serialize(triedIds);
+                request.EscalationCount++;
+                request.Status = TriageStatus.Escalated;
+
+                if (!string.IsNullOrEmpty(nextDoctor.UserId))
+                {
+                    await _notificationService.NotifyUserAsync(
+                        nextDoctor.UserId,
+                        NotificationType.TriageRequestReceived,
+                        "🚨 Urgent Triage Request",
+                        $"Patient needs immediate attention. Symptoms: {request.Symptoms}. Priority: {request.Priority}. You have 60 seconds to accept.",
+                        "alert-triangle",
+                        "red",
+                        new Dictionary<string, string>
+                        {
+                            { "type", "triage_request" },
+                            { "sessionId", request.SessionId },
+                            { "priority", request.Priority },
+                            { "specialty", request.Specialty }
+                        }
+                    );
+                }
+
+                await _notificationService.NotifyUserAsync(
+                    request.PatientUserId,
+                    NotificationType.General,
+                    "Connecting to another doctor...",
+                    $"Connecting you to another {request.Specialty} specialist.",
+                    "refresh-cw",
+                    "blue"
+                );
+            }
+            else
+            {
+                request.Status = TriageStatus.NoDoctorAvailable;
+                await _notificationService.NotifyUserAsync(
+                    request.PatientUserId,
+                    NotificationType.TriageNoDoctorAvailable,
+                    "No Doctor Available Right Now",
+                    "All doctors are currently offline. We will notify you as soon as a doctor comes online.",
+                    "wifi-off",
+                    "orange"
+                );
+            }
+
+            await _context.SaveChangesAsync();
+            return Ok(new { success = true, status = request.Status.ToString() });
         }
     }
 

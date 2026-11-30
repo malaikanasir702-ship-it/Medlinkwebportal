@@ -788,51 +788,123 @@ namespace MedLinkPortal.Controllers
         {
             try
             {
-                // Rule-based Triage (Simplified)
-                string summary = $"Symptoms: {symptoms} for {duration}. Priority based on intensity {intensity}/10.";
-                string priority = intensity > 7 ? "Emergency" : (intensity > 4 ? "Urgent" : "Routine");
-                string specialty = "General Practitioner";
-                
-                if (symptoms.ToLower().Contains("chest") || symptoms.ToLower().Contains("dil")) specialty = "Cardiologist";
-                else if (symptoms.ToLower().Contains("pait") || symptoms.ToLower().Contains("stomach")) specialty = "Gastroenterologist";
-                else if (symptoms.ToLower().Contains("sar") || symptoms.ToLower().Contains("head")) specialty = "Neurologist";
-                
-                string estimatedWait = "2-5 mins";
+                var userId = _userManager.GetUserId(User);
+                if (string.IsNullOrEmpty(userId))
+                    return Json(new { success = false, message = "Unauthorized" });
 
-                // 3. Find Matching Doctor
-                // Try to find a doctor with the specific specialty
+                string summary = $"Symptoms: {symptoms} for {duration}. Priority based on intensity {intensity}/10.";
+                string priority = intensity > 7 ? "Emergency" : (intensity > 4 ? "High" : "Medium");
+                string specialty = "General Practitioner";
+
+                var symptomsLower = (symptoms ?? string.Empty).ToLower();
+                if (symptomsLower.Contains("chest") || symptomsLower.Contains("breath") || symptomsLower.Contains("heart") || symptomsLower.Contains("dil"))
+                    specialty = "Cardiology";
+                else if (symptomsLower.Contains("head") || symptomsLower.Contains("sar") || symptomsLower.Contains("dizzy") || symptomsLower.Contains("faint"))
+                    specialty = "Neurology";
+                else if (symptomsLower.Contains("bleed") || symptomsLower.Contains("cut") || symptomsLower.Contains("wound") || symptomsLower.Contains("burn"))
+                    specialty = "Dermatology";
+                else if (symptomsLower.Contains("allerg") || symptomsLower.Contains("rash") || symptomsLower.Contains("itch"))
+                    specialty = "Allergy/Immunology";
+                else if (symptomsLower.Contains("pait") || symptomsLower.Contains("stomach") || symptomsLower.Contains("pain") || symptomsLower.Contains("vomit"))
+                    specialty = "Gastroenterology";
+
+                var sessionId = Guid.NewGuid().ToString();
+
+                // Find first available ONLINE doctor matching specialty
                 var doctor = await _context.Doctors
-                    .Where(d => d.Specialty.Contains(specialty) || d.Description.Contains(specialty))
+                    .Where(d => d.Online && (d.Specialty.ToLower() == specialty.ToLower() || d.Description.ToLower().Contains(specialty.ToLower())))
                     .FirstOrDefaultAsync();
 
-                // Fallback to any doctor if no specialist found
+                // Fallback to any ONLINE doctor
                 if (doctor == null)
-                {
-                    doctor = await _context.Doctors.FirstOrDefaultAsync();
-                }
+                    doctor = await _context.Doctors.Where(d => d.Online).FirstOrDefaultAsync();
 
-                // Fallback valid data if database is empty
-                var doctorData = new
+                var triedIds = new System.Collections.Generic.List<int>();
+                if (doctor != null) triedIds.Add(doctor.Id);
+
+                var triageRecord = new TriageRequest
                 {
-                    name = doctor?.Name ?? "Dr. On Call",
-                    id = doctor?.Id ?? 0,
-                    userId = doctor?.UserId ?? "",
-                    image = doctor?.Image ?? "https://picsum.photos/seed/doctor/100/100",
-                    specialty = doctor?.Specialty ?? "General Practitioner",
-                    qualification = doctor?.Qualification ?? "MBBS"
+                    SessionId = sessionId,
+                    PatientUserId = userId,
+                    Symptoms = symptoms ?? string.Empty,
+                    Duration = duration ?? string.Empty,
+                    Intensity = intensity,
+                    Priority = priority,
+                    Specialty = specialty,
+                    AssignedDoctorId = doctor?.Id,
+                    AssignedDoctorUserId = doctor?.UserId,
+                    DoctorResponseDeadline = doctor != null ? DateTime.UtcNow.AddSeconds(60) : (DateTime?)null,
+                    TriedDoctorIds = JsonSerializer.Serialize(triedIds),
+                    Status = doctor != null ? TriageStatus.Pending : TriageStatus.NoDoctorAvailable,
+                    CreatedAt = DateTime.UtcNow
                 };
 
-                return Json(new 
-                { 
-                    success = true, 
-                    analysis = new 
-                    { 
-                        priority, 
-                        specialty, 
+                _context.TriageRequests.Add(triageRecord);
+                await _context.SaveChangesAsync();
+
+                if (doctor == null)
+                {
+                    return Json(new
+                    {
+                        success = true,
+                        noDoctorAvailable = true,
+                        pending = false,
+                        sessionId = sessionId,
+                        remainingSeconds = 0,
+                        analysis = new
+                        {
+                            priority,
+                            specialty,
+                            summary = $"Your symptoms suggest {specialty} care is needed. All specialists are currently offline.",
+                            estimatedWait = "No doctors online"
+                        },
+                        doctor = (object?)null
+                    });
+                }
+
+                // Notify assigned doctor
+                if (!string.IsNullOrEmpty(doctor.UserId))
+                {
+                    await _notificationService.NotifyUserAsync(
+                        doctor.UserId,
+                        NotificationType.TriageRequestReceived,
+                        "🚨 Urgent Triage Request",
+                        $"Patient needs immediate {specialty} attention. Symptoms: {symptoms}. Priority: {priority}. You have 60 seconds to accept.",
+                        "alert-triangle",
+                        "red",
+                        new System.Collections.Generic.Dictionary<string, string>
+                        {
+                            { "type", "triage_request" },
+                            { "sessionId", sessionId },
+                            { "priority", priority },
+                            { "specialty", specialty }
+                        }
+                    );
+                }
+
+                return Json(new
+                {
+                    success = true,
+                    noDoctorAvailable = false,
+                    pending = true,
+                    sessionId = sessionId,
+                    remainingSeconds = 60,
+                    analysis = new
+                    {
+                        priority,
+                        specialty,
                         summary,
-                        estimatedWait
+                        estimatedWait = "60 seconds"
                     },
-                    doctor = doctorData
+                    doctor = new
+                    {
+                        id = doctor.Id,
+                        userId = doctor.UserId ?? "",
+                        name = doctor.Name,
+                        specialty = doctor.Specialty,
+                        qualification = doctor.Qualification ?? doctor.Description ?? "Specialist Consultant",
+                        image = doctor.Image ?? $"https://ui-avatars.com/api/?name={Uri.EscapeDataString(doctor.Name)}&background=random"
+                    }
                 });
             }
             catch (Exception ex)

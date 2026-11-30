@@ -10,92 +10,72 @@
     var scheduledToday = Model.UpcomingConsultations.Count(c => c.RawDate.HasValue && c.RawDate.Value.Date == today && c.Status != "Cancelled");
 }
 
-<div class="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-700">
-    <!-- Premium Stats Header -->
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div class="relative overflow-hidden bg-white p-8 rounded-[2.5rem] border border-gray-100 shadow-sm group hover:shadow-2xl hover:shadow-blue-900/5 transition-all duration-500">
-            <div class="absolute top-0 right-0 p-8 opacity-[0.03] group-hover:scale-110 transition-transform duration-700">
-                <i data-lucide="layers" class="w-24 h-24 text-blue-600"></i>
+<div class="max-w-6xl mx-auto py-4 space-y-6 pb-12">
+    <!-- Corporate Stats Header -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex items-center justify-between">
+            <div>
+                <p class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Total Archive</p>
+                <h4 class="text-2xl font-bold text-slate-900 tracking-tight tabular-nums mt-0.5">@totalSessions</h4>
             </div>
-            <div class="relative z-10 flex items-center justify-between">
-                <div>
-                    <p class="text-[11px] font-semibold text-gray-400 uppercase tracking-[0.2em] mb-2">Total Archive</p>
-                    <h4 class="text-4xl font-semibold text-gray-900 tracking-tight">@totalSessions</h4>
-                </div>
-                <div class="w-14 h-14 bg-blue-50 rounded-2xl flex items-center justify-center text-blue-600 shadow-inner group-hover:bg-blue-600 group-hover:text-white transition-all duration-500">
-                    <i data-lucide="calendar-check" class="w-7 h-7"></i>
-                </div>
+            <div class="w-10 h-10 bg-blue-50 rounded-xl flex items-center justify-center text-blue-600">
+                <i data-lucide="calendar-check" class="w-5 h-5"></i>
             </div>
         </div>
 
-        <div class="relative overflow-hidden bg-white p-8 rounded-[2.5rem] border border-gray-100 shadow-sm group hover:shadow-2xl hover:shadow-emerald-900/5 transition-all duration-500">
-            <div class="absolute top-0 right-0 p-8 opacity-[0.03] group-hover:scale-110 transition-transform duration-700">
-                <i data-lucide="check-circle" class="w-24 h-24 text-emerald-600"></i>
+        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex items-center justify-between">
+            <div>
+                <p class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Successfully Closed</p>
+                <h4 class="text-2xl font-bold text-emerald-600 tracking-tight tabular-nums mt-0.5">@completedSessions</h4>
             </div>
-            <div class="relative z-10 flex items-center justify-between">
-                <div>
-                    <p class="text-[11px] font-semibold text-gray-400 uppercase tracking-[0.2em] mb-2">Successfully Closed</p>
-                    <h4 class="text-4xl font-semibold text-emerald-600 tracking-tight">@completedSessions</h4>
-                </div>
-                <div class="w-14 h-14 bg-emerald-50 rounded-2xl flex items-center justify-center text-emerald-600 shadow-inner group-hover:bg-emerald-600 group-hover:text-white transition-all duration-500">
-                    <i data-lucide="check-circle-2" class="w-7 h-7"></i>
-                </div>
+            <div class="w-10 h-10 bg-emerald-50 rounded-xl flex items-center justify-center text-emerald-600">
+                <i data-lucide="check-circle-2" class="w-5 h-5"></i>
             </div>
         </div>
 
-        <div class="relative overflow-hidden bg-white p-8 rounded-[2.5rem] border border-gray-100 shadow-sm group hover:shadow-2xl hover:shadow-amber-900/5 transition-all duration-500">
-            <div class="absolute top-0 right-0 p-8 opacity-[0.03] group-hover:scale-110 transition-transform duration-700">
-                <i data-lucide="clock" class="w-24 h-24 text-amber-500"></i>
+        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex items-center justify-between">
+            <div>
+                <p class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Active Today</p>
+                <h4 class="text-2xl font-bold text-amber-600 tracking-tight tabular-nums mt-0.5">@scheduledToday</h4>
             </div>
-            <div class="relative z-10 flex items-center justify-between">
-                <div>
-                    <p class="text-[11px] font-semibold text-gray-400 uppercase tracking-[0.2em] mb-2">Active Today</p>
-                    <h4 class="text-4xl font-semibold text-amber-500 tracking-tight">@scheduledToday</h4>
-                </div>
-                <div class="w-14 h-14 bg-amber-50 rounded-2xl flex items-center justify-center text-amber-500 shadow-inner group-hover:bg-amber-500 group-hover:text-white transition-all duration-500">
-                    <i data-lucide="activity" class="w-7 h-7"></i>
-                </div>
+            <div class="w-10 h-10 bg-amber-50 rounded-xl flex items-center justify-center text-amber-600">
+                <i data-lucide="activity" class="w-5 h-5"></i>
             </div>
         </div>
     </div>
 
     <!-- Enhanced History Section -->
-    <div class="bg-white rounded-[3rem] border border-gray-100 shadow-sm border-b-4 border-b-gray-50 mb-10" x-data="{ filter: 'all' }">
-        <div class="p-10 border-b border-gray-50 flex flex-col sm:flex-row sm:items-center justify-between gap-6 bg-gradient-to-b from-gray-50/30 to-transparent">
+    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden" x-data="{ filter: 'all' }">
+        <div class="p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-                <div class="flex items-center gap-3">
-                    <div class="w-2 h-8 bg-blue-600 rounded-full"></div>
-                    <h3 class="text-2xl font-semibold text-gray-900 tracking-tight">Clinical Consultation Logs</h3>
+                <div class="flex items-center gap-2.5">
+                    <div class="w-1 h-5 bg-blue-600 rounded-full"></div>
+                    <h3 class="text-base font-bold text-slate-900 tracking-tight">Clinical Consultation Logs</h3>
                 </div>
-                <p class="text-[11px] text-gray-400 font-bold mt-2 uppercase tracking-[0.15em] ml-5">Comprehensive archive of your medical session history</p>
+                <p class="text-xs text-slate-500 mt-0.5 ml-3.5">Comprehensive archive of your medical session history</p>
             </div>
-            <div class="flex items-center gap-2 bg-gray-50/80 p-1.5 rounded-2xl border border-gray-100 inline-flex self-start sm:self-center">
-                 <button @@click="filter = 'all'" 
-                         :class="filter === 'all' ? 'bg-white shadow-xl shadow-blue-900/5 text-blue-600' : 'text-gray-400 hover:text-blue-600'"
-                         class="px-6 py-2.5 rounded-xl text-[11px] font-semibold uppercase tracking-widest border border-transparent transition-all">All History</button>
-                 <button @@click="filter = 'past'" 
-                         :class="filter === 'past' ? 'bg-white shadow-xl shadow-blue-900/5 text-blue-600' : 'text-gray-400 hover:text-blue-600'"
-                         class="px-6 py-2.5 rounded-xl text-[11px] font-semibold uppercase tracking-widest border border-transparent transition-all">Past Only</button>
+            <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200/60 self-start sm:self-center">
+                 <button @@click="filter = 'all'"
+                         :class="filter === 'all' ? 'bg-white shadow-sm text-blue-600' : 'text-slate-500 hover:text-slate-900'"
+                         class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all">All History</button>
+                 <button @@click="filter = 'past'"
+                         :class="filter === 'past' ? 'bg-white shadow-sm text-blue-600' : 'text-slate-500 hover:text-slate-900'"
+                         class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all">Past Only</button>
             </div>
         </div>
 
-        <div class="divide-y divide-gray-50">
+        <div class="divide-y divide-slate-100">
             @if (!Model.UpcomingConsultations.Any())
             {
-                <div class="p-32 text-center flex flex-col items-center gap-6">
-                    <div class="relative">
-                        <div class="w-28 h-28 bg-gray-50 rounded-[2.5rem] flex items-center justify-center text-gray-200 rotate-3">
-                             <i data-lucide="archive-x" class="w-12 h-12"></i>
-                        </div>
-                        <div class="absolute -top-2 -right-2 w-8 h-8 bg-white border border-gray-100 rounded-full flex items-center justify-center text-gray-300 shadow-sm animate-bounce">
-                            <i data-lucide="search" class="w-4 h-4"></i>
-                        </div>
+                <div class="p-10 text-center flex flex-col items-center gap-3">
+                    <div class="w-14 h-14 bg-slate-50 border border-slate-200/70 rounded-2xl flex items-center justify-center text-slate-400">
+                         <i data-lucide="archive-x" class="w-6 h-6"></i>
                     </div>
                     <div>
-                        <h4 class="text-xl font-semibold text-gray-900 tracking-tight">Vault is Empty</h4>
-                        <p class="text-gray-400 text-xs font-bold uppercase tracking-widest mt-2 max-w-[280px] leading-relaxed">Your digital health interactions will appear here once archived.</p>
+                        <h4 class="text-base font-bold text-slate-900">No Consultations Found</h4>
+                        <p class="text-slate-500 text-xs mt-0.5 max-w-[280px] leading-relaxed">Your digital health consultations will appear here once completed.</p>
                     </div>
-                    <a href="@Url.Action("Doctors", "Dashboard")" class="mt-6 px-10 py-4 bg-gray-900 text-white font-semibold rounded-[2rem] text-[11px] uppercase tracking-widest shadow-2xl shadow-gray-900/20 hover:bg-gray-800 hover:scale-105 active:scale-95 transition-all">Initialize Booking</a>
+                    <a href="@Url.Action("Doctors", "Dashboard")" class="mt-2 px-5 py-2.5 bg-black text-white font-semibold rounded-xl text-xs hover:bg-blue-600 transition-all">Book Consultation</a>
                 </div>
             }
             else
@@ -107,37 +87,32 @@
                     bool isFuture = consult.RawDate.HasValue && consult.RawDate.Value.Date > today;
                     bool isFinished = consult.Status == "Completed" || consult.Status == "Cancelled";
                     bool canJoin = isToday && !isFinished;
-                    
+
                     var rowFilterState = isPast || isFinished ? "past" : "upcoming";
 
-                    <div id="consultation-row-@consult.Id" 
+                    <div id="consultation-row-@consult.Id"
                          x-show="filter === 'all' || (filter === 'past' && '@rowFilterState' === 'past')"
-                         class="group p-8 hover:bg-gray-50/50 transition-all duration-500 flex flex-col lg:flex-row items-center justify-between gap-8 relative">
+                         class="group px-5 py-4 hover:bg-slate-50/70 transition-colors flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                         <!-- Left: Doctor Info -->
-                        <div class="flex items-center gap-6 flex-1 w-full lg:w-auto">
-                             <div class="relative group/img">
-                                 <div class="absolute inset-0 bg-blue-600 rounded-[2rem] rotate-6 scale-95 opacity-0 group-hover/img:opacity-10 group-hover/img:rotate-12 transition-all duration-700"></div>
-                                 <img src="@consult.Image" class="w-20 h-20 rounded-[2rem] object-cover shadow-xl border-4 border-white relative z-10 transition-transform duration-700 group-hover/img:scale-105">
+                        <div class="flex items-center gap-4 flex-1 min-w-0">
+                             <div class="relative shrink-0">
+                                 <img src="@consult.Image" class="w-12 h-12 rounded-xl object-cover border border-slate-200">
                                  @if (isToday && !isFinished)
                                  {
-                                     <div class="absolute -bottom-1 -right-1 bg-emerald-500 border-4 border-white w-6 h-6 rounded-full z-20 shadow-md">
-                                         <div class="absolute inset-0 bg-emerald-400 rounded-full animate-ping opacity-75"></div>
-                                     </div>
+                                     <div class="absolute -bottom-0.5 -right-0.5 bg-emerald-500 border-2 border-white w-3.5 h-3.5 rounded-full"></div>
                                  }
                              </div>
-                             <div>
-                                 <div class="flex items-center gap-3 mb-1.5">
-                                     <h4 class="text-xl font-semibold text-gray-900 tracking-tight">@consult.Doctor</h4>
+                             <div class="min-w-0">
+                                 <div class="flex items-center gap-2 mb-1">
+                                     <h4 class="text-sm font-bold text-slate-900 truncate">@consult.Doctor</h4>
                                      @if (isToday)
                                      {
-                                         <span class="px-2.5 py-1 bg-amber-50 text-amber-600 text-[9px] font-semibold uppercase tracking-widest rounded-lg border border-amber-100 flex items-center gap-1.5">
-                                             <span class="w-1.5 h-1.5 bg-amber-500 rounded-full animate-pulse"></span> Today
-                                         </span>
+                                         <span class="px-2 py-0.5 bg-amber-50 text-amber-700 text-[10px] font-semibold uppercase tracking-wider rounded-md border border-amber-200/60">Today</span>
                                      }
                                  </div>
-                                 <div class="flex flex-wrap items-center gap-4">
-                                     <span class="text-[11px] font-semibold text-blue-600 bg-blue-50/80 border border-blue-100 px-3 py-1 rounded-xl uppercase tracking-wider shadow-sm">@consult.Specialty</span>
-                                     <div class="flex items-center gap-4 text-gray-400">
+                                 <div class="flex flex-wrap items-center gap-3">
+                                     <span class="text-[11px] font-semibold text-blue-600 bg-blue-50 border border-blue-100 px-2.5 py-0.5 rounded-lg">@consult.Specialty</span>
+                                     <div class="flex items-center gap-3 text-slate-500">
                                          <span class="text-[10px] font-semibold uppercase tracking-widest flex items-center gap-2">
                                              <i data-lucide="calendar" class="w-4 h-4 text-gray-300"></i> @(consult.RawDate?.ToString("MMM dd, yyyy") ?? "Not Set")
                                          </span>

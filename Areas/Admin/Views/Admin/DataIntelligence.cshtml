@@ -1,4 +1,4 @@
-@model IEnumerable<MedLinkPortal.Models.ClassifiedMedicalRecord>
+﻿@model IEnumerable<MedLinkPortal.Models.ClassifiedMedicalRecord>
 @{
     ViewData["Title"] = "Data Intelligence";
     Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
@@ -15,7 +15,7 @@
                 </span>
                 <span class="text-xs text-slate-400 font-mono">Real-time Ingestion & Classification</span>
             </div>
-            <h1 class="text-4xl md:text-5xl font-extrabold text-slate-900 tracking-tight">
+            <h1 class="text-2xl font-bold text-slate-900 tracking-tight">
                 Clinical Data <span class="text-purple-600">Intelligence</span>
             </h1>
             <p class="text-slate-500 text-base font-medium mt-1">
@@ -31,7 +31,7 @@
 
     <!-- Metrics Bento Grid -->
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-        <div class="bg-white rounded-3xl p-6 border border-slate-100 shadow-sm hover:shadow-md transition-all relative overflow-hidden group">
+        <div class="bg-white rounded-2xl p-6 border border-slate-100 shadow-sm hover:shadow-md transition-all relative overflow-hidden group">
             <div class="absolute -right-4 -bottom-4 w-24 h-24 bg-purple-500/5 rounded-full group-hover:scale-125 transition-transform duration-500"></div>
             <div class="flex items-center justify-between mb-4">
                 <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Total Ingested</span>
@@ -45,7 +45,7 @@
             </p>
         </div>
 
-        <div class="bg-white rounded-3xl p-6 border border-slate-100 shadow-sm hover:shadow-md transition-all relative overflow-hidden group">
+        <div class="bg-white rounded-2xl p-6 border border-slate-100 shadow-sm hover:shadow-md transition-all relative overflow-hidden group">
             <div class="absolute -right-4 -bottom-4 w-24 h-24 bg-blue-500/5 rounded-full group-hover:scale-125 transition-transform duration-500"></div>
             <div class="flex items-center justify-between mb-4">
                 <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Classified Records</span>
@@ -59,7 +59,7 @@
             </p>
         </div>
 
-        <div class="bg-white rounded-3xl p-6 border border-slate-100 shadow-sm hover:shadow-md transition-all relative overflow-hidden group">
+        <div class="bg-white rounded-2xl p-6 border border-slate-100 shadow-sm hover:shadow-md transition-all relative overflow-hidden group">
             <div class="absolute -right-4 -bottom-4 w-24 h-24 bg-amber-500/5 rounded-full group-hover:scale-125 transition-transform duration-500"></div>
             <div class="flex items-center justify-between mb-4">
                 <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Queue Status</span>
@@ -73,7 +73,7 @@
             </p>
         </div>
 
-        <div class="bg-white rounded-3xl p-6 border border-slate-100 shadow-sm hover:shadow-md transition-all relative overflow-hidden group">
+        <div class="bg-white rounded-2xl p-6 border border-slate-100 shadow-sm hover:shadow-md transition-all relative overflow-hidden group">
             <div class="absolute -right-4 -bottom-4 w-24 h-24 bg-emerald-500/5 rounded-full group-hover:scale-125 transition-transform duration-500"></div>
             <div class="flex items-center justify-between mb-4">
                 <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Extraction Success</span>
@@ -89,7 +89,7 @@
     </div>
 
     <!-- Top Medical Ontologies & ICD-10 Tags -->
-    <div class="bg-white rounded-3xl p-8 border border-slate-100 shadow-sm">
+    <div class="bg-white rounded-2xl p-8 border border-slate-100 shadow-sm">
         <div class="flex items-center justify-between mb-6">
             <div>
                 <h3 class="text-lg font-bold text-slate-900">Extracted Clinical Tags Cloud</h3>
@@ -126,7 +126,7 @@
     </div>
 
     <!-- Recent Classified Records Table -->
-    <div class="bg-white rounded-3xl p-8 border border-slate-100 shadow-sm">
+    <div class="bg-white rounded-2xl p-8 border border-slate-100 shadow-sm">
         <div class="flex items-center justify-between mb-6">
             <div>
                 <h3 class="text-lg font-bold text-slate-900">Recent Neural Classified Cases</h3>
@@ -199,3 +199,4 @@
         </div>
     </div>
 </div>
+

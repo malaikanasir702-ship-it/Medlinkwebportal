@@ -1,31 +1,31 @@
-@model MedLinkPortal.Areas.Doctor.Controllers.ProfileViewModel
+﻿@model MedLinkPortal.Areas.Doctor.Controllers.ProfileViewModel
 @{
     ViewData["Title"] = "Doctor Details";
 }
 
-<div class="min-h-screen bg-slate-50 pb-20">
-    <div class="max-w-7xl mx-auto px-6 py-10">
+<div class="space-y-5 pb-12">
+    <div class="">
         <!-- Header -->
-        <div class="flex items-center justify-between mb-10">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200/70 pb-5 mb-5">
             <div>
                 <a asp-action="Index" class="inline-flex items-center gap-2 text-slate-400 font-bold uppercase tracking-widest text-[10px] hover:text-blue-600 transition-colors mb-4">
                     <i class="fas fa-arrow-left"></i> Back to Registry
                 </a>
-                <h1 class="text-4xl font-semibold text-slate-900 tracking-tighter">
+                <h1 class="text-2xl font-bold text-slate-900 tracking-tight">
                     Physician <span class="text-blue-600">Dossier</span>
                 </h1>
                 <p class="text-slate-500 font-medium mt-2">Comprehensive profile verification data.</p>
             </div>
-            <div class="flex gap-4">
+            <div class="flex gap-2">
                  @if (Model.ApprovalStatus != "Approved")
                 {
-                    <button id="btnApprove" class="px-8 py-4 bg-emerald-500 text-white rounded-2xl text-xs font-semibold uppercase tracking-widest hover:bg-emerald-600 transition-all shadow-xl shadow-emerald-500/20 flex items-center gap-3">
+                    <button id="btnApprove" class="inline-flex items-center gap-2 px-4 py-2.5 bg-emerald-500 text-white rounded-xl text-xs font-semibold hover:bg-emerald-600 transition-all shadow-sm active:scale-95">
                         <i class="fas fa-check-circle text-lg"></i> Authenticate
                     </button>
                 }
                  @if (Model.ApprovalStatus != "Rejected")
                 {
-                    <button id="btnReject" class="px-8 py-4 bg-white border border-slate-200 text-rose-500 rounded-2xl text-xs font-semibold uppercase tracking-widest hover:bg-rose-50 hover:border-rose-100 transition-all flex items-center gap-3">
+                    <button id="btnReject" class="inline-flex items-center gap-2 px-4 py-2.5 bg-white border border-slate-200 text-rose-500 rounded-xl text-xs font-semibold hover:bg-rose-50 transition-all">
                         <i class="fas fa-ban text-lg"></i> Reject
                     </button>
                 }
@@ -33,10 +33,10 @@
         </div>
 
         <!-- Completion Overview -->
-        <div class="bg-white rounded-[32px] p-8 md:p-12 shadow-sm border border-slate-100 mb-8">
-            <div class="flex items-center gap-8 md:gap-12">
+        <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 mb-8">
+            <div class="flex items-center gap-5">
                 <div class="relative">
-                     <div class="w-32 h-32 rounded-3xl bg-slate-100 p-1 flex items-center justify-center overflow-hidden">
+                     <div class="w-32 h-32 rounded-2xl bg-slate-100 p-1 flex items-center justify-center overflow-hidden">
                         @if(!string.IsNullOrEmpty(Model.ProfilePictureUrl)) {
                             <img src="~/@Model.ProfilePictureUrl" class="w-full h-full object-cover rounded-2xl" />
                         } else {
@@ -91,7 +91,7 @@
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
             <!-- Personal Info -->
-            <div class="bg-white rounded-[32px] p-8 shadow-sm border border-slate-100">
+            <div class="bg-white rounded-2xl p-8 shadow-sm border border-slate-100">
                 <div class="flex items-center gap-3 mb-8">
                     <div class="w-10 h-10 rounded-xl bg-blue-500/10 flex items-center justify-center text-blue-600">
                         <i class="fas fa-user"></i>
@@ -127,7 +127,7 @@
             </div>
 
             <!-- Professional Info -->
-             <div class="bg-white rounded-[32px] p-8 shadow-sm border border-slate-100">
+             <div class="bg-white rounded-2xl p-8 shadow-sm border border-slate-100">
                  <div class="flex items-center gap-3 mb-8">
                     <div class="w-10 h-10 rounded-xl bg-indigo-500/10 flex items-center justify-center text-indigo-600">
                         <i class="fas fa-user-md"></i>
@@ -163,7 +163,7 @@
             </div>
 
              <!-- Documents -->
-            <div class="md:col-span-2 bg-white rounded-[32px] p-8 shadow-sm border border-slate-100">
+            <div class="md:col-span-2 bg-white rounded-2xl p-8 shadow-sm border border-slate-100">
                 <div class="flex items-center gap-3 mb-8">
                     <div class="w-10 h-10 rounded-xl bg-slate-900/5 flex items-center justify-center text-slate-900">
                         <i class="fas fa-file-contract"></i>
@@ -290,3 +290,4 @@
         });
     </script>
 }
+

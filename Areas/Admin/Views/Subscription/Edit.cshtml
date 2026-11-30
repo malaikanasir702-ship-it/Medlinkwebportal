@@ -1,4 +1,4 @@
-@model MedLinkPortal.Models.SubscriptionPlan
+﻿@model MedLinkPortal.Models.SubscriptionPlan
 
 @{
     ViewData["Title"] = "Configure Plan";
@@ -10,34 +10,34 @@
         <a href="@Url.Action("Index")" class="text-slate-400 hover:text-blue-600 text-xs font-semibold uppercase tracking-widest flex items-center gap-2 transition-all">
             <i class="fas fa-arrow-left"></i> Back to Plans
         </a>
-        <h2 class="text-3xl font-semibold text-slate-900 tracking-tight mt-4">Configure @Model.Name</h2>
+        <h2 class="text-2xl font-bold text-slate-900 tracking-tight mt-3">Configure @Model.Name</h2>
         <p class="text-slate-500 font-medium text-sm">Modify plan economics and capability thresholds.</p>
     </div>
 
-    <div class="bento-card p-10 bg-white border border-slate-100 shadow-xl shadow-slate-200/50">
-        <form asp-action="Edit" method="post" class="space-y-8">
+    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-6">
+        <form asp-action="Edit" method="post" class="space-y-5">
             <input type="hidden" asp-for="Id" />
             <input type="hidden" asp-for="CreatedAt" />
 
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
                 <div class="space-y-2">
                     <label class="text-[10px] font-semibold text-slate-400 uppercase tracking-widest px-1">Plan Name</label>
-                    <input asp-for="Name" class="w-full px-6 py-4 bg-slate-50 border-transparent rounded-2xl text-slate-900 font-bold focus:bg-white focus:ring-4 focus:ring-blue-500/10 transition-all outline-none" />
+                    <input asp-for="Name" class="w-full px-4 py-2.5 bg-slate-50 border-transparent rounded-xl text-slate-900 font-semibold focus:bg-white focus:ring-4 focus:ring-blue-500/10 transition-all outline-none" />
                 </div>
                 
                 <div class="space-y-2">
                     <label class="text-[10px] font-semibold text-slate-400 uppercase tracking-widest px-1">Price per Month ($)</label>
-                    <input asp-for="Price" type="number" step="0.01" class="w-full px-6 py-4 bg-slate-50 border-transparent rounded-2xl text-slate-900 font-bold focus:bg-white focus:ring-4 focus:ring-blue-500/10 transition-all outline-none" />
+                    <input asp-for="Price" type="number" step="0.01" class="w-full px-4 py-2.5 bg-slate-50 border-transparent rounded-xl text-slate-900 font-semibold focus:bg-white focus:ring-4 focus:ring-blue-500/10 transition-all outline-none" />
                 </div>
 
                 <div class="space-y-2">
                     <label class="text-[10px] font-semibold text-slate-400 uppercase tracking-widest px-1">Patient Record Limit</label>
-                    <input asp-for="PatientLimit" type="number" class="w-full px-6 py-4 bg-slate-50 border-transparent rounded-2xl text-slate-900 font-bold focus:bg-white focus:ring-4 focus:ring-blue-500/10 transition-all outline-none" placeholder="-1 for Unlimited" />
+                    <input asp-for="PatientLimit" type="number" class="w-full px-4 py-2.5 bg-slate-50 border-transparent rounded-xl text-slate-900 font-semibold focus:bg-white focus:ring-4 focus:ring-blue-500/10 transition-all outline-none" placeholder="-1 for Unlimited" />
                 </div>
 
                 <div class="space-y-2">
                     <label class="text-[10px] font-semibold text-slate-400 uppercase tracking-widest px-1">Status</label>
-                    <select asp-for="IsActive" class="w-full px-6 py-4 bg-slate-50 border-transparent rounded-2xl text-slate-900 font-bold focus:bg-white focus:ring-4 focus:ring-blue-500/10 transition-all outline-none appearance-none">
+                    <select asp-for="IsActive" class="w-full px-4 py-2.5 bg-slate-50 border-transparent rounded-xl text-slate-900 font-semibold focus:bg-white focus:ring-4 focus:ring-blue-500/10 transition-all outline-none appearance-none">
                         <option value="true">Active & Visible</option>
                         <option value="false">Inactive / Hidden</option>
                     </select>
@@ -46,12 +46,12 @@
 
             <div class="space-y-2">
                 <label class="text-[10px] font-semibold text-slate-400 uppercase tracking-widest px-1">Internal Description</label>
-                <textarea asp-for="Description" rows="3" class="w-full px-6 py-4 bg-slate-50 border-transparent rounded-2xl text-slate-900 font-medium focus:bg-white focus:ring-4 focus:ring-blue-500/10 transition-all outline-none resize-none"></textarea>
+                <textarea asp-for="Description" rows="3" class="w-full px-4 py-2.5 bg-slate-50 border-transparent rounded-2xl text-slate-900 font-medium focus:bg-white focus:ring-4 focus:ring-blue-500/10 transition-all outline-none resize-none"></textarea>
             </div>
 
             <div class="space-y-2">
                 <label class="text-[10px] font-semibold text-slate-400 uppercase tracking-widest px-1">Features (Pipe-separated list)</label>
-                <textarea asp-for="Features" rows="3" class="w-full px-6 py-4 bg-slate-50 border-transparent rounded-2xl text-slate-900 font-medium focus:bg-white focus:ring-4 focus:ring-blue-500/10 transition-all outline-none resize-none" placeholder="Feature 1|Feature 2|Feature 3"></textarea>
+                <textarea asp-for="Features" rows="3" class="w-full px-4 py-2.5 bg-slate-50 border-transparent rounded-2xl text-slate-900 font-medium focus:bg-white focus:ring-4 focus:ring-blue-500/10 transition-all outline-none resize-none" placeholder="Feature 1|Feature 2|Feature 3"></textarea>
             </div>
 
             <div class="pt-6 border-t border-slate-50 flex items-center justify-end gap-4">
@@ -63,3 +63,4 @@
         </form>
     </div>
 </div>
+

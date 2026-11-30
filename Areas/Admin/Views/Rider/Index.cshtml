@@ -7,100 +7,109 @@
     var activeRiderIds = ViewBag.ActiveRiderIds as List<int> ?? new List<int>();
 }
 
-<div class="min-h-screen bg-slate-50 pb-20">
-    <div class="max-w-7xl mx-auto px-4 py-8">
-        <!-- Header -->
-        <div class="flex items-center justify-between mb-8">
-            <div>
-                <h1 class="text-2xl font-black text-slate-900">Rider Management</h1>
-                <p class="text-sm text-slate-500 mt-1">Manage delivery riders and track their status</p>
+<div class="space-y-5 pb-12">
+    <!-- Corporate Header -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200/70 pb-5">
+        <div>
+            <div class="flex items-center gap-2 mb-1">
+                <i class="fas fa-motorcycle text-blue-600 text-sm"></i>
+                <span class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Admin · Rider Management</span>
             </div>
-            <div class="flex gap-3">
-                <a href="/Admin/Rider/TrackingDashboard"
-                   class="px-4 py-2.5 bg-slate-800 text-white text-xs font-bold rounded-xl hover:bg-slate-900 transition-all">
-                    📊 Tracking Dashboard
-                </a>
-                <a href="/Admin/Rider/LiveMapDashboard"
-                   class="px-4 py-2.5 bg-emerald-600 text-white text-xs font-bold rounded-xl hover:bg-emerald-700 transition-all">
-                    🗺️ Live Map
-                </a>
-                <a href="/Admin/Rider/Create"
-                   class="px-4 py-2.5 bg-blue-600 text-white text-xs font-bold rounded-xl hover:bg-blue-700 transition-all">
-                    + Create Rider
-                </a>
-            </div>
+            <h1 class="text-2xl font-bold text-slate-900 tracking-tight">
+                Rider <span class="text-blue-600">Management</span>
+            </h1>
+            <p class="text-slate-500 text-sm mt-0.5">Manage delivery riders and track their status.</p>
         </div>
+        <div class="flex items-center gap-2 shrink-0">
+            <a href="/Admin/Rider/TrackingDashboard"
+               class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-slate-700 text-xs font-semibold hover:bg-slate-50 transition-all shadow-sm">
+                <i class="fas fa-chart-bar text-[11px]"></i> Tracking
+            </a>
+            <a href="/Admin/Rider/LiveMapDashboard"
+               class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-700 text-xs font-semibold hover:bg-emerald-100 transition-all shadow-sm">
+                <i class="fas fa-map-marked-alt text-[11px]"></i> Live Map
+            </a>
+            <a href="/Admin/Rider/Create"
+               class="inline-flex items-center gap-2 px-4 py-2.5 bg-slate-900 text-white rounded-xl text-xs font-semibold hover:bg-blue-600 transition-all shadow-sm active:scale-95">
+                <i class="fas fa-plus text-[11px]"></i> Create Rider
+            </a>
+        </div>
+    </div>
 
-        <!-- Riders Table -->
-        <div class="bg-white rounded-3xl shadow-xl border border-slate-100 overflow-hidden">
-            <table class="w-full text-left">
-                <thead class="bg-slate-50 border-b border-slate-100">
-                    <tr>
-                        <th class="px-6 py-4 text-[10px] font-black text-slate-400 uppercase tracking-widest">Rider</th>
-                        <th class="px-6 py-4 text-[10px] font-black text-slate-400 uppercase tracking-widest">Vehicle</th>
-                        <th class="px-6 py-4 text-[10px] font-black text-slate-400 uppercase tracking-widest">Rating</th>
-                        <th class="px-6 py-4 text-[10px] font-black text-slate-400 uppercase tracking-widest">Status</th>
-                        <th class="px-6 py-4 text-[10px] font-black text-slate-400 uppercase tracking-widest">Active</th>
-                        <th class="px-6 py-4 text-[10px] font-black text-slate-400 uppercase tracking-widest text-right">Actions</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-slate-50">
-                    @foreach (var rider in Model)
-                    {
-                        var isOnDelivery = activeRiderIds.Contains(rider.Id);
-                        var statusBadge  = !rider.IsActive ? ("Inactive", "bg-rose-50 text-rose-600")
-                                         : isOnDelivery    ? ("On Delivery", "bg-blue-50 text-blue-600")
-                                         :                   ("Available", "bg-emerald-50 text-emerald-600");
-                        var riderName = rider.User != null
-                            ? $"{rider.User.FirstName} {rider.User.LastName}".Trim()
-                            : "Unknown";
-                        <tr class="hover:bg-slate-50/50 transition-colors">
-                            <td class="px-6 py-4">
-                                <div class="flex items-center gap-3">
-                                    <div class="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center text-white font-black text-sm">
-                                        @(riderName.Length > 0 ? riderName[0].ToString().ToUpper() : "R")
-                                    </div>
-                                    <div>
-                                        <p class="font-bold text-slate-900 text-sm">@riderName</p>
-                                        <p class="text-xs text-slate-400">@rider.User?.PhoneNumber</p>
-                                    </div>
+    <!-- Riders Table -->
+    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+        <table class="w-full text-left">
+            <thead class="bg-slate-50 border-b border-slate-100">
+                <tr>
+                    <th class="px-4 py-3 text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Rider</th>
+                    <th class="px-4 py-3 text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Vehicle</th>
+                    <th class="px-4 py-3 text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Rating</th>
+                    <th class="px-4 py-3 text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Status</th>
+                    <th class="px-4 py-3 text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Active</th>
+                    <th class="px-4 py-3 text-[11px] font-semibold text-slate-400 uppercase tracking-wider text-right">Actions</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-50">
+                @foreach (var rider in Model)
+                {
+                    var isOnDelivery = activeRiderIds.Contains(rider.Id);
+                    var statusBadge  = !rider.IsActive ? ("Inactive", "bg-rose-50 text-rose-600")
+                                     : isOnDelivery    ? ("On Delivery", "bg-blue-50 text-blue-600")
+                                     :                   ("Available", "bg-emerald-50 text-emerald-600");
+                    var riderName = rider.User != null
+                        ? $"{rider.User.FirstName} {rider.User.LastName}".Trim()
+                        : "Unknown";
+                    <tr class="hover:bg-slate-50/50 transition-colors">
+                        <td class="px-4 py-3.5">
+                            <div class="flex items-center gap-3">
+                                <div class="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center text-white font-bold text-sm shrink-0">
+                                    @(riderName.Length > 0 ? riderName[0].ToString().ToUpper() : "R")
                                 </div>
-                            </td>
-                            <td class="px-6 py-4">
-                                <p class="text-sm font-bold text-slate-700">@rider.VehicleType</p>
-                                <p class="text-xs text-slate-400">@(rider.VehicleNumber ?? "—")</p>
-                            </td>
-                            <td class="px-6 py-4">
-                                <span class="text-sm font-bold text-amber-500">⭐ @rider.AverageRating.ToString("F1")</span>
-                            </td>
-                            <td class="px-6 py-4">
-                                <span class="px-3 py-1 rounded-full text-[10px] font-black @statusBadge.Item2">
-                                    @statusBadge.Item1
-                                </span>
-                            </td>
-                            <td class="px-6 py-4">
-                                <button onclick="toggleStatus(@rider.Id, this)"
-                                        class="relative inline-flex h-6 w-11 items-center rounded-full transition-colors @(rider.IsActive ? "bg-blue-600" : "bg-slate-200")"
-                                        data-active="@rider.IsActive.ToString().ToLower()">
-                                    <span class="inline-block h-4 w-4 rounded-full bg-white shadow transition-transform @(rider.IsActive ? "translate-x-6" : "translate-x-1")"></span>
-                                </button>
-                            </td>
-                            <td class="px-6 py-4 text-right">
-                                <span class="text-xs text-slate-400">#@rider.Id</span>
-                            </td>
-                        </tr>
-                    }
-                    @if (!Model.Any())
-                    {
-                        <tr>
-                            <td colspan="6" class="px-6 py-16 text-center text-slate-400 font-medium">
-                                No riders found. <a href="/Admin/Rider/Create" class="text-blue-600 font-bold">Create one</a>
-                            </td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
-        </div>
+                                <div>
+                                    <p class="font-semibold text-slate-900 text-sm">@riderName</p>
+                                    <p class="text-xs text-slate-400">@rider.User?.PhoneNumber</p>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="px-4 py-3.5">
+                            <p class="text-sm font-semibold text-slate-700">@rider.VehicleType</p>
+                            <p class="text-xs text-slate-400">@(rider.VehicleNumber ?? "—")</p>
+                        </td>
+                        <td class="px-4 py-3.5">
+                            <span class="inline-flex items-center gap-1 text-sm font-semibold text-amber-600">
+                                <i class="fas fa-star text-amber-400 text-xs"></i>
+                                @rider.AverageRating.ToString("F1")
+                            </span>
+                        </td>
+                        <td class="px-4 py-3.5">
+                            <span class="px-2.5 py-1 rounded-lg text-[10px] font-semibold @statusBadge.Item2">
+                                @statusBadge.Item1
+                            </span>
+                        </td>
+                        <td class="px-4 py-3.5">
+                            <button onclick="toggleStatus(@rider.Id, this)"
+                                    class="relative inline-flex h-6 w-11 items-center rounded-full transition-colors @(rider.IsActive ? "bg-blue-600" : "bg-slate-200")"
+                                    data-active="@rider.IsActive.ToString().ToLower()">
+                                <span class="inline-block h-4 w-4 rounded-full bg-white shadow transition-transform @(rider.IsActive ? "translate-x-6" : "translate-x-1")"></span>
+                            </button>
+                        </td>
+                        <td class="px-4 py-3.5 text-right">
+                            <span class="text-xs text-slate-400">#@rider.Id</span>
+                        </td>
+                    </tr>
+                }
+                @if (!Model.Any())
+                {
+                    <tr>
+                        <td colspan="6" class="px-4 py-14 text-center">
+                            <i class="fas fa-motorcycle text-slate-200 text-3xl mb-3 block"></i>
+                            <p class="text-slate-400 font-medium text-sm">No riders found.</p>
+                            <a href="/Admin/Rider/Create" class="text-blue-600 font-semibold text-sm hover:underline">Create one</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
     </div>
 </div>
 
@@ -114,12 +123,12 @@ async function toggleStatus(riderId, btn) {
         },
         body: JSON.stringify(riderId)
     });
-    const data = await res.json();
-    const isActive = data.isActive;
-    btn.classList.toggle('bg-blue-600', isActive);
-    btn.classList.toggle('bg-slate-200', !isActive);
-    btn.querySelector('span').classList.toggle('translate-x-6', isActive);
-    btn.querySelector('span').classList.toggle('translate-x-1', !isActive);
-    btn.dataset.active = isActive;
+    if (res.ok) {
+        const isActive = btn.dataset.active === 'true';
+        btn.dataset.active = (!isActive).toString();
+        btn.className = `relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${!isActive ? 'bg-blue-600' : 'bg-slate-200'}`;
+        const span = btn.querySelector('span');
+        span.className = `inline-block h-4 w-4 rounded-full bg-white shadow transition-transform ${!isActive ? 'translate-x-6' : 'translate-x-1'}`;
+    }
 }
 </script>

@@ -24,8 +24,8 @@
 }
 
 <!-- Skeleton -->
-<div class="skeleton-container space-y-12 pb-20">
-    <div class="flex flex-col md:flex-row md:items-center justify-between gap-10 py-6">
+<div class="skeleton-container space-y-5 pb-12">
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-10 py-3">
         <div class="w-full max-w-xl">
             <div class="skeleton skeleton-title w-full h-16 md:h-24"></div>
             <div class="skeleton skeleton-text w-3/4 h-6"></div>
@@ -35,7 +35,7 @@
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-6">
         @for (int i = 0; i < 4; i++) { <div class="skeleton-card p-8 h-32"></div> }
     </div>
-    <div class="skeleton-card p-5 md:p-12">
+    <div class="skeleton-card p-5">
         <div class="flex gap-4 mb-10">
             <div class="skeleton w-full max-w-sm h-14 rounded-[20px]"></div>
             <div class="skeleton w-40 h-14 rounded-[20px]"></div>
@@ -57,16 +57,16 @@
 </div>
 
 <!-- Main Content -->
-<div class="main-content-actual content-hidden space-y-12 pb-20">
+<div class="main-content-actual content-hidden space-y-5 pb-12">
     <!-- Header -->
-    <div class="flex flex-col md:flex-row md:items-center justify-between gap-8 py-6 animate-in fade-in slide-in-from-left-8 duration-1000">
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-8 py-3 animate-in fade-in slide-in-from-left-8 duration-1000">
         <div>
             <div class="flex items-center gap-4 mb-4">
                 <a href="/Admin/Pharmacy/Index" class="w-11 h-11 bg-white border border-slate-100 rounded-2xl flex items-center justify-center text-slate-500 hover:text-blue-600 hover:shadow-lg transition-all">
                     <i class="fas fa-arrow-left text-sm"></i>
                 </a>
                 <div>
-                    <h1 class="text-5xl md:text-6xl font-semibold text-slate-900 tracking-tighter">
+                    <h1 class="text-2xl font-bold text-slate-900 tracking-tight">
                         Pharmacy <span class="text-blue-600">Orders</span>
                     </h1>
                     @if (!string.IsNullOrEmpty(pharmacistName))
@@ -123,7 +123,7 @@
     </div>
 
     <!-- Orders Table -->
-    <div class="bento-card p-5 md:p-12 animate-in fade-in slide-in-from-bottom-8 duration-1000 delay-200">
+    <div class="bento-card p-5 animate-in fade-in slide-in-from-bottom-8 duration-1000 delay-200">
         <!-- Filter Bar -->
         <div class="flex flex-col lg:flex-row gap-4 mb-10">
             <div class="relative flex-grow max-w-sm">
@@ -160,35 +160,35 @@
                 <table class="w-full border-collapse min-w-[900px]">
                     <thead>
                         <tr class="text-slate-400 text-[10px] font-semibold uppercase tracking-[0.2em]">
-                            <th class="px-4 py-6 border-b border-slate-50 text-left">Order ID</th>
-                            <th class="px-4 py-6 border-b border-slate-50 text-left">Patient</th>
-                            <th class="px-4 py-6 border-b border-slate-50 text-left">Medicines</th>
-                            <th class="px-4 py-6 border-b border-slate-50 text-left">Amount</th>
-                            <th class="px-4 py-6 border-b border-slate-50 text-left">Payment</th>
-                            <th class="px-4 py-6 border-b border-slate-50 text-left">Status</th>
-                            <th class="px-4 py-6 border-b border-slate-50 text-left">Rider</th>
-                            <th class="px-4 py-6 border-b border-slate-50 text-left">Date</th>
-                            <th class="px-4 py-6 border-b border-slate-50 text-right">Actions</th>
+                            <th class="px-4 py-3 border-b border-slate-50 text-left">Order ID</th>
+                            <th class="px-4 py-3 border-b border-slate-50 text-left">Patient</th>
+                            <th class="px-4 py-3 border-b border-slate-50 text-left">Medicines</th>
+                            <th class="px-4 py-3 border-b border-slate-50 text-left">Amount</th>
+                            <th class="px-4 py-3 border-b border-slate-50 text-left">Payment</th>
+                            <th class="px-4 py-3 border-b border-slate-50 text-left">Status</th>
+                            <th class="px-4 py-3 border-b border-slate-50 text-left">Rider</th>
+                            <th class="px-4 py-3 border-b border-slate-50 text-left">Date</th>
+                            <th class="px-4 py-3 border-b border-slate-50 text-right">Actions</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-50">
                         @foreach (var order in Model)
                         {
                             <tr class="group hover:bg-slate-50/80 transition-all duration-300 order-row" data-status="@order.StatusCode" data-patient="@order.PatientName.ToLower()">
-                                <td class="px-4 py-8">
+                                <td class="px-4 py-3">
                                     <span class="text-sm font-bold text-slate-900">#@order.OrderId</span>
                                 </td>
-                                <td class="px-4 py-8">
+                                <td class="px-4 py-3">
                                     <p class="text-sm font-semibold text-slate-900">@order.PatientName</p>
                                     <p class="text-[11px] text-slate-400 font-medium">@order.PatientEmail</p>
                                 </td>
-                                <td class="px-4 py-8">
+                                <td class="px-4 py-3">
                                     <p class="text-xs text-slate-600 font-medium max-w-[180px] line-clamp-2">@order.MedicinesSummary</p>
                                 </td>
-                                <td class="px-4 py-8">
+                                <td class="px-4 py-3">
                                     <span class="text-sm font-bold text-slate-900">PKR @string.Format("{0:N0}", order.TotalAmount)</span>
                                 </td>
-                                <td class="px-4 py-8">
+                                <td class="px-4 py-3">
                                     <div>
                                         <p class="text-xs font-semibold text-slate-700">@order.PaymentMethod</p>
                                         <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold mt-1 @(order.PaymentStatus == "Paid" ? "bg-emerald-500/10 text-emerald-600" : "bg-amber-500/10 text-amber-600")">
@@ -196,12 +196,12 @@
                                         </span>
                                     </div>
                                 </td>
-                                <td class="px-4 py-8">
+                                <td class="px-4 py-3">
                                     <span class="status-badge-@order.OrderId inline-flex items-center px-3 py-1 rounded-full text-[10px] font-semibold border @StatusBadgeClass(order.StatusCode)">
                                         @order.Status
                                     </span>
                                 </td>
-                                <td class="px-4 py-8">
+                                <td class="px-4 py-3">
                                     @if (!string.IsNullOrEmpty(order.RiderName))
                                     {
                                         <div class="flex items-center gap-2">
@@ -216,11 +216,11 @@
                                         <span class="text-slate-400 text-xs font-medium">—</span>
                                     }
                                 </td>
-                                <td class="px-4 py-8">
+                                <td class="px-4 py-3">
                                     <p class="text-xs font-semibold text-slate-700">@order.CreatedAt.ToString("MMM dd, yyyy")</p>
                                     <p class="text-[11px] text-slate-400 font-medium">@order.CreatedAt.ToString("hh:mm tt")</p>
                                 </td>
-                                <td class="px-4 py-8 text-right">
+                                <td class="px-4 py-3 text-right">
                                     <div class="flex items-center justify-end gap-2">
                                         <select class="status-update-select text-xs font-semibold px-3 py-2 bg-slate-50 border border-slate-100 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 cursor-pointer"
                                                 data-order-id="@order.OrderId">

@@ -22,8 +22,8 @@
 }
 
 <!-- Skeleton -->
-<div class="skeleton-container space-y-12 pb-20">
-    <div class="flex flex-col md:flex-row md:items-center justify-between gap-10 py-6">
+<div class="skeleton-container space-y-5 pb-12">
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-10 py-3">
         <div class="w-full max-w-xl">
             <div class="skeleton skeleton-title w-full h-16 md:h-24"></div>
             <div class="skeleton skeleton-text w-3/4 h-6"></div>
@@ -32,7 +32,7 @@
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-6">
         @for (int i = 0; i < 4; i++) { <div class="skeleton-card p-8 h-32"></div> }
     </div>
-    <div class="skeleton-card p-5 md:p-12">
+    <div class="skeleton-card p-5">
         <div class="flex gap-4 mb-10">
             <div class="skeleton w-full max-w-sm h-14 rounded-[20px]"></div>
             <div class="skeleton w-40 h-14 rounded-[20px]"></div>
@@ -55,16 +55,16 @@
 </div>
 
 <!-- Main Content -->
-<div class="main-content-actual content-hidden space-y-12 pb-20">
+<div class="main-content-actual content-hidden space-y-5 pb-12">
     <!-- Header -->
-    <div class="flex flex-col md:flex-row md:items-center justify-between gap-8 py-6 animate-in fade-in slide-in-from-left-8 duration-1000">
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-8 py-3 animate-in fade-in slide-in-from-left-8 duration-1000">
         <div>
             <div class="flex items-center gap-4 mb-4">
                 <a href="/Admin/Laboratories/Index" class="w-11 h-11 bg-white border border-slate-100 rounded-2xl flex items-center justify-center text-slate-500 hover:text-blue-600 hover:shadow-lg transition-all">
                     <i class="fas fa-arrow-left text-sm"></i>
                 </a>
                 <div>
-                    <h1 class="text-5xl md:text-6xl font-semibold text-slate-900 tracking-tighter">
+                    <h1 class="text-2xl font-bold text-slate-900 tracking-tight">
                         Lab <span class="text-blue-600">Bookings</span>
                     </h1>
                     @if (!string.IsNullOrEmpty(labName))
@@ -121,7 +121,7 @@
     </div>
 
     <!-- Bookings Table -->
-    <div class="bento-card p-5 md:p-12 animate-in fade-in slide-in-from-bottom-8 duration-1000 delay-200">
+    <div class="bento-card p-5 animate-in fade-in slide-in-from-bottom-8 duration-1000 delay-200">
         <!-- Filter Bar -->
         <div class="flex flex-col lg:flex-row gap-4 mb-10">
             <div class="relative flex-grow max-w-sm">
@@ -161,18 +161,18 @@
                 <table class="w-full border-collapse min-w-[1000px]">
                     <thead>
                         <tr class="text-slate-400 text-[10px] font-semibold uppercase tracking-[0.2em]">
-                            <th class="px-4 py-6 border-b border-slate-50 text-left">Booking ID</th>
-                            <th class="px-4 py-6 border-b border-slate-50 text-left">Lab</th>
-                            <th class="px-4 py-6 border-b border-slate-50 text-left">Patient</th>
-                            <th class="px-4 py-6 border-b border-slate-50 text-left">Tests</th>
-                            <th class="px-4 py-6 border-b border-slate-50 text-left">Amount</th>
-                            <th class="px-4 py-6 border-b border-slate-50 text-left">Collection</th>
-                            <th class="px-4 py-6 border-b border-slate-50 text-left">Status</th>
-                            <th class="px-4 py-6 border-b border-slate-50 text-left">Preferred Date</th>
-                            <th class="px-4 py-6 border-b border-slate-50 text-left">Booked On</th>
-                            <th class="px-4 py-6 border-b border-slate-50 text-left">Rider</th>
-                            <th class="px-4 py-6 border-b border-slate-50 text-left">Report</th>
-                            <th class="px-4 py-6 border-b border-slate-50 text-right">Actions</th>
+                            <th class="px-4 py-3 border-b border-slate-50 text-left">Booking ID</th>
+                            <th class="px-4 py-3 border-b border-slate-50 text-left">Lab</th>
+                            <th class="px-4 py-3 border-b border-slate-50 text-left">Patient</th>
+                            <th class="px-4 py-3 border-b border-slate-50 text-left">Tests</th>
+                            <th class="px-4 py-3 border-b border-slate-50 text-left">Amount</th>
+                            <th class="px-4 py-3 border-b border-slate-50 text-left">Collection</th>
+                            <th class="px-4 py-3 border-b border-slate-50 text-left">Status</th>
+                            <th class="px-4 py-3 border-b border-slate-50 text-left">Preferred Date</th>
+                            <th class="px-4 py-3 border-b border-slate-50 text-left">Booked On</th>
+                            <th class="px-4 py-3 border-b border-slate-50 text-left">Rider</th>
+                            <th class="px-4 py-3 border-b border-slate-50 text-left">Report</th>
+                            <th class="px-4 py-3 border-b border-slate-50 text-right">Actions</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-50">
@@ -182,23 +182,23 @@
                                 data-status="@booking.StatusCode"
                                 data-patient="@booking.PatientName.ToLower()"
                                 data-collection="@(booking.IsHomeCollection ? "home" : "walkin")">
-                                <td class="px-4 py-8">
+                                <td class="px-4 py-3">
                                     <span class="text-sm font-bold text-slate-900">#@booking.BookingId</span>
                                 </td>
-                                <td class="px-4 py-8">
+                                <td class="px-4 py-3">
                                     <p class="text-sm font-semibold text-slate-900">@booking.LabName</p>
                                 </td>
-                                <td class="px-4 py-8">
+                                <td class="px-4 py-3">
                                     <p class="text-sm font-semibold text-slate-900">@booking.PatientName</p>
                                     <p class="text-[11px] text-slate-400 font-medium">@booking.PhoneNumber</p>
                                 </td>
-                                <td class="px-4 py-8">
+                                <td class="px-4 py-3">
                                     <p class="text-xs text-slate-600 font-medium max-w-[160px] line-clamp-2">@booking.TestsSummary</p>
                                 </td>
-                                <td class="px-4 py-8">
+                                <td class="px-4 py-3">
                                     <span class="text-sm font-bold text-slate-900">PKR @string.Format("{0:N0}", booking.TotalAmount)</span>
                                 </td>
-                                <td class="px-4 py-8">
+                                <td class="px-4 py-3">
                                     @if (booking.IsHomeCollection)
                                     {
                                         <span class="inline-flex items-center gap-1.5 px-3 py-1 bg-blue-500/10 text-blue-600 border border-blue-500/20 rounded-full text-[10px] font-semibold">
@@ -212,19 +212,19 @@
                                         </span>
                                     }
                                 </td>
-                                <td class="px-4 py-8">
+                                <td class="px-4 py-3">
                                     <span class="booking-status-badge-@booking.BookingId inline-flex items-center px-3 py-1 rounded-full text-[10px] font-semibold border @StatusBadgeClass(booking.StatusCode)">
                                         @booking.Status
                                     </span>
                                 </td>
-                                <td class="px-4 py-8">
+                                <td class="px-4 py-3">
                                     <p class="text-xs font-semibold text-slate-700">@booking.PreferredDate.ToString("MMM dd, yyyy")</p>
                                 </td>
-                                <td class="px-4 py-8">
+                                <td class="px-4 py-3">
                                     <p class="text-xs font-semibold text-slate-700">@booking.BookingDate.ToString("MMM dd, yyyy")</p>
                                     <p class="text-[11px] text-slate-400 font-medium">@booking.BookingDate.ToString("hh:mm tt")</p>
                                 </td>
-                                <td class="px-4 py-8">
+                                <td class="px-4 py-3">
                                     @if (!string.IsNullOrEmpty(booking.RiderName))
                                     {
                                         <div class="flex items-center gap-2">
@@ -239,7 +239,7 @@
                                         <span class="text-slate-400 text-xs font-medium">—</span>
                                     }
                                 </td>
-                                <td class="px-4 py-8">
+                                <td class="px-4 py-3">
                                     @if (booking.HasReport)
                                     {
                                         <span class="inline-flex items-center gap-1.5 px-3 py-1 bg-emerald-500/10 text-emerald-600 border border-emerald-500/20 rounded-full text-[10px] font-semibold">
@@ -253,7 +253,7 @@
                                         </span>
                                     }
                                 </td>
-                                <td class="px-4 py-8 text-right">
+                                <td class="px-4 py-3 text-right">
                                     <select class="booking-status-update text-xs font-semibold px-3 py-2 bg-slate-50 border border-slate-100 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 cursor-pointer"
                                             data-booking-id="@booking.BookingId">
                                         <option value="">Update Status</option>

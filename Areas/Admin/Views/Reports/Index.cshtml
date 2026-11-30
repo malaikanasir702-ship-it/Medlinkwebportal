@@ -6,126 +6,131 @@
 }
 
 <!-- Main Content Section -->
-<div class="px-6 lg:px-10 py-8">
-    <!-- Header -->
-    <div class="mb-10 bento-card p-8 flex flex-col md:flex-row md:items-center justify-between border-l-4 border-l-primary/80">
+<div class="space-y-5 pb-12">
+    <!-- Corporate Header -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200/70 pb-5">
         <div>
-            <h2 class="text-3xl font-semibold tracking-tight text-slate-900 mb-2">Reports & Moderation</h2>
-            <p class="text-slate-500 font-medium max-w-2xl">Manage patient reports, suspend violating doctors, and review their appeal submissions.</p>
+            <div class="flex items-center gap-2 mb-1">
+                <i class="fa-solid fa-flag text-blue-600 text-sm"></i>
+                <span class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Admin · Moderation</span>
+            </div>
+            <h1 class="text-2xl font-bold text-slate-900 tracking-tight">Reports & <span class="text-blue-600">Moderation</span></h1>
+            <p class="text-slate-500 text-sm mt-0.5">Manage patient reports, suspend violating doctors, and review appeal submissions.</p>
         </div>
-        <div class="mt-4 md:mt-0 flex gap-4">
-            <div class="bg-indigo-50 px-4 py-3 rounded-2xl flex items-center gap-3">
-                <div class="bg-indigo-100 p-2 rounded-xl text-indigo-600">
+        <div class="flex items-center gap-3 shrink-0">
+            <div class="bg-white border border-slate-200/80 shadow-sm px-3.5 py-2 rounded-xl flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center text-xs">
                     <i class="fa-solid fa-flag"></i>
                 </div>
                 <div>
-                    <p class="text-xs font-bold text-indigo-500 uppercase tracking-wider">Total Reports</p>
-                    <p class="text-lg font-semibold text-indigo-900 leading-none mt-1">@Model.Count()</p>
+                    <p class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">Total Reports</p>
+                    <p class="text-base font-bold text-slate-900 leading-tight tabular-nums">@Model.Count()</p>
                 </div>
             </div>
-            <div class="bg-rose-50 px-4 py-3 rounded-2xl flex items-center gap-3">
-                <div class="bg-rose-100 p-2 rounded-xl text-rose-600">
+            <div class="bg-white border border-slate-200/80 shadow-sm px-3.5 py-2 rounded-xl flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center text-xs">
                     <i class="fa-solid fa-ban"></i>
                 </div>
                 <div>
-                    <p class="text-xs font-bold text-rose-500 uppercase tracking-wider">Open Issues</p>
-                    <p class="text-lg font-semibold text-rose-900 leading-none mt-1">@Model.Count(r => r.Status == "Open")</p>
+                    <p class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">Open Issues</p>
+                    <p class="text-base font-bold text-rose-600 leading-tight tabular-nums">@Model.Count(r => r.Status == "Open")</p>
                 </div>
             </div>
         </div>
     </div>
 
     <!-- Reports Table -->
-    <div class="bento-card overflow-hidden">
-        <div class="bg-white px-8 py-6 border-b border-slate-100 flex items-center gap-4">
-            <div class="bg-blue-50 text-primary p-3 rounded-2xl">
-                <i class="fa-solid fa-list-check text-xl"></i>
-            </div>
-            <div>
-                <h3 class="text-xl font-bold text-slate-800">Recent Reports</h3>
-                <p class="text-sm text-slate-500 font-medium">Detailed log of patient-submitted issues</p>
+    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center text-sm">
+                    <i class="fa-solid fa-list-check"></i>
+                </div>
+                <div>
+                    <h3 class="text-sm font-bold text-slate-900">Recent Reports</h3>
+                    <p class="text-xs text-slate-500">Detailed log of patient-submitted issues</p>
+                </div>
             </div>
         </div>
         
         <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse">
                 <thead>
-                    <tr class="bg-slate-50/80 text-xs uppercase tracking-widest text-slate-500 font-bold border-b border-slate-100">
-                        <th class="py-4 px-8 font-semibold">Date</th>
-                        <th class="py-4 px-6 font-semibold">Reported By</th>
-                        <th class="py-4 px-6 font-semibold">Doctor</th>
-                        <th class="py-4 px-6 font-semibold">Issue Type</th>
-                        <th class="py-4 px-6 font-semibold">Description</th>
-                        <th class="py-4 px-6 font-semibold">Status</th>
-                        <th class="py-4 px-8 text-right font-semibold">Action</th>
+                    <tr class="bg-slate-50/80 text-[11px] uppercase tracking-wider text-slate-500 font-semibold border-b border-slate-200/70">
+                        <th class="py-3 px-5">Date</th>
+                        <th class="py-3 px-4">Reported By</th>
+                        <th class="py-3 px-4">Doctor</th>
+                        <th class="py-3 px-4">Issue Type</th>
+                        <th class="py-3 px-4">Description</th>
+                        <th class="py-3 px-4">Status</th>
+                        <th class="py-3 px-5 text-right">Action</th>
                     </tr>
                 </thead>
-                <tbody class="text-sm">
+                <tbody class="text-sm divide-y divide-slate-100">
                     @if(!Model.Any()) {
                         <tr>
-                            <td colspan="7" class="py-16 text-center">
-                                <div class="inline-flex flex-col items-center justify-center p-6 bg-slate-50 rounded-3xl border border-slate-100 border-dashed">
-                                    <i class="fa-solid fa-check-double text-4xl text-slate-300 mb-4"></i>
-                                    <p class="text-slate-500 font-medium">No reports found.</p>
-                                    <p class="text-xs text-slate-400 mt-1">Platform is operating smoothly.</p>
+                            <td colspan="7" class="py-12 text-center">
+                                <div class="inline-flex flex-col items-center justify-center p-6 bg-slate-50 rounded-2xl border border-slate-200 border-dashed">
+                                    <i class="fa-solid fa-check-double text-2xl text-slate-300 mb-2"></i>
+                                    <p class="text-slate-600 text-sm font-semibold">No reports found.</p>
+                                    <p class="text-xs text-slate-400 mt-0.5">Platform is operating smoothly.</p>
                                 </div>
                             </td>
                         </tr>
                     }
                     @foreach (var report in Model)
                     {
-                        <tr class="border-b border-slate-50 hover:bg-slate-50/50 transition-colors group">
-                            <td class="py-5 px-8 whitespace-nowrap">
-                                <div class="font-bold text-slate-700">@report.DateReported.ToString("MMM dd")</div>
-                                <div class="text-xs text-slate-400 font-medium">@report.DateReported.ToString("yyyy")</div>
+                        <tr class="hover:bg-slate-50/70 transition-colors group">
+                            <td class="py-3.5 px-5 whitespace-nowrap">
+                                <div class="font-semibold text-slate-800 text-xs">@report.DateReported.ToString("MMM dd, yyyy")</div>
                             </td>
-                            <td class="py-5 px-6">
-                                <div class="flex items-center gap-3">
-                                    <div class="h-10 w-10 rounded-xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600 font-bold shadow-sm">
+                            <td class="py-3.5 px-4">
+                                <div class="flex items-center gap-2.5">
+                                    <div class="h-8 w-8 rounded-lg bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600 font-bold text-xs shrink-0">
                                         @((report.ReportedBy?.Name ?? "U").Substring(0, 1).ToUpper())
                                     </div>
                                     <div>
-                                        <p class="font-bold text-slate-800">@report.ReportedBy?.Name</p>
-                                        <p class="text-xs text-slate-500 truncate max-w-[150px]">@report.ReportedBy?.Email</p>
+                                        <p class="font-semibold text-slate-800 text-sm">@report.ReportedBy?.Name</p>
+                                        <p class="text-[11px] text-slate-400 truncate max-w-[160px]">@report.ReportedBy?.Email</p>
                                     </div>
                                 </div>
                             </td>
-                            <td class="py-5 px-6">
-                                <p class="font-bold text-slate-800">Dr. @report.ReportedDoctor?.Name</p>
+                            <td class="py-3.5 px-4">
+                                <p class="font-semibold text-slate-800 text-sm">Dr. @report.ReportedDoctor?.Name</p>
                                 @if(report.ReportedDoctor?.IsSuspended == true) {
-                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10px] font-bold bg-rose-50 text-rose-600 border border-rose-100 uppercase tracking-wider mt-1">
+                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-rose-50 text-rose-600 border border-rose-200/70 uppercase tracking-wider mt-0.5">
                                         <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
                                         Suspended
                                     </span>
                                 }
                             </td>
-                            <td class="py-5 px-6">
-                                <span class="px-3 py-1.5 bg-slate-100 text-slate-600 rounded-xl text-xs font-bold whitespace-nowrap">
+                            <td class="py-3.5 px-4">
+                                <span class="px-2.5 py-1 bg-slate-100 text-slate-700 rounded-lg text-[11px] font-semibold whitespace-nowrap">
                                     @report.IssueType
                                 </span>
                             </td>
-                            <td class="py-5 px-6">
-                                <p class="text-slate-600 max-w-xs truncate text-sm font-medium" title="@report.Description">
+                            <td class="py-3.5 px-4">
+                                <p class="text-slate-600 max-w-xs truncate text-xs font-medium" title="@report.Description">
                                     @report.Description
                                 </p>
                             </td>
-                            <td class="py-5 px-6">
+                            <td class="py-3.5 px-4">
                                 @if(report.Status == "Open") {
-                                    <span class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200 shadow-sm">
-                                        <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200/70">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
                                         Open
                                     </span>
                                 } else {
-                                    <span class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 border border-slate-200">
+                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600 border border-slate-200">
                                         Resolved
                                     </span>
                                 }
                             </td>
-                            <td class="py-5 px-8 whitespace-nowrap text-right">
+                            <td class="py-3.5 px-5 whitespace-nowrap text-right">
                                 @if(report.ReportedDoctor?.IsSuspended != true)
                                 {
-                                    <button onclick="openSuspendModal(@report.ReportedDoctorId, `@report.ReportedDoctor?.Name`)" class="inline-flex items-center gap-2 px-4 py-2 bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-100 transition-colors rounded-xl font-bold text-xs">
-                                        <i class="fa-solid fa-ban"></i>
+                                    <button onclick="openSuspendModal(@report.ReportedDoctorId, `@report.ReportedDoctor?.Name`)" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200/70 transition-colors rounded-lg font-semibold text-xs">
+                                        <i class="fa-solid fa-ban text-[11px]"></i>
                                         Suspend
                                     </button>
                                 } 
@@ -133,15 +138,15 @@
                                 {
                                     @if(report.ReportedDoctor?.IsAppealing == true)
                                     {
-                                        <button onclick="openAppealModal(@report.ReportedDoctorId, `@Uri.EscapeDataString(report.ReportedDoctor.AppealMessage ?? "")`)" class="inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white shadow-shadow transition-colors rounded-xl font-bold text-xs">
-                                            <i class="fa-solid fa-file-signature"></i>
+                                        <button onclick="openAppealModal(@report.ReportedDoctorId, `@Uri.EscapeDataString(report.ReportedDoctor.AppealMessage ?? "")`)" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white transition-colors rounded-lg font-semibold text-xs">
+                                            <i class="fa-solid fa-file-signature text-[11px]"></i>
                                             Review Appeal
                                         </button>
                                     }
                                     else
                                     {
-                                        <span class="inline-flex items-center gap-2 px-4 py-2 bg-slate-50 text-slate-400 border border-slate-100 rounded-xl font-bold text-xs cursor-not-allowed">
-                                            <i class="fa-solid fa-lock"></i>
+                                        <span class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-50 text-slate-400 border border-slate-200 rounded-lg font-semibold text-xs cursor-not-allowed">
+                                            <i class="fa-solid fa-lock text-[11px]"></i>
                                             Locked
                                         </span>
                                     }

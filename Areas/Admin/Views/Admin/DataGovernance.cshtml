@@ -1,4 +1,4 @@
-@model IEnumerable<MedLinkPortal.Models.DataAccessLog>
+﻿@model IEnumerable<MedLinkPortal.Models.DataAccessLog>
 @{
     ViewData["Title"] = "Data Governance & Compliance";
     Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
@@ -14,7 +14,7 @@
                 </span>
                 <span class="text-xs text-slate-400 font-mono">HIPAA & GDPR Immutable Audit Trail</span>
             </div>
-            <h1 class="text-4xl md:text-5xl font-extrabold text-slate-900 tracking-tight">
+            <h1 class="text-2xl font-bold text-slate-900 tracking-tight">
                 Data <span class="text-emerald-600">Governance</span>
             </h1>
             <p class="text-slate-500 text-base font-medium mt-1">
@@ -30,7 +30,7 @@
 
     <!-- Security & Compliance Posture Cards -->
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-        <div class="bg-white rounded-3xl p-6 border border-slate-100 shadow-sm">
+        <div class="bg-white rounded-2xl p-6 border border-slate-100 shadow-sm">
             <div class="flex items-center justify-between mb-4">
                 <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">HIPAA Audit Trail</span>
                 <div class="w-10 h-10 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center text-sm shadow-sm">
@@ -43,7 +43,7 @@
             </p>
         </div>
 
-        <div class="bg-white rounded-3xl p-6 border border-slate-100 shadow-sm">
+        <div class="bg-white rounded-2xl p-6 border border-slate-100 shadow-sm">
             <div class="flex items-center justify-between mb-4">
                 <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Consent Ledger</span>
                 <div class="w-10 h-10 rounded-2xl bg-blue-100 text-blue-600 flex items-center justify-center text-sm shadow-sm">
@@ -54,7 +54,7 @@
             <p class="text-xs text-slate-500 mt-1">Active verified patient consent records</p>
         </div>
 
-        <div class="bg-white rounded-3xl p-6 border border-slate-100 shadow-sm">
+        <div class="bg-white rounded-2xl p-6 border border-slate-100 shadow-sm">
             <div class="flex items-center justify-between mb-4">
                 <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">De-Identification</span>
                 <div class="w-10 h-10 rounded-2xl bg-purple-100 text-purple-600 flex items-center justify-center text-sm shadow-sm">
@@ -65,7 +65,7 @@
             <p class="text-xs text-purple-600 mt-1 font-semibold">18 HIPAA identifiers stripped</p>
         </div>
 
-        <div class="bg-white rounded-3xl p-6 border border-slate-100 shadow-sm">
+        <div class="bg-white rounded-2xl p-6 border border-slate-100 shadow-sm">
             <div class="flex items-center justify-between mb-4">
                 <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Access Log Entries</span>
                 <div class="w-10 h-10 rounded-2xl bg-slate-100 text-slate-600 flex items-center justify-center text-sm shadow-sm">
@@ -78,7 +78,7 @@
     </div>
 
     <!-- Governance Principles Banner -->
-    <div class="bg-gradient-to-r from-emerald-950 via-slate-900 to-slate-950 rounded-3xl p-8 text-white shadow-xl border border-emerald-900/30">
+    <div class="bg-gradient-to-r from-emerald-950 via-slate-900 to-slate-950 rounded-2xl p-8 text-white shadow-xl border border-emerald-900/30">
         <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
             <div class="space-y-2">
                 <div class="flex items-center gap-2 text-emerald-400 font-bold text-sm">
@@ -108,7 +108,7 @@
     </div>
 
     <!-- Data Access Audit Trail Table -->
-    <div class="bg-white rounded-3xl p-8 border border-slate-100 shadow-sm">
+    <div class="bg-white rounded-2xl p-8 border border-slate-100 shadow-sm">
         <div class="flex items-center justify-between mb-6">
             <div>
                 <h3 class="text-lg font-bold text-slate-900">PHI Access Audit Log</h3>
@@ -164,7 +164,7 @@
                     else
                     {
                         <tr>
-                            <td colspan="7" class="py-8 text-center text-slate-400">
+                            <td colspan="7" class="py-3 text-center text-slate-400">
                                 No access log entries recorded yet.
                             </td>
                         </tr>
@@ -174,3 +174,4 @@
         </div>
     </div>
 </div>
+

@@ -1,4 +1,4 @@
-@model MedLinkPortal.Models.MedicalTourismRequest
+﻿@model MedLinkPortal.Models.MedicalTourismRequest
 
 @{
     ViewData["Title"] = "Request Details";
@@ -6,32 +6,31 @@
 }
 
 <!-- Lucide Icons Script -->
-<script src="https://unpkg.com/lucide@latest"></script>
 
-<div class="p-8 max-w-7xl mx-auto animate-in fade-in duration-700">
+<div class="space-y-5 pb-12 animate-in fade-in duration-700">
     <!-- Header: Refined navigation and status -->
     <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-6 mb-12">
         <div class="flex items-center gap-5">
             <a asp-action="Index" class="w-12 h-12 rounded-2xl bg-white border border-slate-100 flex items-center justify-center text-slate-400 hover:text-slate-900 hover:shadow-md transition-all">
-                <i data-lucide="arrow-left" class="w-5 h-5"></i>
+                <i class="fas fa-arrow-left text-xs"></i>
             </a>
             <div>
                 <div class="flex items-center gap-3 mb-1">
-                    <h1 class="text-3xl font-semibold text-slate-900 tracking-tight">Case #@Model.Id.ToString("D5")</h1>
+                    <h1 class="text-2xl font-bold text-slate-900 tracking-tight">Case #@Model.Id.ToString("D5")</h1>
                     @if(Model.RequestType == MedLinkPortal.Models.TourismRequestType.Inbound) {
                         <div class="px-3 py-1 bg-emerald-50 text-emerald-700 rounded-lg border border-emerald-100 flex items-center gap-2">
-                            <i data-lucide="plane-landing" class="w-3.5 h-3.5"></i>
+                            <i class="fas fa-circle text-xs text-slate-300"></i>
                             <span class="text-[10px] font-semibold uppercase tracking-wider">Inbound Journey</span>
                         </div>
                     } else {
                         <div class="px-3 py-1 bg-blue-50 text-blue-700 rounded-lg border border-blue-100 flex items-center gap-2">
-                            <i data-lucide="plane-takeoff" class="w-3.5 h-3.5"></i>
+                            <i class="fas fa-circle text-xs text-slate-300"></i>
                             <span class="text-[10px] font-semibold uppercase tracking-wider">Outbound Journey</span>
                         </div>
                     }
                 </div>
                 <p class="text-slate-400 font-medium text-sm flex items-center gap-2">
-                    <i data-lucide="calendar" class="w-4 h-4"></i>
+                    <i class="fas fa-circle text-xs text-slate-300"></i>
                     Initiated on @Model.CreatedAt.ToString("MMMM dd, yyyy")
                 </p>
             </div>
@@ -49,7 +48,7 @@
                         }
                     </select>
                     <div class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none text-slate-400">
-                        <i data-lucide="chevron-down" class="w-4 h-4"></i>
+                        <i class="fas fa-circle text-xs text-slate-300"></i>
                     </div>
                 </div>
                 <button type="submit" class="bg-slate-900 hover:bg-black text-white px-5 py-3 rounded-xl font-bold text-xs uppercase tracking-widest transition-all active:scale-95">
@@ -64,12 +63,12 @@
         <div class="lg:col-span-2 space-y-8">
             
             <!-- Request Info Bento Card -->
-            <div class="bg-white rounded-[32px] p-10 shadow-[0_20px_50px_rgba(0,0,0,0.04)] border border-slate-100 relative overflow-hidden group">
+            <div class="bg-white rounded-2xl p-10 shadow-[0_20px_50px_rgba(0,0,0,0.04)] border border-slate-100 relative overflow-hidden group">
                 <div class="absolute top-0 right-0 p-8 opacity-[0.03] group-hover:opacity-[0.07] transition-opacity pointer-events-none">
-                    <i data-lucide="file-text" class="w-32 h-32"></i>
+                    <i class="fas fa-file-alt text-sm"></i>
                 </div>
                 
-                <h3 class="text-[11px] font-semibold text-slate-400 tracking-[0.2em] uppercase mb-10 flex items-center gap-3">
+                <h3 class="text-[11px] font-semibold text-slate-400 tracking-[0.2em] uppercase mb-5 flex items-center gap-3">
                     <span class="w-6 h-px bg-slate-200"></span>
                     Patient Inquiry Details
                     <span class="w-6 h-px bg-slate-200"></span>
@@ -78,7 +77,7 @@
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-10">
                     <div class="flex gap-4">
                         <div class="w-12 h-12 rounded-2xl bg-blue-50 flex items-center justify-center text-blue-500 flex-shrink-0">
-                            <i data-lucide="activity" class="w-6 h-6"></i>
+                            <i class="fas fa-circle text-xs text-slate-300"></i>
                         </div>
                         <div>
                             <p class="text-[10px] font-semibold text-slate-400 uppercase tracking-widest mb-1">Target Treatment</p>
@@ -88,7 +87,7 @@
                     
                     <div class="flex gap-4">
                         <div class="w-12 h-12 rounded-2xl bg-indigo-50 flex items-center justify-center text-indigo-500 flex-shrink-0">
-                            <i data-lucide="wallet" class="w-6 h-6"></i>
+                            <i class="fas fa-circle text-xs text-slate-300"></i>
                         </div>
                         <div>
                             <p class="text-[10px] font-semibold text-slate-400 uppercase tracking-widest mb-1">Financial Range</p>
@@ -98,7 +97,7 @@
 
                     <div class="flex gap-4">
                         <div class="w-12 h-12 rounded-2xl bg-amber-50 flex items-center justify-center text-amber-500 flex-shrink-0">
-                            <i data-lucide="map-pin" class="w-6 h-6"></i>
+                            <i class="fas fa-circle text-xs text-slate-300"></i>
                         </div>
                         <div>
                             <p class="text-[10px] font-semibold text-slate-400 uppercase tracking-widest mb-1">Source Location</p>
@@ -108,7 +107,7 @@
 
                     <div class="flex gap-4">
                         <div class="w-12 h-12 rounded-2xl bg-rose-50 flex items-center justify-center text-rose-500 flex-shrink-0">
-                            <i data-lucide="navigation-2" class="w-6 h-6"></i>
+                            <i class="fas fa-circle text-xs text-slate-300"></i>
                         </div>
                         <div>
                             <p class="text-[10px] font-semibold text-slate-400 uppercase tracking-widest mb-1">Target Destination</p>
@@ -120,7 +119,7 @@
                     {
                         <div class="flex gap-4">
                             <div class="w-12 h-12 rounded-2xl bg-emerald-50 flex items-center justify-center text-emerald-500 flex-shrink-0">
-                                <i data-lucide="users" class="w-6 h-6"></i>
+                                <i class="fas fa-circle text-xs text-slate-300"></i>
                             </div>
                             <div>
                                 <p class="text-[10px] font-semibold text-slate-400 uppercase tracking-widest mb-1">Party Format</p>
@@ -132,7 +131,7 @@
                             <!-- Hotel -->
                             <div class="flex gap-4 p-4 rounded-2xl border @(Model.WantsHotel ? "border-amber-200 bg-amber-50/40" : "border-slate-100 bg-slate-50/50")">
                                 <div class="w-10 h-10 rounded-xl @(Model.WantsHotel ? "bg-amber-100 text-amber-600" : "bg-slate-100 text-slate-400") flex items-center justify-center flex-shrink-0">
-                                    <i data-lucide="hotel" class="w-5 h-5"></i>
+                                    <i class="fas fa-circle text-xs text-slate-300"></i>
                                 </div>
                                 <div>
                                     <p class="text-[10px] font-semibold text-slate-400 uppercase tracking-widest mb-1">Hotel Accommodation</p>
@@ -153,7 +152,7 @@
                             <!-- Transport -->
                             <div class="flex gap-4 p-4 rounded-2xl border @(Model.WantsAirportPickup ? "border-emerald-200 bg-emerald-50/40" : "border-slate-100 bg-slate-50/50")">
                                 <div class="w-10 h-10 rounded-xl @(Model.WantsAirportPickup ? "bg-emerald-100 text-emerald-600" : "bg-slate-100 text-slate-400") flex items-center justify-center flex-shrink-0">
-                                    <i data-lucide="car" class="w-5 h-5"></i>
+                                    <i class="fas fa-circle text-xs text-slate-300"></i>
                                 </div>
                                 <div>
                                     <p class="text-[10px] font-semibold text-slate-400 uppercase tracking-widest mb-1">Airport Pickup & Transport</p>
@@ -169,9 +168,9 @@
                                 </div>
                             </div>
                         </div>
-                        <div class="md:col-span-2 bg-slate-50 p-6 rounded-3xl mt-2">
+                        <div class="md:col-span-2 bg-slate-50 p-6 rounded-2xl mt-2">
                             <p class="text-[10px] font-semibold text-slate-400 uppercase tracking-widest mb-4 flex items-center gap-2">
-                                <i data-lucide="palmtree" class="w-3.5 h-3.5"></i>
+                                <i class="fas fa-circle text-xs text-slate-300"></i>
                                 Preferred Tour Locations
                             </p>
                             <div class="flex flex-wrap gap-2">
@@ -195,7 +194,7 @@
                 {
                     <div class="mt-12 pt-10 border-t border-slate-50 flex gap-4">
                          <div class="w-10 h-10 rounded-xl bg-slate-50 flex items-center justify-center text-slate-400 flex-shrink-0">
-                            <i data-lucide="message-square" class="w-5 h-5"></i>
+                            <i class="fas fa-circle text-xs text-slate-300"></i>
                         </div>
                         <div>
                              <p class="text-[10px] font-semibold text-slate-400 uppercase tracking-widest mb-3">Clinician Notes & Context</p>
@@ -208,12 +207,12 @@
             </div>
 
             <!-- Package Proposal Bento Card -->
-            <div class="bg-slate-900 rounded-[32px] p-10 shadow-[0_30px_60px_rgba(15,23,42,0.15)] overflow-hidden relative">
+            <div class="bg-slate-900 rounded-2xl p-10 shadow-[0_30px_60px_rgba(15,23,42,0.15)] overflow-hidden relative">
                 <div class="absolute top-0 right-0 p-10 text-white/5 pointer-events-none">
-                    <i data-lucide="gem" class="w-48 h-48"></i>
+                    <i class="fas fa-circle text-xs text-slate-300"></i>
                 </div>
                 
-                <h3 class="text-[11px] font-semibold text-white/40 tracking-[0.2em] uppercase mb-10 flex items-center gap-3">
+                <h3 class="text-[11px] font-semibold text-white/40 tracking-[0.2em] uppercase mb-5 flex items-center gap-3">
                     <span class="w-6 h-px bg-white/10"></span>
                     Service Package Proposal
                     <span class="w-6 h-px bg-white/10"></span>
@@ -221,7 +220,7 @@
 
                 @if(Model.AssignedPackage != null)
                 {
-                    <div class="bg-white/5 backdrop-blur-md border border-white/10 rounded-[32px] p-8 text-white relative">
+                    <div class="bg-white/5 backdrop-blur-md border border-white/10 rounded-2xl p-8 text-white relative">
                         <div class="flex flex-col md:flex-row justify-between md:items-center gap-6 mb-10">
                             <div>
                                 <h4 class="text-2xl font-semibold mb-1">Proposed Itinerary</h4>
@@ -237,7 +236,7 @@
                             <div class="space-y-4">
                                 <div class="flex items-center gap-4 group">
                                     <div class="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center text-white group-hover:bg-blue-500 transition-colors">
-                                        <i data-lucide="hospital" class="w-5 h-5"></i>
+                                        <i class="fas fa-circle text-xs text-slate-300"></i>
                                     </div>
                                     <div class="flex flex-col">
                                         <span class="text-[10px] font-semibold uppercase text-white/40 mb-0.5">Facility</span>
@@ -246,7 +245,7 @@
                                 </div>
                                 <div class="flex items-center gap-4 group">
                                     <div class="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center text-white group-hover:bg-blue-500 transition-colors">
-                                        <i data-lucide="user-round" class="w-5 h-5"></i>
+                                        <i class="fas fa-circle text-xs text-slate-300"></i>
                                     </div>
                                     <div class="flex flex-col">
                                         <span class="text-[10px] font-semibold uppercase text-white/40 mb-0.5">Primary Surgeon</span>
@@ -258,7 +257,7 @@
                             <div class="space-y-4">
                                 <div class="flex items-center gap-4 group">
                                     <div class="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center text-white group-hover:bg-blue-500 transition-colors">
-                                        <i data-lucide="clock" class="w-5 h-5"></i>
+                                        <i class="fas fa-clock text-xs"></i>
                                     </div>
                                     <div class="flex flex-col">
                                         <span class="text-[10px] font-semibold uppercase text-white/40 mb-0.5">Treatment Loop</span>
@@ -267,7 +266,7 @@
                                 </div>
                                 <div class="flex items-center gap-4 group">
                                     <div class="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center text-white group-hover:bg-blue-500 transition-colors">
-                                        <i data-lucide="heart-pulse" class="w-5 h-5"></i>
+                                        <i class="fas fa-circle text-xs text-slate-300"></i>
                                     </div>
                                     <div class="flex flex-col">
                                         <span class="text-[10px] font-semibold uppercase text-white/40 mb-0.5">Recovery Phase</span>
@@ -333,7 +332,7 @@
 
                         <div class="flex justify-end pt-4">
                             <button type="submit" class="bg-blue-600 hover:bg-blue-500 text-white font-semibold py-5 px-10 rounded-2xl shadow-2xl shadow-blue-500/30 transition-all transform hover:-translate-y-1 active:scale-95 flex items-center gap-3">
-                                <i data-lucide="send" class="w-5 h-5"></i>
+                                <i class="fas fa-circle text-xs text-slate-300"></i>
                                 <span>Dispatch Proposal to Patient</span>
                             </button>
                         </div>
@@ -346,11 +345,11 @@
         <div class="space-y-8">
             
             <!-- Patient Profile Card -->
-            <div class="bg-white rounded-[32px] p-8 shadow-[0_20px_50px_rgba(0,0,0,0.04)] border border-slate-100">
+            <div class="bg-white rounded-2xl p-8 shadow-[0_20px_50px_rgba(0,0,0,0.04)] border border-slate-100">
                 <h4 class="text-[11px] font-semibold text-slate-400 tracking-[0.2em] uppercase mb-8">Patient Profile</h4>
                 <div class="flex items-center gap-4 mb-8">
                     <div class="w-16 h-16 bg-gradient-to-br from-slate-100 to-slate-50 rounded-2xl flex items-center justify-center text-slate-300 border border-slate-100">
-                        <i data-lucide="user" class="w-8 h-8"></i>
+                        <i class="fas fa-circle text-xs text-slate-300"></i>
                     </div>
                     <div>
                         <p class="text-[10px] font-semibold text-blue-500 uppercase tracking-widest mb-0.5">Verified User</p>
@@ -360,24 +359,24 @@
                 
                 <div class="space-y-3">
                     <a asp-area="Admin" asp-controller="Chat" asp-action="Messages" asp-route-patientId="@Model.UserId" class="w-full bg-slate-900 hover:bg-black text-white py-4 rounded-2xl text-xs font-semibold uppercase tracking-widest flex items-center justify-center gap-3 transition-all active:scale-95 shadow-lg shadow-slate-200">
-                        <i data-lucide="mail" class="w-4 h-4"></i>
+                        <i class="fas fa-circle text-xs text-slate-300"></i>
                         <span>Secure Messaging</span>
                     </a>
                     <a asp-action="ClinicalHistory" asp-route-userId="@Model.UserId" class="w-full bg-white border border-slate-100 text-slate-500 py-4 rounded-2xl text-xs font-semibold uppercase tracking-widest flex items-center justify-center gap-3 transition-all hover:bg-slate-50">
-                        <i data-lucide="clipboard-list" class="w-4 h-4"></i>
+                        <i class="fas fa-circle text-xs text-slate-300"></i>
                         <span>Clinical History</span>
                     </a>
                 </div>
             </div>
             
             <!-- Documents Card -->
-            <div class="bg-white rounded-[32px] p-8 shadow-[0_20px_50px_rgba(0,0,0,0.04)] border border-slate-100">
+            <div class="bg-white rounded-2xl p-8 shadow-[0_20px_50px_rgba(0,0,0,0.04)] border border-slate-100">
                 <h4 class="text-[11px] font-semibold text-slate-400 tracking-[0.2em] uppercase mb-8">Case Documents</h4>
                  @if(!string.IsNullOrEmpty(Model.MedicalReportsUrl))
                  {
-                     <a href="@Model.MedicalReportsUrl" target="_blank" class="flex flex-col gap-4 p-5 rounded-3xl border border-slate-100 hover:bg-slate-50 transition-all group">
+                     <a href="@Model.MedicalReportsUrl" target="_blank" class="flex flex-col gap-4 p-5 rounded-2xl border border-slate-100 hover:bg-slate-50 transition-all group">
                          <div class="w-12 h-12 bg-rose-50 text-rose-500 rounded-2xl flex items-center justify-center group-hover:scale-110 group-hover:bg-rose-500 group-hover:text-white transition-all shadow-sm">
-                             <i data-lucide="file-text" class="w-6 h-6"></i>
+                             <i class="fas fa-file-alt text-sm"></i>
                          </div>
                          <div>
                              <p class="text-sm font-semibold text-slate-900 mb-0.5">Clinical Dossier.pdf</p>
@@ -389,14 +388,14 @@
                          </div>
                          <div class="mt-2 text-blue-600 text-[11px] font-semibold uppercase tracking-widest flex items-center gap-1.5">
                              View Attachment
-                             <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                             <i class="fas fa-circle text-xs text-slate-300"></i>
                          </div>
                      </a>
                  }
                  else
                  {
                      <div class="py-6 px-4 bg-slate-50 rounded-2xl border border-dotted border-slate-200 text-center">
-                        <i data-lucide="folder-x" class="w-8 h-8 text-slate-200 mx-auto mb-3"></i>
+                        <i class="fas fa-circle text-xs text-slate-300"></i>
                         <p class="text-xs text-slate-400 font-bold uppercase tracking-widest">No vault files active</p>
                      </div>
                  }
@@ -408,3 +407,4 @@
 <script>
     lucide.createIcons();
 </script>
+

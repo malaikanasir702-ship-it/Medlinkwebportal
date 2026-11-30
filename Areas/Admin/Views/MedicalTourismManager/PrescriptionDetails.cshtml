@@ -1,24 +1,24 @@
-@model MedLinkPortal.Models.Prescription
+﻿@model MedLinkPortal.Models.Prescription
 @{
     ViewData["Title"] = "Prescription Details";
     Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
     var patientName = ViewBag.PatientName;
 }
 
-<div id="prescriptionContent" class="p-8 max-w-4xl mx-auto animate-in fade-in slide-in-from-bottom-4 duration-700">
+<div id="prescriptionContent" class="space-y-5 pb-12 animate-in fade-in slide-in-from-bottom-4 duration-700">
     <!-- Breadcrumbs / Back -->
     <div class="mb-8 back-nav">
         <a href="@Url.Action("ClinicalHistory", new { userId = Model.PatientId })" class="inline-flex items-center gap-2 text-slate-400 hover:text-slate-900 transition-colors font-bold text-xs uppercase tracking-widest group">
-            <i data-lucide="arrow-left" class="w-4 h-4 group-hover:-translate-x-1 transition-transform"></i>
+            <i class="fas fa-arrow-left text-xs"></i>
             Back to Clinical History
         </a>
     </div>
 
     <!-- Main Card -->
-    <div class="bg-white rounded-[40px] shadow-[0_30px_60px_rgba(0,0,0,0.06)] border border-slate-100 overflow-hidden relative">
+    <div class="bg-white rounded-2xl shadow-[0_30px_60px_rgba(0,0,0,0.06)] border border-slate-100 overflow-hidden relative">
         <!-- Accents -->
         <div class="absolute top-0 right-0 p-12 opacity-[0.03] pointer-events-none">
-            <i data-lucide="pill" class="w-64 h-64 text-slate-900"></i>
+            <i class="fas fa-circle text-xs text-slate-300"></i>
         </div>
 
         <!-- Header Section -->
@@ -28,12 +28,12 @@
                 <span class="text-[11px] font-bold text-slate-300 uppercase tracking-widest">ID: #@Model.Id</span>
             </div>
             
-            <h1 class="text-4xl md:text-5xl font-semibold text-slate-900 tracking-tight mb-4 capitalize">@Model.Diagnosis</h1>
+            <h1 class="text-4xl md:text-2xl font-bold text-slate-900 tracking-tight mb-4 capitalize">@Model.Diagnosis</h1>
             
             <div class="flex flex-wrap items-center gap-6 text-slate-500 font-bold">
                 <div class="flex items-center gap-2.5">
                     <div class="w-10 h-10 rounded-xl bg-slate-50 flex items-center justify-center text-slate-400">
-                        <i data-lucide="user" class="w-5 h-5"></i>
+                        <i class="fas fa-circle text-xs text-slate-300"></i>
                     </div>
                     <div>
                         <p class="text-[9px] uppercase tracking-widest text-slate-400 leading-none mb-1">Patient</p>
@@ -42,7 +42,7 @@
                 </div>
                 <div class="flex items-center gap-2.5">
                     <div class="w-10 h-10 rounded-xl bg-slate-50 flex items-center justify-center text-blue-500/80">
-                        <i data-lucide="stethoscope" class="w-5 h-5"></i>
+                        <i class="fas fa-circle text-xs text-slate-300"></i>
                     </div>
                     <div>
                         <p class="text-[9px] uppercase tracking-widest text-slate-400 leading-none mb-1">Prescribing Doctor</p>
@@ -51,7 +51,7 @@
                 </div>
                 <div class="flex items-center gap-2.5">
                     <div class="w-10 h-10 rounded-xl bg-slate-50 flex items-center justify-center text-slate-400">
-                        <i data-lucide="calendar" class="w-5 h-5"></i>
+                        <i class="fas fa-circle text-xs text-slate-300"></i>
                     </div>
                     <div>
                         <p class="text-[9px] uppercase tracking-widest text-slate-400 leading-none mb-1">Issued Date</p>
@@ -112,12 +112,12 @@
                                     }
                                 }
                             } else {
-                                <div class="col-span-2 p-8 rounded-3xl bg-amber-50/50 border border-amber-100 border-dashed text-center">
+                                <div class="col-span-2 p-8 rounded-2xl bg-amber-50/50 border border-amber-100 border-dashed text-center">
                                     <p class="text-sm font-bold text-amber-700 italic">@(string.IsNullOrEmpty(Model.MedicationsJson) || Model.MedicationsJson == "Structured" ? "Relational database record only" : Model.MedicationsJson)</p>
                                 </div>
                             }
                         } catch (Exception) {
-                             <div class="col-span-2 p-8 rounded-3xl bg-slate-100 text-center">
+                             <div class="col-span-2 p-8 rounded-2xl bg-slate-100 text-center">
                                 <p class="text-sm text-slate-500 italic">@Model.MedicationsJson</p>
                              </div>
                         }
@@ -134,7 +134,7 @@
                 </h3>
                 <div class="p-8 md:p-10 rounded-[2.5rem] bg-slate-900 text-white shadow-2xl shadow-slate-900/10 relative overflow-hidden group">
                     <div class="absolute top-0 right-0 p-8 opacity-10 group-hover:scale-110 transition-transform duration-700">
-                        <i data-lucide="quote" class="w-16 h-16"></i>
+                        <i class="fas fa-circle text-xs text-slate-300"></i>
                     </div>
                     <p class="text-lg font-medium leading-[1.8] text-white/90 italic relative z-10">
                         @(string.IsNullOrEmpty(Model.Notes) ? "No additional clinical notes were recorded for this entry." : Model.Notes)
@@ -146,16 +146,15 @@
         <!-- Footer Actions -->
         <div class="p-10 md:p-14 bg-slate-50 border-t border-slate-100 flex flex-col md:flex-row gap-4 footer-actions">
             <button onclick="downloadPDF()" class="flex-1 py-5 bg-white text-slate-900 font-semibold text-[11px] rounded-2xl border border-slate-200 hover:bg-slate-100 transition-all uppercase tracking-[0.2em] flex items-center justify-center gap-3 shadow-sm active:scale-95">
-                <i data-lucide="printer" class="w-4 h-4 text-slate-400"></i> Generate Clinical PDF
+                <i class="fas fa-circle text-xs text-slate-300"></i> Generate Clinical PDF
             </button>
             <button onclick="secureShare()" class="flex-1 py-5 bg-blue-600 text-white font-semibold text-[11px] rounded-2xl shadow-xl shadow-blue-500/20 hover:bg-blue-700 hover:shadow-blue-500/30 transition-all uppercase tracking-[0.2em] flex items-center justify-center gap-3 active:scale-95">
-                <i data-lucide="share-2" class="w-4 h-4"></i> Secure Share Port
+                <i class="fas fa-circle text-xs text-slate-300"></i> Secure Share Port
             </button>
         </div>
     </div>
 </div>
 
-<script src="https://unpkg.com/lucide@latest"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 <script>
     lucide.createIcons();
@@ -207,7 +206,7 @@
         body * { visibility: hidden; }
         .bg-white { border: none !important; shadow: none !important; }
         .shadow-[0_30px_60px_rgba(0,0,0,0.06)] { box-shadow: none !important; }
-        .rounded-[40px] { border-radius: 0 !important; }
+        .rounded-2xl { border-radius: 0 !important; }
         .max-w-4xl { max-width: 100% !important; margin: 0 !important; padding: 0 !important; }
         .p-8, .p-10, .p-14 { padding: 20px !important; }
         .bg-slate-900 { background-color: #f8fafc !important; color: #0f172a !important; border: 1px solid #e2e8f0 !important; }
@@ -217,3 +216,4 @@
         * { visibility: visible; }
     }
 </style>
+

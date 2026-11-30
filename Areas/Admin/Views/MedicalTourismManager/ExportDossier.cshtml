@@ -1,4 +1,4 @@
-@model MedLinkPortal.Models.ClinicalHistoryViewModel
+﻿@model MedLinkPortal.Models.ClinicalHistoryViewModel
 @{
     ViewData["Title"] = "Clinical Dossier Export";
     Layout = null; // Clean export
@@ -54,7 +54,7 @@
             <div class="p-8 rounded-[2.5rem] bg-slate-900 text-white col-span-2 relative overflow-hidden">
                 <div class="absolute top-0 right-0 p-8 opacity-10"><svg class="w-32 h-32" fill="currentColor" viewBox="0 0 20 20"><path d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z"></path></svg></div>
                 <h3 class="text-[10px] uppercase tracking-[0.3em] font-semibold text-white/30 mb-2">Subject Profile</h3>
-                <h4 class="text-4xl font-semibold tracking-tight mb-4">@Model.PatientName</h4>
+                <h4 class="text-xl font-bold tracking-tight mb-4">@Model.PatientName</h4>
                 <div class="flex gap-8 mt-6">
                     <div>
                         <p class="text-[9px] uppercase tracking-widest font-semibold text-white/40 mb-1">Status</p>
@@ -85,7 +85,7 @@
 
         <!-- Diagnostic History Section -->
         <div class="mb-16">
-            <h3 class="text-sm uppercase tracking-[0.4em] font-semibold text-slate-900 mb-10 flex items-center gap-6">
+            <h3 class="text-sm uppercase tracking-[0.4em] font-semibold text-slate-900 mb-5 flex items-center gap-6">
                 Diagnostic History & Reports
                 <span class="h-px flex-1 bg-slate-900"></span>
             </h3>
@@ -121,7 +121,7 @@
             <div class="page-break"></div>
             <!-- Prescriptions Section -->
             <div class="pt-12 mb-16">
-                <h3 class="text-sm uppercase tracking-[0.4em] font-semibold text-slate-900 mb-10 flex items-center gap-6">
+                <h3 class="text-sm uppercase tracking-[0.4em] font-semibold text-slate-900 mb-5 flex items-center gap-6">
                     Medication & Clinical Prescriptions
                     <span class="h-px flex-1 bg-slate-900"></span>
                 </h3>
@@ -135,7 +135,7 @@
                                         <span class="px-3 py-1 bg-amber-100 text-amber-600 text-[10px] font-semibold uppercase rounded-lg">Verified Rx</span>
                                         <span class="text-[10px] font-bold text-slate-400 font-mono">ID: #@p.Id</span>
                                     </div>
-                                    <h4 class="text-3xl font-semibold tracking-tight text-slate-900 capitalize">@p.Diagnosis</h4>
+                                    <h4 class="text-2xl font-bold tracking-tight text-slate-900 capitalize">@p.Diagnosis</h4>
                                     <p class="text-slate-500 font-bold mt-1 uppercase tracking-widest text-[10px]">Clinician: Dr. @(p.Appointment?.Doctor?.Name ?? "General Practitioner")</p>
                                 </div>
                                 <div class="text-right">
@@ -176,7 +176,7 @@
         @if (Model.PreviousRequests.Any()) {
             <div class="page-break"></div>
             <div class="pt-12 mb-16">
-                <h3 class="text-sm uppercase tracking-[0.4em] font-semibold text-slate-900 mb-10 flex items-center gap-6">
+                <h3 class="text-sm uppercase tracking-[0.4em] font-semibold text-slate-900 mb-5 flex items-center gap-6">
                     International Tourism Journey Logs
                     <span class="h-px flex-1 bg-slate-900"></span>
                 </h3>
@@ -228,3 +228,4 @@
     </script>
 </body>
 </html>
+

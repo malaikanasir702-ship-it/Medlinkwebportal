@@ -1,4 +1,4 @@
-﻿@model IEnumerable<MedLinkPortal.Models.ClassifiedMedicalRecord>
+@model IEnumerable<MedLinkPortal.Models.ClassifiedMedicalRecord>
 @{
     ViewData["Title"] = "Data Intelligence";
     Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
@@ -39,7 +39,7 @@
                     <i class="fas fa-file-medical-alt"></i>
                 </div>
             </div>
-            <h3 class="text-3xl font-extrabold text-slate-900 font-mono">@ViewBag.TotalDocs</h3>
+            <h3 class="text-xl font-bold text-slate-900 tabular-nums">@ViewBag.TotalDocs</h3>
             <p class="text-xs text-slate-500 mt-1 flex items-center gap-1">
                 <i class="fas fa-arrow-up text-emerald-500"></i> Clinical records processed
             </p>
@@ -53,7 +53,7 @@
                     <i class="fas fa-tags"></i>
                 </div>
             </div>
-            <h3 class="text-3xl font-extrabold text-slate-900 font-mono">@ViewBag.ClassifiedCount</h3>
+            <h3 class="text-xl font-bold text-slate-900 tabular-nums">@ViewBag.ClassifiedCount</h3>
             <p class="text-xs text-slate-500 mt-1 flex items-center gap-1">
                 <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Tagged with ICD-10 & CPT
             </p>
@@ -67,9 +67,9 @@
                     <i class="fas fa-spinner fa-spin"></i>
                 </div>
             </div>
-            <h3 class="text-3xl font-extrabold text-slate-900 font-mono">@ViewBag.PendingJobs</h3>
+            <h3 class="text-xl font-bold text-slate-900 tabular-nums">@ViewBag.PendingJobs</h3>
             <p class="text-xs text-slate-500 mt-1 flex items-center gap-1">
-                <span class="text-amber-600 font-semibold">@ViewBag.PendingJobs pending</span> · @ViewBag.CompletedJobs completed
+                <span class="text-amber-600 font-semibold">@ViewBag.PendingJobs pending</span> � @ViewBag.CompletedJobs completed
             </p>
         </div>
 
@@ -81,7 +81,7 @@
                     <i class="fas fa-check-double"></i>
                 </div>
             </div>
-            <h3 class="text-3xl font-extrabold text-slate-900 font-mono">98.4%</h3>
+            <h3 class="text-xl font-bold text-slate-900 tabular-nums">98.4%</h3>
             <p class="text-xs text-slate-500 mt-1 flex items-center gap-1">
                 <span class="text-emerald-600 font-semibold">Gemini Vision AI</span> confidence rate
             </p>

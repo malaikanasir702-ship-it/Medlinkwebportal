@@ -1,4 +1,4 @@
-﻿@model IEnumerable<MedLinkPortal.Models.DataAccessLog>
+@model IEnumerable<MedLinkPortal.Models.DataAccessLog>
 @{
     ViewData["Title"] = "Data Governance & Compliance";
     Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
@@ -37,7 +37,7 @@
                     <i class="fas fa-clipboard-check"></i>
                 </div>
             </div>
-            <h3 class="text-3xl font-extrabold text-slate-900 font-mono">100% Active</h3>
+            <h3 class="text-xl font-bold text-slate-900 tabular-nums">100% Active</h3>
             <p class="text-xs text-emerald-600 mt-1 font-semibold flex items-center gap-1">
                 <i class="fas fa-check-circle"></i> Every PHI touchpoint logged
             </p>
@@ -50,7 +50,7 @@
                     <i class="fas fa-file-contract"></i>
                 </div>
             </div>
-            <h3 class="text-3xl font-extrabold text-slate-900 font-mono">@ViewBag.ActiveConsents <span class="text-sm text-slate-400 font-normal">/ @ViewBag.TotalConsents</span></h3>
+            <h3 class="text-xl font-bold text-slate-900 tabular-nums">@ViewBag.ActiveConsents <span class="text-sm text-slate-400 font-normal">/ @ViewBag.TotalConsents</span></h3>
             <p class="text-xs text-slate-500 mt-1">Active verified patient consent records</p>
         </div>
 
@@ -61,7 +61,7 @@
                     <i class="fas fa-user-secret"></i>
                 </div>
             </div>
-            <h3 class="text-3xl font-extrabold text-slate-900 font-mono">Safe Harbor</h3>
+            <h3 class="text-xl font-bold text-slate-900 tabular-nums">Safe Harbor</h3>
             <p class="text-xs text-purple-600 mt-1 font-semibold">18 HIPAA identifiers stripped</p>
         </div>
 
@@ -72,7 +72,7 @@
                     <i class="fas fa-database"></i>
                 </div>
             </div>
-            <h3 class="text-3xl font-extrabold text-slate-900 font-mono">@ViewBag.TotalAccessLogs</h3>
+            <h3 class="text-xl font-bold text-slate-900 tabular-nums">@ViewBag.TotalAccessLogs</h3>
             <p class="text-xs text-slate-500 mt-1">Logged access events</p>
         </div>
     </div>

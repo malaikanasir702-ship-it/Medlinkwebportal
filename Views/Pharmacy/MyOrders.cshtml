@@ -26,7 +26,7 @@
                 <span class="text-base font-bold text-blue-600 tabular-nums">@Model.PharmacyOrders.Count</span>
             </div>
             <a href="@Url.Action("Store", "Pharmacy")"
-               class="inline-flex items-center gap-2 px-4 py-2.5 bg-slate-900 text-white rounded-xl text-xs font-semibold hover:bg-blue-600 transition-all shadow-sm">
+               class="inline-flex items-center gap-2 px-4 py-2.5 bg-black text-white rounded-xl text-xs font-semibold hover:bg-blue-600 transition-all shadow-sm">
                 <i data-lucide="plus" class="w-3.5 h-3.5"></i>
                 <span>New Order</span>
             </a>
@@ -109,7 +109,7 @@
                             </div>
 
                             <a href="@Url.Action("OrderTracking", "Pharmacy", new { id = order.Id })"
-                               class="inline-flex items-center gap-2 px-4 py-2.5 bg-slate-900 text-white font-semibold text-xs rounded-xl hover:bg-blue-600 transition-all active:scale-95 shrink-0">
+                               class="inline-flex items-center gap-2 px-4 py-2.5 bg-black text-white font-semibold text-xs rounded-xl hover:bg-blue-600 transition-all active:scale-95 shrink-0">
                                 <span>Track Order</span>
                                 <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
                             </a>

@@ -1,4 +1,4 @@
-﻿@model MedLinkPortal.Models.ClinicalHistoryViewModel
+@model MedLinkPortal.Models.ClinicalHistoryViewModel
 @{
     ViewData["Title"] = "Clinical Dossier Export";
     Layout = null; // Clean export
@@ -26,7 +26,7 @@
         <div class="flex justify-between items-start border-b-2 border-slate-900 pb-12 mb-12">
             <div>
                 <div class="flex items-center gap-3 mb-6">
-                    <div class="w-12 h-12 bg-slate-900 rounded-2xl flex items-center justify-center text-white">
+                    <div class="w-12 h-12 bg-black rounded-2xl flex items-center justify-center text-white">
                         <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
                     </div>
                     <div>
@@ -51,7 +51,7 @@
 
         <!-- Patient Info Section -->
         <div class="grid grid-cols-3 gap-8 mb-16">
-            <div class="p-8 rounded-[2.5rem] bg-slate-900 text-white col-span-2 relative overflow-hidden">
+            <div class="p-8 rounded-[2.5rem] bg-black text-white col-span-2 relative overflow-hidden">
                 <div class="absolute top-0 right-0 p-8 opacity-10"><svg class="w-32 h-32" fill="currentColor" viewBox="0 0 20 20"><path d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z"></path></svg></div>
                 <h3 class="text-[10px] uppercase tracking-[0.3em] font-semibold text-white/30 mb-2">Subject Profile</h3>
                 <h4 class="text-xl font-bold tracking-tight mb-4">@Model.PatientName</h4>
@@ -87,7 +87,7 @@
         <div class="mb-16">
             <h3 class="text-sm uppercase tracking-[0.4em] font-semibold text-slate-900 mb-5 flex items-center gap-6">
                 Diagnostic History & Reports
-                <span class="h-px flex-1 bg-slate-900"></span>
+                <span class="h-px flex-1 bg-black"></span>
             </h3>
             <table class="w-full">
                 <thead>
@@ -123,7 +123,7 @@
             <div class="pt-12 mb-16">
                 <h3 class="text-sm uppercase tracking-[0.4em] font-semibold text-slate-900 mb-5 flex items-center gap-6">
                     Medication & Clinical Prescriptions
-                    <span class="h-px flex-1 bg-slate-900"></span>
+                    <span class="h-px flex-1 bg-black"></span>
                 </h3>
                 <div class="space-y-8">
                     @foreach (var p in Model.Prescriptions.OrderByDescending(pr => pr.CreatedAt))
@@ -161,7 +161,7 @@
                             </div>
 
                             @if (!string.IsNullOrEmpty(p.Notes)) {
-                                <div class="p-6 rounded-2xl bg-slate-900 text-white relative">
+                                <div class="p-6 rounded-2xl bg-black text-white relative">
                                     <div class="absolute right-6 top-6 opacity-10 font-serif text-4xl">"</div>
                                     <p class="text-sm font-medium leading-relaxed italic text-white/80">@p.Notes</p>
                                 </div>
@@ -178,13 +178,13 @@
             <div class="pt-12 mb-16">
                 <h3 class="text-sm uppercase tracking-[0.4em] font-semibold text-slate-900 mb-5 flex items-center gap-6">
                     International Tourism Journey Logs
-                    <span class="h-px flex-1 bg-slate-900"></span>
+                    <span class="h-px flex-1 bg-black"></span>
                 </h3>
                 <div class="relative pl-12 border-l-4 border-slate-900 space-y-12">
                     @foreach (var request in Model.PreviousRequests.OrderByDescending(r => r.CreatedAt))
                     {
                         <div class="relative">
-                            <div class="absolute -left-[3.4rem] top-0 w-8 h-8 rounded-full bg-slate-900 border-4 border-white"></div>
+                            <div class="absolute -left-[3.4rem] top-0 w-8 h-8 rounded-full bg-black border-4 border-white"></div>
                             <div class="flex justify-between items-start">
                                 <div>
                                     <p class="text-sm font-semibold text-slate-900 uppercase tracking-widest mb-1">@request.CreatedAt.ToString("MMMM dd, yyyy")</p>

@@ -1,4 +1,4 @@
-﻿@model IEnumerable<MedLinkPortal.Models.VisaApplication>
+@model IEnumerable<MedLinkPortal.Models.VisaApplication>
 @using MedLinkPortal.Models
 @{
     ViewData["Title"] = "Visa Applications";
@@ -60,7 +60,7 @@
                             VisaStatus.DocumentsUnderReview => ("bg-blue-50 text-blue-700 border-blue-200", "Under Review"),
                             VisaStatus.InvitationIssued => ("bg-indigo-50 text-indigo-700 border-indigo-200", "Invitation Issued"),
                             VisaStatus.EmbassySubmitted => ("bg-purple-50 text-purple-700 border-purple-200", "Embassy Submitted"),
-                            VisaStatus.VisaApproved => ("bg-emerald-50 text-emerald-700 border-emerald-200", "Approved ✓"),
+                            VisaStatus.VisaApproved => ("bg-emerald-50 text-emerald-700 border-emerald-200", "Approved ?"),
                             VisaStatus.VisaRejected => ("bg-red-50 text-red-700 border-red-200", "Rejected"),
                             _ => ("bg-gray-50 text-gray-600 border-gray-200", app.Status.ToString())
                         };
@@ -86,7 +86,7 @@
                             </td>
                             <td class="px-6 py-4 text-right">
                                 <a href="@Url.Action("Details", "Visa", new { area = "Admin", id = app.Id })"
-                                   class="px-4 py-2 bg-slate-900 text-white rounded-xl text-[10px] font-bold uppercase tracking-widest hover:bg-indigo-600 transition-all">
+                                   class="px-4 py-2 bg-black text-white rounded-xl text-[10px] font-bold uppercase tracking-widest hover:bg-indigo-600 transition-all">
                                     Review
                                 </a>
                             </td>

@@ -1,4 +1,4 @@
-ï»¿@model MedLinkPortal.Areas.Admin.Models.InvoiceDetailsViewModel
+@model MedLinkPortal.Areas.Admin.Models.InvoiceDetailsViewModel
 <div class="space-y-6 pb-12">
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200/70 pb-5">
         <div class="animate-in fade-in slide-in-from-left-8 duration-700">
@@ -15,7 +15,7 @@
             <button onclick="window.print()" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-slate-700 text-xs font-semibold hover:bg-slate-50 transition-all shadow-sm">
                 <i class="fas fa-print"></i> Export Node
             </button>
-            <a href="/Billing" class="inline-flex items-center gap-2 px-4 py-2.5 bg-slate-900 text-white rounded-xl text-xs font-semibold hover:bg-blue-600 transition-all shadow-sm active:scale-95">
+            <a href="/Billing" class="inline-flex items-center gap-2 px-4 py-2.5 bg-black text-white rounded-xl text-xs font-semibold hover:bg-blue-600 transition-all shadow-sm active:scale-95">
                 <i class="fas fa-arrow-left"></i> Return
             </a>
         </div>
@@ -25,7 +25,7 @@
             <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-6 relative overflow-hidden">
                 <div class="absolute top-0 right-0 w-64 h-64 bg-blue-50/30 rounded-full blur-3xl -mr-32 -mt-32"></div>
                 <div class="relative flex flex-col md:flex-row gap-6 items-start">
-                    <div class="w-24 h-24 rounded-2xl bg-slate-900 flex items-center justify-center text-white text-4xl shadow-2xl relative">
+                    <div class="w-24 h-24 rounded-2xl bg-black flex items-center justify-center text-white text-4xl shadow-2xl relative">
                         <i class="fas fa-user-injured"></i>
                         <span class="absolute -bottom-2 -right-2 w-8 h-8 bg-emerald-500 border-4 border-white rounded-full flex items-center justify-center text-white text-[10px]">
                             <i class="fas fa-check"></i>
@@ -40,7 +40,7 @@
                                 <span class="px-2.5 py-1 bg-blue-50 text-blue-600 rounded-md text-[9px] font-semibold uppercase tracking-wider">@Model.Patient.Status</span>
                                 <span class="px-2.5 py-1 bg-purple-50 text-purple-600 rounded-md text-[9px] font-semibold uppercase tracking-wider">Cohort A</span>
                             </div>
-                            <p class="text-slate-500 text-sm mt-4">ID: <span class="text-slate-900 font-bold">@Model.Patient.Id</span> â€¢ Registered @Model.Patient.DateRegistered.ToString("MMM yyyy")</p>
+                            <p class="text-slate-500 text-sm mt-4">ID: <span class="text-slate-900 font-bold">@Model.Patient.Id</span> • Registered @Model.Patient.DateRegistered.ToString("MMM yyyy")</p>
                         </div>
                         <div class="grid grid-cols-2 md:grid-cols-3 gap-5 pt-5 border-t border-slate-50">
                             <div>
@@ -124,7 +124,7 @@
             </div>
         </div>
         <div class="xl:col-span-4 space-y-5">
-            <div class="bento-card bg-[#0F172A] p-10 text-white relative overflow-hidden group">
+            <div class="bento-card bg-black p-10 text-white relative overflow-hidden group">
                 <div class="absolute top-0 right-0 w-32 h-32 bg-blue-600/20 rounded-full blur-2xl -mr-16 -mt-16 group-hover:bg-blue-600/40 transition-all duration-700"></div>
                 <p class="text-[10px] font-semibold text-blue-400 uppercase tracking-[0.3em] mb-4">Invoice Intelligence</p>
                 <div class="space-y-1 mb-8">
@@ -189,7 +189,7 @@
                             </div>
                             <div class="pt-1">
                                 <p class="text-xs font-semibold text-slate-900 group-hover:text-blue-600 transition-colors mb-0.5">@appt.Reason</p>
-                                <p class="text-[10px] font-bold text-slate-400">@appt.AppointmentTime.ToString("MMM dd") â€¢ @(appt.Physician?.Name ?? "General Staff")</p>
+                                <p class="text-[10px] font-bold text-slate-400">@appt.AppointmentTime.ToString("MMM dd") • @(appt.Physician?.Name ?? "General Staff")</p>
                             </div>
                         </div>
                     }

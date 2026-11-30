@@ -1,4 +1,4 @@
-ï»¿@using MedLinkPortal.Models
+@using MedLinkPortal.Models
 @using MedLinkPortal.Areas.Identity.Pages.Account
 @model List<Rider>
 @{
@@ -13,7 +13,7 @@
         <div>
             <div class="flex items-center gap-2 mb-1">
                 <i class="fas fa-motorcycle text-blue-600 text-sm"></i>
-                <span class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Admin Â· Rider Management</span>
+                <span class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Admin · Rider Management</span>
             </div>
             <h1 class="text-2xl font-bold text-slate-900 tracking-tight">
                 Rider <span class="text-blue-600">Management</span>
@@ -30,7 +30,7 @@
                 <i class="fas fa-map-marked-alt text-[11px]"></i> Live Map
             </a>
             <a href="/Admin/Rider/Create"
-               class="inline-flex items-center gap-2 px-4 py-2.5 bg-slate-900 text-white rounded-xl text-xs font-semibold hover:bg-blue-600 transition-all shadow-sm active:scale-95">
+               class="inline-flex items-center gap-2 px-4 py-2.5 bg-black text-white rounded-xl text-xs font-semibold hover:bg-blue-600 transition-all shadow-sm active:scale-95">
                 <i class="fas fa-plus text-[11px]"></i> Create Rider
             </a>
         </div>
@@ -73,7 +73,7 @@
                         </td>
                         <td class="px-4 py-3.5">
                             <p class="text-sm font-semibold text-slate-700">@rider.VehicleType</p>
-                            <p class="text-xs text-slate-400">@(rider.VehicleNumber ?? "â€”")</p>
+                            <p class="text-xs text-slate-400">@(rider.VehicleNumber ?? "—")</p>
                         </td>
                         <td class="px-4 py-3.5">
                             <span class="inline-flex items-center gap-1 text-sm font-semibold text-amber-600">

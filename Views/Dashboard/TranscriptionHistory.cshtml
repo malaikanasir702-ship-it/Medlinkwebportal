@@ -21,7 +21,7 @@
         </div>
 
         <a href="@Url.Action("SecurityProtocol", "Dashboard")"
-           class="inline-flex items-center gap-2 px-4 py-2.5 bg-slate-900 text-white rounded-xl text-xs font-semibold hover:bg-blue-600 transition-all shadow-sm shrink-0">
+           class="inline-flex items-center gap-2 px-4 py-2.5 bg-black text-white rounded-xl text-xs font-semibold hover:bg-blue-600 transition-all shadow-sm shrink-0">
             <i data-lucide="shield-check" class="w-4 h-4 text-blue-400"></i>
             <span>Security Protocol</span>
         </a>
@@ -29,7 +29,7 @@
 
     <!-- Summary Strip -->
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-white/10 shadow-sm flex items-center justify-between">
+        <div class="bg-white dark:bg-black rounded-2xl p-5 border border-slate-200/80 dark:border-white/10 shadow-sm flex items-center justify-between">
             <div>
                 <p class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Total Records</p>
                 <p class="text-2xl font-bold text-slate-900 dark:text-white tabular-nums mt-0.5">@Model.UpcomingConsultations.Count()</p>
@@ -39,7 +39,7 @@
             </div>
         </div>
 
-        <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-white/10 shadow-sm flex items-center justify-between">
+        <div class="bg-white dark:bg-black rounded-2xl p-5 border border-slate-200/80 dark:border-white/10 shadow-sm flex items-center justify-between">
             <div>
                 <p class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">AI Insights</p>
                 <p class="text-base font-bold text-emerald-600 mt-1">Active &amp; Encrypted</p>
@@ -49,7 +49,7 @@
             </div>
         </div>
 
-        <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-white/10 shadow-sm flex items-center justify-between">
+        <div class="bg-white dark:bg-black rounded-2xl p-5 border border-slate-200/80 dark:border-white/10 shadow-sm flex items-center justify-between">
             <div>
                 <p class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Multilingual Core</p>
                 <p class="text-base font-bold text-slate-900 dark:text-white mt-1">EN / UR Active</p>
@@ -72,7 +72,7 @@
         <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
             @if (!Model.UpcomingConsultations.Any())
             {
-                <div class="col-span-full bg-white dark:bg-slate-900 rounded-2xl p-10 border border-slate-200/80 dark:border-white/10 shadow-sm flex flex-col items-center gap-4 text-center">
+                <div class="col-span-full bg-white dark:bg-black rounded-2xl p-10 border border-slate-200/80 dark:border-white/10 shadow-sm flex flex-col items-center gap-4 text-center">
                     <div class="w-14 h-14 bg-slate-50 dark:bg-white/5 rounded-2xl flex items-center justify-center text-slate-400 border border-slate-200/60">
                         <i data-lucide="file-audio-2" class="w-7 h-7"></i>
                     </div>
@@ -90,7 +90,7 @@
             {
                 @foreach (var consult in Model.UpcomingConsultations)
                 {
-                    <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-white/10 shadow-sm hover:shadow-md hover:border-blue-200 transition-all flex flex-col justify-between space-y-4">
+                    <div class="bg-white dark:bg-black rounded-2xl p-5 border border-slate-200/80 dark:border-white/10 shadow-sm hover:shadow-md hover:border-blue-200 transition-all flex flex-col justify-between space-y-4">
                         <div class="space-y-4">
                             <div class="flex items-center justify-between">
                                 <span class="bg-blue-50 text-blue-600 text-[10px] font-semibold px-2.5 py-0.5 rounded-full uppercase tracking-wider border border-blue-100">
@@ -114,7 +114,7 @@
                         </div>
 
                         <div class="mt-8 flex gap-3">
-                            <a href="@Url.Action("TranscriptHistory", "Dashboard", new { id = consult.Id })" class="flex-1 py-4 bg-slate-900 dark:bg-white text-white dark:text-slate-900 rounded-2xl text-[10px] font-semibold uppercase tracking-widest hover:bg-blue-600 dark:hover:bg-blue-500 dark:hover:text-white transition-all shadow-xl shadow-slate-900/10 text-center">
+                            <a href="@Url.Action("TranscriptHistory", "Dashboard", new { id = consult.Id })" class="flex-1 py-4 bg-black dark:bg-white text-white dark:text-slate-900 rounded-2xl text-[10px] font-semibold uppercase tracking-widest hover:bg-blue-600 dark:hover:bg-blue-500 dark:hover:text-white transition-all shadow-xl shadow-slate-900/10 text-center">
                                 View Transcript
                             </a>
                         </div>

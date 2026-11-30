@@ -1,4 +1,4 @@
-﻿@model MedLinkPortal.Models.Prescription
+@model MedLinkPortal.Models.Prescription
 @{
     ViewData["Title"] = "Prescription Details";
     Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
@@ -127,12 +127,12 @@
 
             <!-- Clinical Notes Section -->
             <div class="relative">
-                <div class="absolute -left-14 top-0 bottom-0 w-1 bg-slate-900/5 rounded-full hidden md:block"></div>
+                <div class="absolute -left-14 top-0 bottom-0 w-1 bg-black/5 rounded-full hidden md:block"></div>
                 <h3 class="text-[12px] uppercase tracking-[0.3em] font-semibold text-slate-400 mb-6 flex items-center gap-3">
                     <span class="w-6 h-px bg-slate-200"></span>
                     Physician's Notes
                 </h3>
-                <div class="p-8 md:p-10 rounded-[2.5rem] bg-slate-900 text-white shadow-2xl shadow-slate-900/10 relative overflow-hidden group">
+                <div class="p-8 md:p-10 rounded-[2.5rem] bg-black text-white shadow-2xl shadow-slate-900/10 relative overflow-hidden group">
                     <div class="absolute top-0 right-0 p-8 opacity-10 group-hover:scale-110 transition-transform duration-700">
                         <i class="fas fa-circle text-xs text-slate-300"></i>
                     </div>
@@ -209,7 +209,7 @@
         .rounded-2xl { border-radius: 0 !important; }
         .max-w-4xl { max-width: 100% !important; margin: 0 !important; padding: 0 !important; }
         .p-8, .p-10, .p-14 { padding: 20px !important; }
-        .bg-slate-900 { background-color: #f8fafc !important; color: #0f172a !important; border: 1px solid #e2e8f0 !important; }
+        .bg-black { background-color: #f8fafc !important; color: #0f172a !important; border: 1px solid #e2e8f0 !important; }
         .text-white\/90 { color: #334155 !important; }
         [onclick="window.print()"], .mb-8, .border-t, [data-lucide="arrow-left"], .shadow-xl { display: none !important; }
         .animate-in { animation: none !important; }

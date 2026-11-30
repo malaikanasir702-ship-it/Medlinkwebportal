@@ -120,7 +120,7 @@
                             @if ((medicine.StockQuantity ?? 0) > 0)
                             {
                                 <button onclick="addToCart(@medicine.Id, '@medicine.Name.Replace("'", "\\'")', @(medicine.Price ?? 0), '@(medicine.Brand?.Replace("'", "\\'") ?? "")', '@(medicine.ImageUrl ?? "")')"
-                                        class="w-8 h-8 rounded-lg bg-slate-900 text-white flex items-center justify-center hover:bg-emerald-500 transition-all active:scale-95" title="Add to Cart">
+                                        class="w-8 h-8 rounded-lg bg-black text-white flex items-center justify-center hover:bg-emerald-500 transition-all active:scale-95" title="Add to Cart">
                                     <i data-lucide="plus" class="w-3.5 h-3.5"></i>
                                 </button>
                             }
@@ -132,7 +132,7 @@
             @* View More button — only shown when there are medicines *@
             <div class="mt-8 text-center">
                 <a href="/Pharmacy/AllMedicines"
-                   class="inline-flex items-center gap-2 px-8 py-3.5 bg-slate-900 text-white rounded-xl font-semibold text-sm hover:bg-black transition-colors">
+                   class="inline-flex items-center gap-2 px-8 py-3.5 bg-black text-white rounded-xl font-semibold text-sm hover:bg-black transition-colors">
                     View All Medicines
                     <i data-lucide="arrow-right" class="w-4 h-4"></i>
                 </a>
@@ -380,7 +380,7 @@
                         Add All to Cart
                     </button>
                     <button onclick="closePrescriptionModal(); window.location.href='/Pharmacy/CartCheckout?cart=1'"
-                        class="flex-1 py-3 bg-slate-900 text-white font-semibold text-sm rounded-xl hover:bg-black transition-all">
+                        class="flex-1 py-3 bg-black text-white font-semibold text-sm rounded-xl hover:bg-black transition-all">
                         Go to Checkout →
                     </button>
                 </div>

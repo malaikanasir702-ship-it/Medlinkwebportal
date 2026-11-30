@@ -1,4 +1,4 @@
-﻿@model MedLinkPortal.Models.MedicalTourismRequest
+@model MedLinkPortal.Models.MedicalTourismRequest
 
 @{
     ViewData["Title"] = "Request Details";
@@ -51,7 +51,7 @@
                         <i class="fas fa-circle text-xs text-slate-300"></i>
                     </div>
                 </div>
-                <button type="submit" class="bg-slate-900 hover:bg-black text-white px-5 py-3 rounded-xl font-bold text-xs uppercase tracking-widest transition-all active:scale-95">
+                <button type="submit" class="bg-black hover:bg-black text-white px-5 py-3 rounded-xl font-bold text-xs uppercase tracking-widest transition-all active:scale-95">
                     Update Workflow
                 </button>
             </form>
@@ -207,7 +207,7 @@
             </div>
 
             <!-- Package Proposal Bento Card -->
-            <div class="bg-slate-900 rounded-2xl p-10 shadow-[0_30px_60px_rgba(15,23,42,0.15)] overflow-hidden relative">
+            <div class="bg-black rounded-2xl p-10 shadow-[0_30px_60px_rgba(15,23,42,0.15)] overflow-hidden relative">
                 <div class="absolute top-0 right-0 p-10 text-white/5 pointer-events-none">
                     <i class="fas fa-circle text-xs text-slate-300"></i>
                 </div>
@@ -358,7 +358,7 @@
                 </div>
                 
                 <div class="space-y-3">
-                    <a asp-area="Admin" asp-controller="Chat" asp-action="Messages" asp-route-patientId="@Model.UserId" class="w-full bg-slate-900 hover:bg-black text-white py-4 rounded-2xl text-xs font-semibold uppercase tracking-widest flex items-center justify-center gap-3 transition-all active:scale-95 shadow-lg shadow-slate-200">
+                    <a asp-area="Admin" asp-controller="Chat" asp-action="Messages" asp-route-patientId="@Model.UserId" class="w-full bg-black hover:bg-black text-white py-4 rounded-2xl text-xs font-semibold uppercase tracking-widest flex items-center justify-center gap-3 transition-all active:scale-95 shadow-lg shadow-slate-200">
                         <i class="fas fa-circle text-xs text-slate-300"></i>
                         <span>Secure Messaging</span>
                     </a>

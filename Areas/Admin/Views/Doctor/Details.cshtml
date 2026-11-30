@@ -1,4 +1,4 @@
-﻿@model MedLinkPortal.Areas.Doctor.Controllers.ProfileViewModel
+@model MedLinkPortal.Areas.Doctor.Controllers.ProfileViewModel
 @{
     ViewData["Title"] = "Doctor Details";
 }
@@ -49,7 +49,7 @@
                         <div>
                             <h2 class="text-2xl font-semibold text-slate-900">@Model.Name</h2>
                             <p class="text-slate-400 font-bold uppercase text-[10px] tracking-widest mt-1">
-                                @Model.Specialist • @Model.Workplace
+                                @Model.Specialist � @Model.Workplace
                             </p>
                         </div>
                         <div class="text-right">
@@ -165,7 +165,7 @@
              <!-- Documents -->
             <div class="md:col-span-2 bg-white rounded-2xl p-8 shadow-sm border border-slate-100">
                 <div class="flex items-center gap-3 mb-8">
-                    <div class="w-10 h-10 rounded-xl bg-slate-900/5 flex items-center justify-center text-slate-900">
+                    <div class="w-10 h-10 rounded-xl bg-black/5 flex items-center justify-center text-slate-900">
                         <i class="fas fa-file-contract"></i>
                     </div>
                     <h3 class="text-lg font-semibold text-slate-900 tracking-tight">Verification Documents</h3>

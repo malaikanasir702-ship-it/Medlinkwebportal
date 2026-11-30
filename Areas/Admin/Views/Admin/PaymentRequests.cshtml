@@ -1,4 +1,4 @@
-ï»¿@model IEnumerable<MedLinkPortal.Models.WalletTransaction>
+@model IEnumerable<MedLinkPortal.Models.WalletTransaction>
 @{
     Layout = "_Layout";
     ViewData["Title"] = "Payment Requests";
@@ -53,7 +53,7 @@
             @foreach (var req in Model)
             {
                 var isPending = req.Status == "Pending" || req.Status == "pending";
-                var bank = bankInfo.ContainsKey(req.DoctorId ?? "") ? bankInfo[req.DoctorId!] : ("â€”", "â€”", "â€”");
+                var bank = bankInfo.ContainsKey(req.DoctorId ?? "") ? bankInfo[req.DoctorId!] : ("—", "—", "—");
                 var netAmt = req.NetAmount > 0 ? req.NetAmount : req.Amount;
                 var borderColor = isPending ? "border-amber-200" : "border-emerald-200";
                 var statusBg = isPending ? "bg-amber-50 text-amber-700 border-amber-200" : "bg-emerald-50 text-emerald-700 border-emerald-200";
@@ -96,7 +96,7 @@
                     </div>
 
                     <!-- Bank Details -->
-                    <div class="bg-slate-900 rounded-2xl p-5 text-white relative overflow-hidden">
+                    <div class="bg-black rounded-2xl p-5 text-white relative overflow-hidden">
                         <div class="absolute top-0 right-0 p-4 opacity-5">
                             <i class="fas fa-circle text-xs"></i>
                         </div>

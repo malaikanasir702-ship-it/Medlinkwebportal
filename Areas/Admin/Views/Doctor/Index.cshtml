@@ -46,7 +46,7 @@
                 Credential verification and departmental distribution of specialized doctors.
             </p>
         </div>
-        <button id="btnOpenRegisterModal" class="inline-flex items-center gap-2 px-4 py-2.5 bg-slate-900 text-white rounded-xl text-xs font-semibold hover:bg-blue-600 transition-all shadow-sm active:scale-95 shrink-0">
+        <button id="btnOpenRegisterModal" class="inline-flex items-center gap-2 px-4 py-2.5 bg-black text-white rounded-xl text-xs font-semibold hover:bg-blue-600 transition-all shadow-sm active:scale-95 shrink-0">
             <i class="fas fa-plus text-[11px]"></i>
             Register Doctor
         </button>
@@ -72,7 +72,7 @@
         </div>
 
         <!-- Bulk Action Bar -->
-        <div id="bulkActionBar" class="hidden mb-8 p-5 bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 text-white rounded-[24px] shadow-2xl border border-slate-700/50 flex flex-col md:flex-row items-center justify-between gap-5 transition-all duration-300 animate-in fade-in slide-in-from-top-4">
+        <div id="bulkActionBar" class="hidden mb-8 p-5 bg-black text-white rounded-[24px] shadow-2xl border border-slate-700/50 flex flex-col md:flex-row items-center justify-between gap-5 transition-all duration-300 animate-in fade-in slide-in-from-top-4">
             <div class="flex items-center gap-4">
                 <div class="w-11 h-11 rounded-2xl bg-blue-500/20 text-blue-400 flex items-center justify-center font-black text-base border border-blue-400/30 shadow-inner" id="selectedBadge">0</div>
                 <div>
@@ -122,7 +122,7 @@
                             <td class="px-4 py-3.5">
                                 <div class="flex items-center gap-3">
                                     <div class="relative shrink-0">
-                                        <div class="w-10 h-10 rounded-xl bg-slate-900 border-2 border-white shadow-md flex items-center justify-center text-white overflow-hidden">
+                                        <div class="w-10 h-10 rounded-xl bg-black border-2 border-white shadow-md flex items-center justify-center text-white overflow-hidden">
                                             @if (!string.IsNullOrEmpty(doc.ProfileImage))
                                             {
                                                 <img src="@doc.ProfileImage" class="w-full h-full object-cover" />
@@ -323,7 +323,7 @@
                 </div>
             </div>
             <div class="pt-2 flex-shrink-0 border-t border-slate-100 mt-3">
-                <button type="submit" class="w-full py-3 bg-[#0F172A] text-white rounded-xl text-xs font-semibold uppercase tracking-widest hover:bg-black transition-all shadow-lg active:scale-95">
+                <button type="submit" class="w-full py-3 bg-black text-white rounded-xl text-xs font-semibold uppercase tracking-widest hover:bg-black transition-all shadow-lg active:scale-95">
                     Authorize Onboarding
                 </button>
             </div>

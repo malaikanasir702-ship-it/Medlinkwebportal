@@ -90,7 +90,7 @@
                             @if((medicine.StockQuantity ?? 0) > 0)
                             {
                                  <button onclick="addToCart(@medicine.Id, '@medicine.Name', @(medicine.Price ?? 0), '@medicine.Brand', '@medicine.ImageUrl')" 
-                                        class="w-full py-5 bg-slate-900 text-white font-semibold text-sm rounded-2xl hover:bg-blue-600 shadow-xl shadow-slate-900/10 active:scale-95 transition-all flex items-center justify-center gap-3">
+                                        class="w-full py-5 bg-black text-white font-semibold text-sm rounded-2xl hover:bg-blue-600 shadow-xl shadow-slate-900/10 active:scale-95 transition-all flex items-center justify-center gap-3">
                                     <i data-lucide="shopping-cart" class="w-5 h-5"></i> Add to Cart
                                 </button>
                             }

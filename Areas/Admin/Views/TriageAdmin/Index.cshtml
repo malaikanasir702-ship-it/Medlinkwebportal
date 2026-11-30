@@ -1,99 +1,333 @@
-@model List<MedLinkPortal.Models.TriageRequest>
+@model List<MedLinkPortal.Areas.Admin.Models.TriageRequestAdminViewModel>
 @{
-    ViewData["Title"] = "Live Triage Requests";
+    ViewData["Title"] = "Live Triage Records";
     Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+
+    var allTotal = (int)(ViewBag.AllTotal ?? Model.Count);
+    var allPending = (int)(ViewBag.AllPending ?? 0);
+    var allAssigned = (int)(ViewBag.AllAssigned ?? 0);
+    var allCompleted = (int)(ViewBag.AllCompleted ?? 0);
+    var allNoDoctor = (int)(ViewBag.AllNoDoctor ?? 0);
+    var totalRevenue = (decimal)(ViewBag.TotalRevenue ?? 0m);
+    var avgDuration = ViewBag.AvgDurationMinutes ?? 0;
+    var selectedStatus = (string)(ViewBag.SelectedStatus ?? "");
+    var searchQuery = (string)(ViewBag.SearchQuery ?? "");
 }
 
-<div class="p-6">
-    <div class="flex items-center justify-between mb-6">
+<div class="p-6 lg:p-8 space-y-6">
+    <!-- Header -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-            <h1 class="text-2xl font-bold text-gray-900">Live Triage Requests</h1>
-            <p class="text-sm text-gray-500 mt-1">All triage sessions and their current status</p>
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-2xl bg-amber-500/10 text-amber-600 flex items-center justify-center">
+                    <i class="fas fa-bolt text-lg"></i>
+                </div>
+                <div>
+                    <h1 class="text-2xl font-bold text-slate-900">Live Triage Records</h1>
+                    <p class="text-sm text-slate-500">Complete patient triage history, assigned doctors, session duration &amp; status</p>
+                </div>
+            </div>
         </div>
-        <a asp-action="Sessions" class="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-semibold hover:bg-blue-700 transition-colors">
-            Revenue Sessions →
-        </a>
+        <div class="flex items-center gap-3">
+            <a asp-action="Sessions" class="inline-flex items-center gap-2 bg-blue-600 text-white px-4 py-2.5 rounded-xl text-sm font-semibold hover:bg-blue-700 transition-colors shadow-sm">
+                <i class="fas fa-coins"></i>
+                <span>Revenue Sessions</span>
+            </a>
+        </div>
     </div>
 
     <!-- Summary Stats -->
-    <div class="grid grid-cols-2 md:grid-cols-5 gap-4 mb-6">
-        @{
-            var total = Model.Count;
-            var pending = Model.Count(r => r.Status == MedLinkPortal.Models.TriageStatus.Pending || r.Status == MedLinkPortal.Models.TriageStatus.Escalated);
-            var assigned = Model.Count(r => r.Status == MedLinkPortal.Models.TriageStatus.DoctorAssigned);
-            var completed = Model.Count(r => r.Status == MedLinkPortal.Models.TriageStatus.Completed);
-            var noDoctor = Model.Count(r => r.Status == MedLinkPortal.Models.TriageStatus.NoDoctorAvailable);
-        }
-        <div class="bg-white border border-gray-100 rounded-2xl p-4 shadow-sm">
-            <p class="text-xs text-gray-400 font-semibold uppercase">Total</p>
-            <p class="text-3xl font-bold text-gray-900">@total</p>
+    <div class="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-7 gap-4">
+        <div class="bg-white border border-slate-100 rounded-2xl p-4 shadow-sm">
+            <p class="text-[11px] text-slate-400 font-semibold uppercase tracking-wider">Total Requests</p>
+            <p class="text-2xl font-bold text-slate-900 mt-1">@allTotal</p>
         </div>
         <div class="bg-white border border-yellow-100 rounded-2xl p-4 shadow-sm">
-            <p class="text-xs text-yellow-600 font-semibold uppercase">Pending</p>
-            <p class="text-3xl font-bold text-yellow-700">@pending</p>
+            <p class="text-[11px] text-yellow-600 font-semibold uppercase tracking-wider">Pending / Escalated</p>
+            <p class="text-2xl font-bold text-yellow-700 mt-1">@allPending</p>
         </div>
         <div class="bg-white border border-blue-100 rounded-2xl p-4 shadow-sm">
-            <p class="text-xs text-blue-600 font-semibold uppercase">Assigned</p>
-            <p class="text-3xl font-bold text-blue-700">@assigned</p>
+            <p class="text-[11px] text-blue-600 font-semibold uppercase tracking-wider">Active / Assigned</p>
+            <p class="text-2xl font-bold text-blue-700 mt-1">@allAssigned</p>
         </div>
         <div class="bg-white border border-green-100 rounded-2xl p-4 shadow-sm">
-            <p class="text-xs text-green-600 font-semibold uppercase">Completed</p>
-            <p class="text-3xl font-bold text-green-700">@completed</p>
+            <p class="text-[11px] text-green-600 font-semibold uppercase tracking-wider">Completed</p>
+            <p class="text-2xl font-bold text-green-700 mt-1">@allCompleted</p>
         </div>
         <div class="bg-white border border-red-100 rounded-2xl p-4 shadow-sm">
-            <p class="text-xs text-red-600 font-semibold uppercase">No Doctor</p>
-            <p class="text-3xl font-bold text-red-700">@noDoctor</p>
+            <p class="text-[11px] text-red-600 font-semibold uppercase tracking-wider">No Doctor</p>
+            <p class="text-2xl font-bold text-red-700 mt-1">@allNoDoctor</p>
+        </div>
+        <div class="bg-white border border-indigo-100 rounded-2xl p-4 shadow-sm">
+            <p class="text-[11px] text-indigo-600 font-semibold uppercase tracking-wider">Avg Duration</p>
+            <p class="text-2xl font-bold text-indigo-700 mt-1">@avgDuration <span class="text-xs font-medium">min</span></p>
+        </div>
+        <div class="bg-white border border-emerald-100 rounded-2xl p-4 shadow-sm">
+            <p class="text-[11px] text-emerald-600 font-semibold uppercase tracking-wider">Total Revenue</p>
+            <p class="text-2xl font-bold text-emerald-700 mt-1">PKR @totalRevenue.ToString("N0")</p>
         </div>
     </div>
 
-    <div class="bg-white rounded-2xl border border-gray-100 overflow-hidden shadow-sm">
-        <table class="w-full text-sm">
-            <thead class="bg-gray-50 border-b border-gray-100">
-                <tr>
-                    <th class="text-left px-4 py-3 font-semibold text-gray-600">Session</th>
-                    <th class="text-left px-4 py-3 font-semibold text-gray-600">Symptoms</th>
-                    <th class="text-left px-4 py-3 font-semibold text-gray-600">Priority</th>
-                    <th class="text-left px-4 py-3 font-semibold text-gray-600">Specialty</th>
-                    <th class="text-left px-4 py-3 font-semibold text-gray-600">Status</th>
-                    <th class="text-center px-4 py-3 font-semibold text-gray-600">Escalations</th>
-                    <th class="text-left px-4 py-3 font-semibold text-gray-600">Created</th>
-                </tr>
-            </thead>
-            <tbody class="divide-y divide-gray-50">
-                @foreach (var req in Model)
-                {
-                    var statusBadge = req.Status switch
-                    {
-                        MedLinkPortal.Models.TriageStatus.Pending => "bg-yellow-100 text-yellow-800",
-                        MedLinkPortal.Models.TriageStatus.Escalated => "bg-orange-100 text-orange-800",
-                        MedLinkPortal.Models.TriageStatus.DoctorAssigned => "bg-blue-100 text-blue-800",
-                        MedLinkPortal.Models.TriageStatus.Completed => "bg-green-100 text-green-800",
-                        MedLinkPortal.Models.TriageStatus.NoDoctorAvailable => "bg-red-100 text-red-800",
-                        MedLinkPortal.Models.TriageStatus.Expired => "bg-gray-100 text-gray-600",
-                        _ => "bg-gray-100 text-gray-600"
-                    };
-                    var priorityClass = req.Priority == "Emergency" ? "text-red-600 font-bold" :
-                                        req.Priority == "High" ? "text-orange-600 font-semibold" : "text-blue-600";
-                    <tr class="hover:bg-gray-50 transition-colors">
-                        <td class="px-4 py-3 font-mono text-xs text-gray-400">@(req.SessionId.Length > 8 ? req.SessionId[..8] : req.SessionId)…</td>
-                        <td class="px-4 py-3 text-gray-800 max-w-xs truncate">@req.Symptoms</td>
-                        <td class="px-4 py-3 @priorityClass">@req.Priority</td>
-                        <td class="px-4 py-3 text-gray-500 text-xs">@req.Specialty</td>
-                        <td class="px-4 py-3">
-                            <span class="px-2 py-1 rounded-full text-xs font-semibold @statusBadge">@req.Status</span>
-                        </td>
-                        <td class="px-4 py-3 text-center text-gray-600 font-semibold">@req.EscalationCount</td>
-                        <td class="px-4 py-3 text-gray-400 text-xs">@req.CreatedAt.ToLocalTime().ToString("dd MMM yy HH:mm")</td>
+    <!-- Search & Filter Bar -->
+    <form method="get" asp-action="Index" class="bg-white border border-slate-100 rounded-2xl p-4 shadow-sm flex flex-col md:flex-row gap-3 items-stretch md:items-center">
+        <div class="relative flex-1">
+            <i class="fas fa-search absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+            <input type="text"
+                   name="search"
+                   value="@searchQuery"
+                   placeholder="Search by patient name, email, doctor name, symptoms or session ID..."
+                   class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+        <select name="status" class="px-4 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="" selected="@(string.IsNullOrEmpty(selectedStatus))">All Statuses</option>
+            <option value="Pending" selected="@(selectedStatus == "Pending")">Pending</option>
+            <option value="Escalated" selected="@(selectedStatus == "Escalated")">Escalated</option>
+            <option value="DoctorAssigned" selected="@(selectedStatus == "DoctorAssigned")">Doctor Assigned</option>
+            <option value="Completed" selected="@(selectedStatus == "Completed")">Completed</option>
+            <option value="NoDoctorAvailable" selected="@(selectedStatus == "NoDoctorAvailable")">No Doctor Available</option>
+            <option value="Expired" selected="@(selectedStatus == "Expired")">Expired</option>
+        </select>
+        <button type="submit" class="px-5 py-2.5 bg-slate-900 text-white rounded-xl text-sm font-semibold hover:bg-slate-800 transition-colors">
+            Filter
+        </button>
+        @if (!string.IsNullOrEmpty(selectedStatus) || !string.IsNullOrEmpty(searchQuery))
+        {
+            <a asp-action="Index" class="px-4 py-2.5 border border-slate-200 text-slate-600 rounded-xl text-sm font-semibold hover:bg-slate-50 text-center">
+                Reset
+            </a>
+        }
+    </form>
+
+    <!-- Detailed Table -->
+    <div class="bg-white rounded-2xl border border-slate-100 overflow-hidden shadow-sm">
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+                <thead class="bg-slate-50 border-b border-slate-100">
+                    <tr>
+                        <th class="text-left px-4 py-3.5 font-semibold text-slate-600">Session / Date</th>
+                        <th class="text-left px-4 py-3.5 font-semibold text-slate-600">Patient</th>
+                        <th class="text-left px-4 py-3.5 font-semibold text-slate-600">Doctor</th>
+                        <th class="text-left px-4 py-3.5 font-semibold text-slate-600">Symptoms &amp; Priority</th>
+                        <th class="text-center px-4 py-3.5 font-semibold text-slate-600">Triage Duration</th>
+                        <th class="text-center px-4 py-3.5 font-semibold text-slate-600">Status</th>
+                        <th class="text-right px-4 py-3.5 font-semibold text-slate-600">Revenue</th>
+                        <th class="text-right px-4 py-3.5 font-semibold text-slate-600">Action</th>
                     </tr>
-                }
-            </tbody>
-        </table>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    @foreach (var req in Model)
+                    {
+                        var statusBadge = req.Status switch
+                        {
+                            MedLinkPortal.Models.TriageStatus.Pending => "bg-yellow-100 text-yellow-800",
+                            MedLinkPortal.Models.TriageStatus.Escalated => "bg-orange-100 text-orange-800",
+                            MedLinkPortal.Models.TriageStatus.DoctorAssigned => "bg-blue-100 text-blue-800",
+                            MedLinkPortal.Models.TriageStatus.Completed => "bg-green-100 text-green-800",
+                            MedLinkPortal.Models.TriageStatus.NoDoctorAvailable => "bg-red-100 text-red-800",
+                            MedLinkPortal.Models.TriageStatus.Expired => "bg-slate-100 text-slate-600",
+                            _ => "bg-slate-100 text-slate-600"
+                        };
+                        var priorityBadge = req.Priority == "Emergency"
+                            ? "bg-red-50 text-red-700 border border-red-200"
+                            : req.Priority == "High"
+                                ? "bg-orange-50 text-orange-700 border border-orange-200"
+                                : "bg-blue-50 text-blue-700 border border-blue-200";
+                        var shortSession = req.SessionId.Length > 8 ? req.SessionId[..8] : req.SessionId;
+
+                        <tr class="hover:bg-slate-50/80 transition-colors">
+                            <td class="px-4 py-3.5 whitespace-nowrap">
+                                <div class="font-mono text-xs font-semibold text-slate-700">#@shortSession</div>
+                                <div class="text-xs text-slate-400 mt-0.5">@req.CreatedAt.ToLocalTime().ToString("dd MMM yyyy, hh:mm tt")</div>
+                            </td>
+                            <td class="px-4 py-3.5">
+                                <div class="font-semibold text-slate-900">@req.PatientName</div>
+                                @if (!string.IsNullOrEmpty(req.PatientEmail))
+                                {
+                                    <div class="text-xs text-slate-400">@req.PatientEmail</div>
+                                }
+                            </td>
+                            <td class="px-4 py-3.5">
+                                @if (req.DoctorName != "Unassigned")
+                                {
+                                    <div class="font-semibold text-slate-900">@req.DoctorName</div>
+                                    <div class="text-xs text-slate-400">@req.DoctorSpecialty</div>
+                                }
+                                else
+                                {
+                                    <span class="text-xs text-slate-400 italic">Unassigned</span>
+                                }
+                            </td>
+                            <td class="px-4 py-3.5 max-w-xs">
+                                <div class="text-slate-800 truncate font-medium" title="@req.Symptoms">@req.Symptoms</div>
+                                <div class="flex items-center gap-2 mt-1">
+                                    <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold @priorityBadge">@req.Priority</span>
+                                    <span class="text-xs text-slate-400">Pain: @req.Intensity/10</span>
+                                </div>
+                            </td>
+                            <td class="px-4 py-3.5 text-center whitespace-nowrap">
+                                @if (req.IsOngoing)
+                                {
+                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-blue-50 text-blue-700">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-blue-600 animate-pulse"></span>
+                                        @req.DurationDisplay
+                                    </span>
+                                }
+                                else if (req.DurationDisplay != "—")
+                                {
+                                    <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700">
+                                        <i class="far fa-clock text-[10px]"></i>
+                                        @req.DurationDisplay
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="text-xs text-slate-400">—</span>
+                                }
+                            </td>
+                            <td class="px-4 py-3.5 text-center whitespace-nowrap">
+                                <span class="px-2.5 py-1 rounded-full text-xs font-semibold @statusBadge">@req.Status</span>
+                                @if (req.EscalationCount > 0)
+                                {
+                                    <div class="text-[11px] text-orange-600 font-medium mt-1">
+                                        @req.EscalationCount escalation@(req.EscalationCount > 1 ? "s" : "")
+                                    </div>
+                                }
+                            </td>
+                            <td class="px-4 py-3.5 text-right whitespace-nowrap font-semibold text-slate-900">
+                                @(req.RevenueAmount > 0 ? $"PKR {req.RevenueAmount:N0}" : "—")
+                            </td>
+                            <td class="px-4 py-3.5 text-right whitespace-nowrap">
+                                <button type="button"
+                                        onclick='openTriageDetail(@Html.Raw(System.Text.Json.JsonSerializer.Serialize(new {
+                                            sessionId = req.SessionId,
+                                            patientName = req.PatientName,
+                                            patientEmail = req.PatientEmail,
+                                            doctorName = req.DoctorName,
+                                            doctorSpecialty = req.DoctorSpecialty,
+                                            symptoms = req.Symptoms,
+                                            symptomDuration = req.SymptomDuration,
+                                            intensity = req.Intensity,
+                                            priority = req.Priority,
+                                            specialty = req.Specialty,
+                                            status = req.Status.ToString(),
+                                            escalations = req.EscalationCount,
+                                            durationDisplay = req.DurationDisplay,
+                                            createdAt = req.CreatedAt.ToLocalTime().ToString("dd MMM yyyy, hh:mm:ss tt"),
+                                            assignedAt = req.AssignedAt?.ToLocalTime().ToString("dd MMM yyyy, hh:mm:ss tt") ?? "—",
+                                            completedAt = req.CompletedAt?.ToLocalTime().ToString("dd MMM yyyy, hh:mm:ss tt") ?? "—",
+                                            revenue = req.RevenueAmount > 0 ? $"PKR {req.RevenueAmount:N0}" : "—"
+                                        })))'
+                                        class="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-100 transition-colors">
+                                    Details
+                                </button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
         @if (!Model.Any())
         {
-            <div class="text-center py-16 text-gray-400">
-                <p class="text-lg font-semibold">No triage requests yet</p>
+            <div class="text-center py-16 text-slate-400">
+                <i class="fas fa-bolt text-3xl mb-3 text-slate-300"></i>
+                <p class="text-lg font-semibold text-slate-600">No triage records found</p>
                 <p class="text-sm mt-1">Requests will appear here when patients initiate live triage.</p>
             </div>
         }
     </div>
 </div>
+
+<!-- Detail Modal -->
+<div id="triageDetailModal" class="fixed inset-0 z-50 hidden items-center justify-center modal-overlay p-4">
+    <div class="modal-content bg-white rounded-3xl max-w-xl w-full p-6 lg:p-8 relative">
+        <button type="button" onclick="closeTriageDetail()" class="absolute top-5 right-5 w-9 h-9 rounded-xl bg-slate-100 text-slate-500 hover:text-slate-900 flex items-center justify-center">
+            <i class="fas fa-times"></i>
+        </button>
+        <div class="mb-5">
+            <span class="text-xs font-mono text-slate-400" id="modalSessionId"></span>
+            <h2 class="text-xl font-bold text-slate-900 mt-1">Live Triage Session Details</h2>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+            <div class="p-3.5 rounded-2xl bg-slate-50">
+                <p class="text-xs text-slate-400 font-semibold uppercase">Patient</p>
+                <p class="font-bold text-slate-900 mt-1" id="modalPatientName"></p>
+                <p class="text-xs text-slate-500" id="modalPatientEmail"></p>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-slate-50">
+                <p class="text-xs text-slate-400 font-semibold uppercase">Doctor</p>
+                <p class="font-bold text-slate-900 mt-1" id="modalDoctorName"></p>
+                <p class="text-xs text-slate-500" id="modalDoctorSpecialty"></p>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-slate-50">
+                <p class="text-xs text-slate-400 font-semibold uppercase">Triage Duration</p>
+                <p class="font-bold text-emerald-700 mt-1" id="modalDuration"></p>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-slate-50">
+                <p class="text-xs text-slate-400 font-semibold uppercase">Status &amp; Escalations</p>
+                <p class="font-bold text-slate-900 mt-1" id="modalStatus"></p>
+            </div>
+        </div>
+
+        <div class="mt-4 p-4 rounded-2xl bg-slate-50 text-sm">
+            <p class="text-xs text-slate-400 font-semibold uppercase mb-1">Symptoms &amp; Clinical Info</p>
+            <p class="text-slate-800 font-medium" id="modalSymptoms"></p>
+            <div class="flex flex-wrap gap-4 mt-2 text-xs text-slate-500">
+                <span>Priority: <strong id="modalPriority" class="text-slate-800"></strong></span>
+                <span>Intensity: <strong id="modalIntensity" class="text-slate-800"></strong></span>
+                <span>Symptom Duration: <strong id="modalSymptomDuration" class="text-slate-800"></strong></span>
+            </div>
+        </div>
+
+        <div class="mt-4 grid grid-cols-3 gap-3 text-xs">
+            <div class="p-3 rounded-xl border border-slate-100">
+                <p class="text-slate-400">Requested At</p>
+                <p class="font-semibold text-slate-800 mt-1" id="modalCreatedAt"></p>
+            </div>
+            <div class="p-3 rounded-xl border border-slate-100">
+                <p class="text-slate-400">Doctor Connected</p>
+                <p class="font-semibold text-slate-800 mt-1" id="modalAssignedAt"></p>
+            </div>
+            <div class="p-3 rounded-xl border border-slate-100">
+                <p class="text-slate-400">Completed At</p>
+                <p class="font-semibold text-slate-800 mt-1" id="modalCompletedAt"></p>
+            </div>
+        </div>
+
+        <div class="mt-5 flex items-center justify-between pt-4 border-t border-slate-100 text-sm">
+            <span class="text-slate-500">Session Fee: <strong class="text-slate-900" id="modalRevenue"></strong></span>
+            <button type="button" onclick="closeTriageDetail()" class="px-5 py-2 rounded-xl bg-slate-900 text-white font-semibold hover:bg-slate-800">Close</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    function openTriageDetail(data) {
+        document.getElementById('modalSessionId').textContent = 'Session: ' + data.sessionId;
+        document.getElementById('modalPatientName').textContent = data.patientName;
+        document.getElementById('modalPatientEmail').textContent = data.patientEmail || 'No email';
+        document.getElementById('modalDoctorName').textContent = data.doctorName;
+        document.getElementById('modalDoctorSpecialty').textContent = data.doctorSpecialty || data.specialty || 'General';
+        document.getElementById('modalDuration').textContent = data.durationDisplay;
+        document.getElementById('modalStatus').textContent = data.status + (data.escalations > 0 ? ` (${data.escalations} escalations)` : '');
+        document.getElementById('modalSymptoms').textContent = data.symptoms || '—';
+        document.getElementById('modalPriority').textContent = data.priority || '—';
+        document.getElementById('modalIntensity').textContent = data.intensity + '/10';
+        document.getElementById('modalSymptomDuration').textContent = data.symptomDuration || '—';
+        document.getElementById('modalCreatedAt').textContent = data.createdAt;
+        document.getElementById('modalAssignedAt').textContent = data.assignedAt;
+        document.getElementById('modalCompletedAt').textContent = data.completedAt;
+        document.getElementById('modalRevenue').textContent = data.revenue;
+
+        const modal = document.getElementById('triageDetailModal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+    }
+
+    function closeTriageDetail() {
+        const modal = document.getElementById('triageDetailModal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+    }
+</script>

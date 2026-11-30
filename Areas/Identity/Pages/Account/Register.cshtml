@@ -5,15 +5,16 @@
 }
 
 <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
-<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
 <style>
+    .register-font,
     .font-inter {
-        font-family: 'Outfit', sans-serif;
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
 </style>
 
-<div class="min-h-screen w-full bg-[#F8FAFC] flex flex-col items-center justify-center p-4 relative overflow-hidden">
+<div class="register-font min-h-screen w-full bg-[#F8FAFC] flex flex-col items-center justify-center p-4 relative overflow-hidden">
     <!-- Dynamic Background -->
     <div class="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-blue-100 rounded-full blur-[100px] opacity-40 animate-pulse"></div>
     <div class="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-purple-100 rounded-full blur-[100px] opacity-40 animate-pulse delay-1000"></div>
@@ -34,7 +35,7 @@
             <div class="inline-flex items-center justify-center p-2 rounded-2xl bg-white shadow-lg shadow-blue-500/10 mb-4 border border-gray-100">
                 <img src="~/images/medlink-logo.png" alt="MedLink Logo" class="w-12 h-12 rounded-xl object-cover shadow-sm" />
             </div>
-            <h1 class="text-2xl font-black text-gray-900 tracking-tight mb-2 font-inter">Create Your Account</h1>
+            <h1 class="text-2xl font-bold text-gray-900 tracking-tight mb-2 font-inter">Create Your Account</h1>
             <p class="text-gray-500 font-medium text-sm">Join the global healthcare revolution today.</p>
         </div>
 
@@ -304,58 +305,23 @@
 
             <!-- External Logins -->
             <div>
-                @{
-                    if ((Model.ExternalLogins?.Count ?? 0) == 0)
-                    {
-                        <div class="text-center p-2 border border-gray-100 rounded-lg bg-gray-50">
-                            <p class="text-gray-600 text-[10px]">
-                                There are no external authentication services configured. See this
-                                <a href="https://go.microsoft.com/fwlink/?LinkID=532715" class="text-blue-600 hover:underline font-medium">
-                                    article
-                                    about setting up this ASP.NET application to support logging in via external services
-                                </a>.
-                            </p>
-                        </div>
-                    }
-                    else
-                    {
-                        <form id="external-account" asp-page="./ExternalLogin" asp-route-returnUrl="@Model.ReturnUrl" method="post" class="form-horizontal">
-                            <div class="grid grid-cols-2 gap-2">
-                                @foreach (var provider in Model.ExternalLogins!)
-                                {
-                                    <button type="submit"
-                                            class="flex items-center justify-center gap-1.5 py-2 border border-gray-100 rounded-lg hover:bg-gray-50 transition-colors font-bold text-[10px] text-gray-700"
-                                            name="provider"
-                                            value="@provider.Name"
-                                            title="Log in using your @provider.DisplayName account">
-                                        @if (provider.DisplayName.Contains("Google"))
-                                        {
-                                            <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                                <circle cx="12" cy="12" r="10" />
-                                                <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
-                                                <path d="M2 12h20" />
-                                            </svg>
-                                        }
-                                        else if (provider.DisplayName.Contains("Apple"))
-                                        {
-                                            <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                                <path d="M12 20.94c1.5 0 2.75 1.06 4 1.06 3 0 6-8 6-12.22A4.91 4.91 0 0 0 17 5c-2.22 0-4 1.44-5 2-1-.56-2.78-2-5-2a4.9 4.9 0 0 0-5 4.78C2 14 5 22 8 22c1.25 0 2.5-1.06 4-1.06Z" />
-                                                <path d="M10 2c1 .5 2 2 2 5" />
-                                            </svg>
-                                        }
-                                        else
-                                        {
-                                            <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                                <circle cx="12" cy="12" r="10" />
-                                            </svg>
-                                        }
-                                        @provider.DisplayName
-                                    </button>
-                                }
-                            </div>
-                        </form>
-                    }
-                }
+                <form id="external-account" asp-page="./ExternalLogin" asp-route-returnUrl="@Model.ReturnUrl" method="post" class="form-horizontal">
+                    <div class="grid grid-cols-1 gap-3">
+                        <button type="submit"
+                                class="w-full flex items-center justify-center gap-2.5 py-3 px-4 rounded-xl bg-white text-gray-800 text-sm font-semibold border border-gray-200 hover:bg-gray-50 transition-colors shadow-sm"
+                                name="provider"
+                                value="Google"
+                                title="Sign up using your Google account">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24">
+                                <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
+                                <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
+                                <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/>
+                                <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
+                            </svg>
+                            Continue with Google
+                        </button>
+                    </div>
+                </form>
             </div>
         </div>
 

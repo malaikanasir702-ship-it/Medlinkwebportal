@@ -96,11 +96,11 @@
             <div class="text-sm text-gray-600 space-y-3 leading-relaxed">
                 <p>We do <strong class="text-gray-900">not sell</strong> your personal or health data. We share data only with:</p>
                 <ul class="space-y-2 pl-4">
-                    <li>• <strong>Doctors & Pharmacists</strong> — to deliver the medical services you request</li>
-                    <li>• <strong>Stripe</strong> — for payment processing (PCI-DSS Level 1 compliant)</li>
-                    <li>• <strong>Cloudinary</strong> — for secure media storage (prescriptions, profile images)</li>
-                    <li>• <strong>Firebase (Google)</strong> — for push notifications</li>
-                    <li>• <strong>Groq AI</strong> — prescription image analysis (images are not stored by Groq after processing)</li>
+                    <li>• <strong>Doctors &amp; Pharmacists</strong> — to deliver the medical services you request</li>
+                    <li>• <strong>Payment processors</strong> — for secure payment handling (PCI-DSS compliant)</li>
+                    <li>• <strong>Secure cloud storage providers</strong> — for encrypted media storage (prescriptions, profile images)</li>
+                    <li>• <strong>Notification services</strong> — for push notifications and appointment reminders</li>
+                    <li>• <strong>MedLink AI</strong> — for prescription image analysis (images are discarded immediately after processing and never retained)</li>
                     <li>• <strong>Legal authorities</strong> — only when required by Pakistani law or court order</li>
                 </ul>
             </div>
@@ -138,10 +138,11 @@
                 Data Security
             </h2>
             <p class="text-sm text-gray-600 leading-relaxed">
-                We use AES-256 encryption at rest, TLS 1.3 in transit, and implement role-based access controls. 
-                Sensitive health data is stored in Supabase (PostgreSQL) with row-level security. 
-                Passwords are hashed with ASP.NET Identity (PBKDF2). We conduct regular security audits and 
-                use Sentry for real-time error monitoring. No system is 100% secure — please protect your credentials.
+                We use AES-256 encryption at rest and TLS 1.3 in transit, and implement role-based access controls across all systems.
+                Sensitive health data is stored in an encrypted, access-controlled database with row-level security policies.
+                Passwords are hashed using a modern, salted hashing algorithm. We conduct regular security audits and
+                continuously monitor our systems for anomalies. No system is 100% secure — please protect your credentials and
+                do not share your password with anyone.
             </p>
         </section>
 

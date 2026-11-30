@@ -58,7 +58,7 @@
         <div id="labGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
             @foreach (var lab in Model.Laboratories)
             {
-                <div class="lab-card group bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm hover:shadow-md hover:border-blue-200 transition-all flex flex-col justify-between" data-name="@lab.Name.ToLower()">
+                <div class="lab-card group bg-white rounded-[2.5rem] p-5 border border-slate-200/80 shadow-sm hover:shadow-md hover:border-blue-200 transition-all flex flex-col justify-between" data-name="@lab.Name.ToLower()">
                     <div>
                         <div class="flex items-start justify-between gap-3 mb-4">
                             <div class="w-12 h-12 rounded-xl bg-slate-50 border border-slate-200/70 p-2 flex items-center justify-center overflow-hidden shrink-0">

@@ -240,12 +240,44 @@ namespace MedLinkPortal.Controllers.Api
             if (request == null)
                 return NotFound(new { message = "Session not found." });
 
-            // Status is already NoDoctorAvailable — escalation service will pick it up automatically
+            // Mark opt-in for online doctor notification & save
+            request.NotifyWhenOnline = true;
+            await _context.SaveChangesAsync();
+
             return Ok(new
             {
                 registered = true,
-                message = "We will notify you as soon as a doctor comes online."
+                message = "We will notify you if a doctor comes online within the next 15 minutes."
             });
+        }
+
+        /// <summary>
+        /// Patient cancels their active/waiting triage request (e.g. pressed Cancel or navigated back).
+        /// Stops background escalation and push notifications immediately.
+        /// </summary>
+        [HttpPost("cancel")]
+        public async Task<IActionResult> CancelRequest([FromBody] AcceptTriageDto dto)
+        {
+            var userId = _userManager.GetUserId(User);
+            if (string.IsNullOrEmpty(userId)) return Unauthorized();
+
+            var request = await _context.TriageRequests
+                .FirstOrDefaultAsync(t => t.SessionId == dto.SessionId && t.PatientUserId == userId);
+
+            if (request == null)
+                return NotFound(new { message = "Triage session not found." });
+
+            if (request.Status == TriageStatus.Pending ||
+                request.Status == TriageStatus.Escalated ||
+                request.Status == TriageStatus.NoDoctorAvailable)
+            {
+                request.Status = TriageStatus.Cancelled;
+                request.NotifyWhenOnline = false;
+                request.DoctorResponseDeadline = null;
+                await _context.SaveChangesAsync();
+            }
+
+            return Ok(new { success = true, status = request.Status.ToString() });
         }
 
         /// <summary>
@@ -309,14 +341,18 @@ namespace MedLinkPortal.Controllers.Api
             if (request.AssignedDoctorId.HasValue && !triedIds.Contains(request.AssignedDoctorId.Value))
                 triedIds.Add(request.AssignedDoctorId.Value);
 
-            var nextDoctor = await _context.Doctors
-                .Where(d => d.Online && !triedIds.Contains(d.Id) && d.Specialty.ToLower() == request.Specialty.ToLower())
-                .FirstOrDefaultAsync();
-
-            if (nextDoctor == null)
+            Doctor? nextDoctor = null;
+            if (request.EscalationCount < 5)
+            {
                 nextDoctor = await _context.Doctors
-                    .Where(d => d.Online && !triedIds.Contains(d.Id))
+                    .Where(d => d.Online && !triedIds.Contains(d.Id) && d.Specialty.ToLower() == request.Specialty.ToLower())
                     .FirstOrDefaultAsync();
+
+                if (nextDoctor == null)
+                    nextDoctor = await _context.Doctors
+                        .Where(d => d.Online && !triedIds.Contains(d.Id))
+                        .FirstOrDefaultAsync();
+            }
 
             if (nextDoctor != null)
             {

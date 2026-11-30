@@ -57,6 +57,8 @@ namespace MedLinkPortal.Services
                          && t.DoctorResponseDeadline < now)
                 .ToListAsync();
 
+            const int maxEscalations = 5;
+
             foreach (var request in expiredRequests)
             {
                 var triedIds = JsonSerializer.Deserialize<List<int>>(request.TriedDoctorIds) ?? new List<int>();
@@ -65,17 +67,21 @@ namespace MedLinkPortal.Services
                 if (request.AssignedDoctorId.HasValue && !triedIds.Contains(request.AssignedDoctorId.Value))
                     triedIds.Add(request.AssignedDoctorId.Value);
 
-                // Try specialty match first, then any online doctor not yet tried
-                var nextDoctor = await context.Doctors
-                    .Where(d => d.Online
-                             && !triedIds.Contains(d.Id)
-                             && d.Specialty.ToLower() == request.Specialty.ToLower())
-                    .FirstOrDefaultAsync();
-
-                if (nextDoctor == null)
+                Doctor? nextDoctor = null;
+                if (request.EscalationCount < maxEscalations)
+                {
+                    // Try specialty match first, then any online doctor not yet tried
                     nextDoctor = await context.Doctors
-                        .Where(d => d.Online && !triedIds.Contains(d.Id))
+                        .Where(d => d.Online
+                                 && !triedIds.Contains(d.Id)
+                                 && d.Specialty.ToLower() == request.Specialty.ToLower())
                         .FirstOrDefaultAsync();
+
+                    if (nextDoctor == null)
+                        nextDoctor = await context.Doctors
+                            .Where(d => d.Online && !triedIds.Contains(d.Id))
+                            .FirstOrDefaultAsync();
+                }
 
                 if (nextDoctor != null)
                 {
@@ -119,6 +125,8 @@ namespace MedLinkPortal.Services
                 else
                 {
                     request.Status = TriageStatus.NoDoctorAvailable;
+                    request.DoctorResponseDeadline = null;
+                    request.TriedDoctorIds = JsonSerializer.Serialize(triedIds);
 
                     await notificationService.NotifyUserAsync(
                         request.PatientUserId,
@@ -135,8 +143,8 @@ namespace MedLinkPortal.Services
         }
 
         /// <summary>
-        /// For NoDoctorAvailable requests (within last 24h), check if a matching doctor
-        /// just came online and re-queue them.
+        /// For NoDoctorAvailable requests (within last 15 minutes where patient opted into Notify Me),
+        /// check if a matching doctor just came online and re-queue them once.
         /// </summary>
         private async Task ProcessNoDoctorAvailableAsync()
         {
@@ -146,7 +154,8 @@ namespace MedLinkPortal.Services
 
             var waitingRequests = await context.TriageRequests
                 .Where(t => t.Status == TriageStatus.NoDoctorAvailable
-                         && t.CreatedAt > DateTime.UtcNow.AddHours(-24))
+                         && t.NotifyWhenOnline
+                         && t.CreatedAt > DateTime.UtcNow.AddMinutes(-15))
                 .ToListAsync();
 
             foreach (var request in waitingRequests)
@@ -170,6 +179,7 @@ namespace MedLinkPortal.Services
                     request.AssignedDoctorUserId = availableDoctor.UserId;
                     request.DoctorResponseDeadline = DateTime.UtcNow.AddSeconds(60);
                     request.Status = TriageStatus.Pending;
+                    request.NotifyWhenOnline = false;
 
                     // Notify patient that a doctor is now online
                     await notificationService.NotifyUserAsync(

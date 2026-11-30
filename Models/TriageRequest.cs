@@ -11,7 +11,8 @@ namespace MedLinkPortal.Models
         Escalated,
         NoDoctorAvailable,
         Completed,
-        Expired
+        Expired,
+        Cancelled
     }
 
     public class TriageRequest
@@ -47,6 +48,8 @@ namespace MedLinkPortal.Models
         public string TriedDoctorIds { get; set; } = "[]";
 
         public int EscalationCount { get; set; } = 0;
+
+        public bool NotifyWhenOnline { get; set; } = false;
 
         public DateTime? CompletedAt { get; set; }
 

@@ -1,5 +1,74 @@
 @model List<MedLinkPortal.Models.Doctor>
 
+<style>
+    @@media (max-width: 767px) {
+        #specialists {
+            padding: 56px 16px !important;
+        }
+
+        #specialists .doctor-showcase-header {
+            margin-bottom: 28px !important;
+        }
+
+        #specialists .doctor-showcase-header h2 {
+            font-size: 28px !important;
+            line-height: 1.18 !important;
+        }
+
+        #specialists .doctor-grid {
+            grid-template-columns: 1fr !important;
+            gap: 16px !important;
+        }
+
+        #specialists .doctor-card-inner {
+            height: 360px !important;
+            border-radius: 20px !important;
+            transform: none !important;
+        }
+
+        #specialists .doctor-live-badge,
+        #specialists .doctor-rating-row,
+        #specialists .doctor-video-btn,
+        #specialists .doctor-availability,
+        #specialists .doctor-quick-action {
+            display: none !important;
+        }
+
+        #specialists .doctor-card-overlay {
+            padding: 20px !important;
+            background: linear-gradient(to top, rgba(15, 23, 42, 0.92) 0%, rgba(15, 23, 42, 0.55) 60%, transparent 100%);
+        }
+
+        #specialists .doctor-card-overlay h4 {
+            font-size: 18px !important;
+            line-height: 1.25 !important;
+            margin-bottom: 2px !important;
+        }
+
+        #specialists .doctor-card-overlay p {
+            font-size: 13px !important;
+            margin-bottom: 12px !important;
+        }
+
+        #specialists .doctor-actions {
+            opacity: 1 !important;
+            transform: none !important;
+        }
+
+        #specialists .doctor-book-btn {
+            padding: 11px 16px !important;
+            border-radius: 9999px !important;
+            font-size: 13px !important;
+        }
+
+        #specialists .doctor-stats-bar {
+            margin-top: 32px !important;
+            padding: 24px 0 !important;
+            gap: 24px !important;
+        }
+    }
+</style>
+
 <section id="specialists" class="py-32 px-6 bg-white overflow-hidden">
     <div class="max-w-7xl mx-auto">
         <div class="doctor-showcase-header flex flex-col md:flex-row md:items-end justify-between mb-12 md:mb-16 gap-4 md:gap-8 fade-left" data-animate>
@@ -35,14 +104,14 @@
 
                         @if (doctor.Online)
                         {
-                            <div class="absolute top-6 left-6 bg-green-500/90 backdrop-blur-md text-white px-3 py-1 rounded-full text-xs font-bold flex items-center gap-2 animate-pulse">
+                            <div class="doctor-live-badge absolute top-6 left-6 bg-green-500/90 backdrop-blur-md text-white px-3 py-1 rounded-full text-xs font-bold flex items-center gap-2 animate-pulse">
                                 <span class="w-1.5 h-1.5 bg-white rounded-full"></span>
                                 LIVE NOW
                             </div>
                         }
 
-                        <div class="absolute bottom-0 left-0 right-0 p-8 transform transition-transform duration-500">
-                            <div class="flex items-center gap-1 text-yellow-400 mb-2">
+                        <div class="doctor-card-overlay absolute bottom-0 left-0 right-0 p-8 transform transition-transform duration-500">
+                            <div class="doctor-rating-row flex items-center gap-1 text-yellow-400 mb-2">
                                 @for (int i = 0; i < 5; i++)
                                 {
                                     <i data-lucide="star" class="w-3.5 h-3.5 @(i < Math.Floor(doctor.Rating) ? "fill-current" : "")"></i>
@@ -54,11 +123,11 @@
 
                             <div class="doctor-actions flex flex-col gap-2 transition-all duration-500 opacity-0 translate-y-4" id="doctor-actions-@doctor.Id">
                                 <button onclick="openBookingForDoctor(@doctor.Id)"
-                                        class="w-full bg-white text-gray-900 py-3 rounded-2xl font-bold text-sm flex items-center justify-center gap-2 hover:bg-blue-50 transition-colors">
+                                        class="doctor-book-btn w-full bg-white text-gray-900 py-3 rounded-2xl font-bold text-sm flex items-center justify-center gap-2 hover:bg-blue-50 transition-colors">
                                     <i data-lucide="calendar" class="w-4 h-4 text-blue-600"></i>
                                     Book Appointment
                                 </button>
-                                <button class="w-full bg-white/10 backdrop-blur-md border border-white/20 text-white py-3 rounded-2xl font-bold text-sm flex items-center justify-center gap-2 hover:bg-white/20 transition-colors">
+                                <button class="doctor-video-btn w-full bg-white/10 backdrop-blur-md border border-white/20 text-white py-3 rounded-2xl font-bold text-sm flex items-center justify-center gap-2 hover:bg-white/20 transition-colors">
                                     <i data-lucide="video" class="w-4 h-4"></i>
                                     Video Call
                                 </button>

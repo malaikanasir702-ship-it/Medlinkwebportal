@@ -101,7 +101,7 @@
     </div>
 
     <!-- Main Content -->
-    <main id="dashboard-main" class="flex-1 p-3 md:p-5 lg:p-6 z-10 overflow-y-auto lg:ml-64">
+    <main id="dashboard-main" class="flex-1 p-3 md:p-5 lg:p-6 z-10 lg:ml-64">
         <!-- Header - Compact & Sticky on Mobile -->
         <header id="dashboardHeader" class="sticky top-3 lg:top-0 lg:relative flex flex-col lg:flex-row lg:items-center justify-between mb-6 lg:mb-8 gap-4 bg-white/70 lg:bg-transparent backdrop-blur-2xl backdrop-saturate-150 lg:backdrop-blur-none z-40 px-5 lg:px-0 py-3 lg:p-0 border border-white/40 lg:border-none  lg:shadow-none rounded-[2.5rem] lg:rounded-none @(Model.ActiveTab == "messages" ? "top-0 -mx-3 mb-0 rounded-none shadow-none border-b border-gray-100 mt-0" : "")">
             <div class="flex items-center justify-between lg:block lg:w-auto w-full">
@@ -482,10 +482,10 @@
 
             if (main) {
                 if (isMessages) {
-                    main.classList.remove('p-3', 'md:p-5', 'lg:p-6', 'overflow-y-auto');
+                    main.classList.remove('p-3', 'md:p-5', 'lg:p-6');
                     main.classList.add('p-0', 'lg:p-6', 'h-dvh', 'flex', 'flex-col', 'overflow-hidden');
                 } else {
-                    main.classList.add('p-3', 'md:p-5', 'lg:p-6', 'overflow-y-auto');
+                    main.classList.add('p-3', 'md:p-5', 'lg:p-6');
                     main.classList.remove('p-0', 'h-dvh', 'flex', 'flex-col', 'overflow-hidden');
                 }
             }

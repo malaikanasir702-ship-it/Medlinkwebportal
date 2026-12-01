@@ -132,9 +132,11 @@
                 </div>
 
                 <div class="flex items-center gap-2 lg:hidden">
-                    <a href="@Url.Action("AiDoctor", "Dashboard")" class="p-1.5 bg-blue-600 border border-blue-500 rounded-xl text-white relative shadow-sm flex items-center justify-center" title="AI Doctor">
-                        <img src="/images/blue_doctor_mascot.svg" alt="AI Doctor" class="w-6 h-6 object-contain" />
-                    </a>
+                    <div class="p-[2px] rounded-xl inline-flex" style="background: linear-gradient(90deg, #3b82f6, #ef4444, #eab308, #f97316);">
+                        <a href="@Url.Action("AiDoctor", "Dashboard")" class="p-1.5 bg-white hover:bg-slate-50 rounded-[10px] text-black relative flex items-center justify-center transition-colors" title="AI Doctor">
+                            <img src="/images/blue_doctor_mascot.svg" alt="AI Doctor" class="w-6 h-6 object-contain" />
+                        </a>
+                    </div>
                     <button id="notificationButtonMobile" onclick="toggleNotifications()" class="p-2 bg-white border border-gray-100 rounded-xl text-gray-400 relative">
                         <i data-lucide="bell" class="w-5 h-5"></i>
                          @if (Model.Notifications != null && Model.Notifications.Any(n => !n.IsRead))
@@ -181,10 +183,12 @@
                 <div class="flex items-center bg-white/60 backdrop-blur-xl border border-white/80 rounded-2xl p-2 shadow-xl shadow-gray-200/40">
                     <!-- AI Doctor Trigger -->
                     <div class="relative px-2">
-                         <a href="@Url.Action("AiDoctor", "Dashboard")" class="h-10 px-3.5 flex items-center justify-center gap-2 bg-blue-600 rounded-xl text-white hover:bg-blue-700 transition-all relative group border border-blue-500">
-                            <img src="/images/blue_doctor_mascot.svg" alt="AI Doctor" class="w-5 h-5 object-contain group-hover:scale-110 transition-transform" />
-                            <span class="text-[11px] font-bold uppercase tracking-wider whitespace-nowrap">AI Doctor</span>
-                        </a>
+                        <div class="p-[2px] rounded-xl inline-flex" style="background: linear-gradient(90deg, #3b82f6, #ef4444, #eab308, #f97316);">
+                            <a href="@Url.Action("AiDoctor", "Dashboard")" class="h-9 px-3.5 flex items-center justify-center gap-2 bg-white hover:bg-slate-50 rounded-[10px] text-black transition-all relative group">
+                                <img src="/images/blue_doctor_mascot.svg" alt="AI Doctor" class="w-5 h-5 object-contain group-hover:scale-110 transition-transform" />
+                                <span class="text-[11px] font-bold uppercase tracking-wider whitespace-nowrap text-black">AI Doctor</span>
+                            </a>
+                        </div>
                     </div>
 
                     <div class="w-px h-6 bg-gray-200/60 mx-1"></div>

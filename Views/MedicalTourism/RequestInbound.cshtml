@@ -29,7 +29,7 @@
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:items-start">
         <!-- Left Column: Form -->
         <div class="lg:col-span-8">
-            <form asp-action="RequestInbound" method="post" class="space-y-5">
+            <form asp-action="RequestInbound" method="post" enctype="multipart/form-data" novalidate id="inboundForm" class="space-y-5">
 
                 <!-- Section 1: Personal Details -->
                 <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm space-y-4">
@@ -41,11 +41,13 @@
                     </div>
 
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div class="space-y-1.5">
-                            <label class="block text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Current Country</label>
+                        <div class="space-y-1.5" data-field="SourceCountry">
+                            <label class="block text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+                                Current Country <span class="text-rose-500">*</span>
+                            </label>
                             <div class="relative">
                                 <i data-lucide="globe" class="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400"></i>
-                                <select name="SourceCountry"
+                                <select name="SourceCountry" id="SourceCountry"
                                         class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:border-blue-400 focus:ring-2 focus:ring-blue-500/15 transition-all text-sm font-medium text-slate-800 outline-none" required>
                                     <option value="" disabled selected>Select Region</option>
                                     <option value="USA">USA</option>
@@ -55,6 +57,10 @@
                                     <option value="Other">Other</option>
                                 </select>
                             </div>
+                            <p class="field-error hidden items-center gap-1.5 text-xs font-medium text-rose-600 pt-0.5">
+                                <i data-lucide="alert-circle" class="w-3.5 h-3.5 shrink-0"></i>
+                                <span>Please select your current country or region.</span>
+                            </p>
                         </div>
                         <div class="space-y-1.5">
                             <label class="block text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Travel Party</label>
@@ -80,13 +86,19 @@
                     </div>
 
                     <div class="space-y-4">
-                        <div class="space-y-1.5">
-                            <label class="block text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Treatment Needed</label>
+                        <div class="space-y-1.5" data-field="TreatmentType">
+                            <label class="block text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+                                Treatment Needed <span class="text-rose-500">*</span>
+                            </label>
                             <div class="relative">
                                 <i data-lucide="activity" class="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400"></i>
-                                <input type="text" name="TreatmentType" placeholder="e.g. Hair Transplant, Dental Implant, Cardiac Surgery"
+                                <input type="text" name="TreatmentType" id="TreatmentType" placeholder="e.g. Hair Transplant, Dental Implant, Cardiac Surgery"
                                        class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:border-blue-400 focus:ring-2 focus:ring-blue-500/15 transition-all text-sm font-medium text-slate-900 placeholder:text-slate-400 outline-none" required />
                             </div>
+                            <p class="field-error hidden items-center gap-1.5 text-xs font-medium text-rose-600 pt-0.5">
+                                <i data-lucide="alert-circle" class="w-3.5 h-3.5 shrink-0"></i>
+                                <span>Please enter the medical treatment or procedure you need.</span>
+                            </p>
                         </div>
 
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -117,13 +129,49 @@
                             </div>
                         </div>
 
-                        <div class="space-y-1.5">
-                            <label class="block text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Medical Reports Link (Optional)</label>
-                            <div class="relative">
-                                <i data-lucide="link" class="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400"></i>
-                                <input type="url" name="MedicalReportsUrl" placeholder="https://drive.google.com/..."
-                                       class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:border-blue-400 focus:ring-2 focus:ring-blue-500/15 transition-all text-sm font-medium text-slate-900 placeholder:text-slate-400 outline-none" />
+                        <!-- Medical Report Upload (Required) -->
+                        <div class="space-y-1.5" data-field="MedicalReportFile">
+                            <div class="flex items-center justify-between">
+                                <label class="block text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+                                    Medical Report / Records <span class="text-rose-500">*</span>
+                                </label>
+                                <span class="text-[10px] font-medium text-slate-400">PDF, JPG, PNG · Max 10 MB</span>
                             </div>
+
+                            <input type="file" name="MedicalReportFile" id="MedicalReportFile"
+                                   accept=".pdf,.jpg,.jpeg,.png,.webp" class="hidden" />
+
+                            <div id="reportDropzone"
+                                 onclick="document.getElementById('MedicalReportFile').click()"
+                                 class="cursor-pointer rounded-xl border-2 border-dashed border-slate-200 bg-slate-50/70 hover:bg-blue-50/40 hover:border-blue-400 p-5 text-center transition-all">
+                                <div class="w-10 h-10 rounded-xl bg-white border border-slate-200/80 text-blue-600 flex items-center justify-center mx-auto mb-2.5 shadow-sm">
+                                    <i data-lucide="upload-cloud" class="w-5 h-5"></i>
+                                </div>
+                                <p class="text-xs font-semibold text-slate-800">Click to upload or drag &amp; drop your medical report</p>
+                                <p class="text-[11px] text-slate-400 mt-0.5">Lab results, imaging, or physician referral letter</p>
+                            </div>
+
+                            <div id="reportPreview"
+                                 class="hidden items-center justify-between gap-3 p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200">
+                                <div class="flex items-center gap-3 min-w-0">
+                                    <div class="w-9 h-9 rounded-lg bg-emerald-600 text-white flex items-center justify-center shrink-0">
+                                        <i data-lucide="file-check-2" class="w-4 h-4"></i>
+                                    </div>
+                                    <div class="min-w-0">
+                                        <p id="reportFileName" class="text-xs font-bold text-slate-900 truncate"></p>
+                                        <p id="reportFileSize" class="text-[11px] text-emerald-700 font-medium"></p>
+                                    </div>
+                                </div>
+                                <button type="button" onclick="clearReportFile()"
+                                        class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-slate-600 hover:text-rose-600 hover:border-rose-200 transition-colors shrink-0">
+                                    Remove
+                                </button>
+                            </div>
+
+                            <p id="reportError" class="field-error @(ViewBag.ReportError != null ? "flex" : "hidden") items-center gap-1.5 text-xs font-medium text-rose-600 pt-0.5">
+                                <i data-lucide="alert-circle" class="w-3.5 h-3.5 shrink-0"></i>
+                                <span id="reportErrorText">@(ViewBag.ReportError ?? "Please upload your medical report to proceed.")</span>
+                            </p>
                         </div>
                     </div>
                 </div>
@@ -331,4 +379,140 @@
 
 <script>
     lucide.createIcons();
+
+    const fileInput = document.getElementById('MedicalReportFile');
+    const dropzone = document.getElementById('reportDropzone');
+    const preview = document.getElementById('reportPreview');
+    const fileNameEl = document.getElementById('reportFileName');
+    const fileSizeEl = document.getElementById('reportFileSize');
+    const reportError = document.getElementById('reportError');
+    const reportErrorText = document.getElementById('reportErrorText');
+
+    function formatBytes(bytes) {
+        if (bytes < 1024) return bytes + ' B';
+        if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+        return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+    }
+
+    function setFieldError(fieldName, show, message) {
+        const wrapper = document.querySelector(`[data-field="${fieldName}"]`);
+        if (!wrapper) return;
+        const input = wrapper.querySelector('input:not([type="file"]), select');
+        const err = wrapper.querySelector('.field-error');
+
+        if (show) {
+            if (input) {
+                input.classList.add('border-rose-400', 'bg-rose-50/40', 'ring-2', 'ring-rose-500/15');
+                input.classList.remove('border-slate-200');
+            }
+            if (fieldName === 'MedicalReportFile') {
+                dropzone.classList.add('border-rose-400', 'bg-rose-50/40');
+                dropzone.classList.remove('border-slate-200');
+                if (message) reportErrorText.textContent = message;
+            }
+            if (err) {
+                err.classList.remove('hidden');
+                err.classList.add('flex');
+            }
+        } else {
+            if (input) {
+                input.classList.remove('border-rose-400', 'bg-rose-50/40', 'ring-2', 'ring-rose-500/15');
+                input.classList.add('border-slate-200');
+            }
+            if (fieldName === 'MedicalReportFile') {
+                dropzone.classList.remove('border-rose-400', 'bg-rose-50/40');
+                dropzone.classList.add('border-slate-200');
+            }
+            if (err) {
+                err.classList.add('hidden');
+                err.classList.remove('flex');
+            }
+        }
+    }
+
+    function handleSelectedFile(file) {
+        if (!file) return;
+        const allowed = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'];
+        const ext = file.name.split('.').pop().toLowerCase();
+        const validExt = ['pdf', 'jpg', 'jpeg', 'png', 'webp'].includes(ext);
+
+        if (!allowed.includes(file.type) && !validExt) {
+            clearReportFile();
+            setFieldError('MedicalReportFile', true, 'Only PDF, JPG, PNG, or WEBP files are allowed.');
+            return;
+        }
+        if (file.size > 10 * 1024 * 1024) {
+            clearReportFile();
+            setFieldError('MedicalReportFile', true, 'File size must be 10 MB or less.');
+            return;
+        }
+
+        setFieldError('MedicalReportFile', false);
+        fileNameEl.textContent = file.name;
+        fileSizeEl.textContent = formatBytes(file.size) + ' · Ready to upload';
+        dropzone.classList.add('hidden');
+        preview.classList.remove('hidden');
+        preview.classList.add('flex');
+        lucide.createIcons();
+    }
+
+    function clearReportFile() {
+        fileInput.value = '';
+        preview.classList.add('hidden');
+        preview.classList.remove('flex');
+        dropzone.classList.remove('hidden');
+    }
+
+    fileInput.addEventListener('change', (e) => {
+        if (e.target.files.length > 0) handleSelectedFile(e.target.files[0]);
+    });
+
+    dropzone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        dropzone.classList.add('border-blue-500', 'bg-blue-50/60');
+    });
+    dropzone.addEventListener('dragleave', () => {
+        dropzone.classList.remove('border-blue-500', 'bg-blue-50/60');
+    });
+    dropzone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dropzone.classList.remove('border-blue-500', 'bg-blue-50/60');
+        if (e.dataTransfer.files.length > 0) {
+            fileInput.files = e.dataTransfer.files;
+            handleSelectedFile(e.dataTransfer.files[0]);
+        }
+    });
+
+    document.getElementById('SourceCountry').addEventListener('change', () => setFieldError('SourceCountry', false));
+    document.getElementById('TreatmentType').addEventListener('input', () => setFieldError('TreatmentType', false));
+
+    document.getElementById('inboundForm').addEventListener('submit', (e) => {
+        let firstInvalid = null;
+
+        const country = document.getElementById('SourceCountry');
+        if (!country.value) {
+            setFieldError('SourceCountry', true);
+            firstInvalid = firstInvalid || country.closest('[data-field]');
+        } else {
+            setFieldError('SourceCountry', false);
+        }
+
+        const treatment = document.getElementById('TreatmentType');
+        if (!treatment.value.trim()) {
+            setFieldError('TreatmentType', true);
+            firstInvalid = firstInvalid || treatment.closest('[data-field]');
+        } else {
+            setFieldError('TreatmentType', false);
+        }
+
+        if (!fileInput.files || fileInput.files.length === 0) {
+            setFieldError('MedicalReportFile', true, 'Please upload your medical report to proceed.');
+            firstInvalid = firstInvalid || dropzone.closest('[data-field]');
+        }
+
+        if (firstInvalid) {
+            e.preventDefault();
+            firstInvalid.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+    });
 </script>

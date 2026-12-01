@@ -18,11 +18,13 @@ namespace MedLinkPortal.Controllers
     {
         private readonly ApplicationDbContext _context;
         private readonly UserManager<ApplicationUser> _userManager;
+        private readonly IWebHostEnvironment _env;
 
-        public MedicalTourismController(ApplicationDbContext context, UserManager<ApplicationUser> userManager)
+        public MedicalTourismController(ApplicationDbContext context, UserManager<ApplicationUser> userManager, IWebHostEnvironment env)
         {
             _context = context;
             _userManager = userManager;
+            _env = env;
         }
 
         public IActionResult Index()
@@ -188,8 +190,47 @@ namespace MedLinkPortal.Controllers
         }
 
         [HttpPost]
-        public async Task<IActionResult> RequestInbound(MedicalTourismRequest request)
+        public async Task<IActionResult> RequestInbound(MedicalTourismRequest request, IFormFile? MedicalReportFile)
         {
+            if (MedicalReportFile != null && MedicalReportFile.Length > 0)
+            {
+                var allowedExts = new[] { ".pdf", ".jpg", ".jpeg", ".png", ".webp" };
+                var ext = Path.GetExtension(MedicalReportFile.FileName).ToLowerInvariant();
+                if (!allowedExts.Contains(ext))
+                {
+                    var errModel = GetBaseModel();
+                    errModel.ActiveTab = "medical-tourism";
+                    ViewBag.ReportError = "Only PDF, JPG, PNG, or WEBP files are allowed.";
+                    return View(errModel);
+                }
+
+                if (MedicalReportFile.Length > 10 * 1024 * 1024)
+                {
+                    var errModel = GetBaseModel();
+                    errModel.ActiveTab = "medical-tourism";
+                    ViewBag.ReportError = "File size must be 10 MB or less.";
+                    return View(errModel);
+                }
+
+                var uploadsDir = Path.Combine(_env.WebRootPath ?? Path.Combine(Directory.GetCurrentDirectory(), "wwwroot"), "uploads", "medical-reports");
+                Directory.CreateDirectory(uploadsDir);
+                var fileName = $"{Guid.NewGuid():N}{ext}";
+                var filePath = Path.Combine(uploadsDir, fileName);
+                using (var stream = new FileStream(filePath, FileMode.Create))
+                {
+                    await MedicalReportFile.CopyToAsync(stream);
+                }
+                request.MedicalReportsUrl = $"/uploads/medical-reports/{fileName}";
+            }
+
+            if (string.IsNullOrWhiteSpace(request.MedicalReportsUrl))
+            {
+                var errModel = GetBaseModel();
+                errModel.ActiveTab = "medical-tourism";
+                ViewBag.ReportError = "Please upload your medical report to proceed.";
+                return View(errModel);
+            }
+
             // Handle Nullable Strings for DB
             request.AdditionalNotes ??= "";
             request.MedicalReportsUrl ??= "";

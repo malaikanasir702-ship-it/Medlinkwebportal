@@ -132,8 +132,8 @@
                 </div>
 
                 <div class="flex items-center gap-2 lg:hidden">
-                    <a href="@Url.Action("AiDoctor", "Dashboard")" class="p-2 bg-blue-600 border border-blue-500 rounded-xl text-white relative shadow-sm shadow-blue-500/20" title="AI Doctor">
-                        <i data-lucide="bot" class="w-5 h-5"></i>
+                    <a href="@Url.Action("AiDoctor", "Dashboard")" class="p-1.5 bg-blue-600 border border-blue-500 rounded-xl text-white relative shadow-sm flex items-center justify-center" title="AI Doctor">
+                        <img src="/images/blue_doctor_mascot.svg" alt="AI Doctor" class="w-6 h-6 object-contain" />
                     </a>
                     <button id="notificationButtonMobile" onclick="toggleNotifications()" class="p-2 bg-white border border-gray-100 rounded-xl text-gray-400 relative">
                         <i data-lucide="bell" class="w-5 h-5"></i>
@@ -181,9 +181,9 @@
                 <div class="flex items-center bg-white/60 backdrop-blur-xl border border-white/80 rounded-2xl p-2 shadow-xl shadow-gray-200/40">
                     <!-- AI Doctor Trigger -->
                     <div class="relative px-2">
-                         <a href="@Url.Action("AiDoctor", "Dashboard")" class="h-10 px-4 flex items-center justify-center gap-2 bg-blue-600 rounded-xl text-white hover:bg-blue-700 hover:shadow-lg hover:shadow-blue-500/20 transition-all relative group border border-blue-500">
-                            <i data-lucide="bot" class="w-4 h-4 group-hover:scale-110 transition-transform"></i>
-                            <span class="text-[10px] font-black uppercase tracking-widest whitespace-nowrap">AI Doctor</span>
+                         <a href="@Url.Action("AiDoctor", "Dashboard")" class="h-10 px-3.5 flex items-center justify-center gap-2 bg-blue-600 rounded-xl text-white hover:bg-blue-700 transition-all relative group border border-blue-500">
+                            <img src="/images/blue_doctor_mascot.svg" alt="AI Doctor" class="w-5 h-5 object-contain group-hover:scale-110 transition-transform" />
+                            <span class="text-[11px] font-bold uppercase tracking-wider whitespace-nowrap">AI Doctor</span>
                         </a>
                     </div>
 

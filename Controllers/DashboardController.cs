@@ -1256,21 +1256,16 @@ namespace MedLinkPortal.Controllers
             
             ViewBag.NextAvailableSlot = nextSlot;
 
-            // Pass appointment info for clinic details gate
+            // Pass appointment info for clinic details gate (only active confirmed/scheduled/paid bookings)
             var userId = _userManager.GetUserId(User);
-            var hasAppointmentWithDoctor = await _context.Appointments
-                .AnyAsync(a => a.UserId == userId
+            var latestApptWithDoctor = await _context.Appointments
+                .Where(a => a.UserId == userId
                     && a.DoctorId == doctor.Id
-                    && a.Status != "Cancelled"
-                    && a.Status != "Rejected");
+                    && (a.Status == "Confirmed" || a.Status == "Scheduled" || a.Status == "Paid"))
+                .OrderByDescending(a => a.AppointmentDate)
+                .FirstOrDefaultAsync();
 
-            var latestApptWithDoctor = hasAppointmentWithDoctor
-                ? await _context.Appointments
-                    .Where(a => a.UserId == userId && a.DoctorId == doctor.Id
-                        && a.Status != "Cancelled" && a.Status != "Rejected")
-                    .OrderByDescending(a => a.AppointmentDate)
-                    .FirstOrDefaultAsync()
-                : null;
+            var hasAppointmentWithDoctor = latestApptWithDoctor != null;
 
             ViewBag.HasAppointmentWithDoctor = hasAppointmentWithDoctor;
             ViewBag.LatestAppointmentId = latestApptWithDoctor?.Id ?? 0;
@@ -1910,14 +1905,12 @@ namespace MedLinkPortal.Controllers
 
             if (appointment == null) return RedirectToAction("Consultations");
 
-            // Guard: clinic details only accessible if patient has a booked appointment
-            var hasActiveAppointment = await _context.Appointments
-                .AnyAsync(a => a.UserId == userId
-                    && a.DoctorId == appointment.DoctorId
-                    && a.Status != "Cancelled"
-                    && a.Status != "Rejected");
+            // Guard: clinic details only accessible if this appointment is an active confirmed/scheduled/paid booking
+            var isConfirmedBooking = appointment.Status == "Confirmed"
+                || appointment.Status == "Scheduled"
+                || appointment.Status == "Paid";
 
-            if (!hasActiveAppointment)
+            if (!isConfirmedBooking)
             {
                 TempData["ClinicAccessDenied"] = appointment.Doctor?.Name ?? "this doctor";
                 return RedirectToAction("DoctorProfile", new { id = appointment.DoctorId });

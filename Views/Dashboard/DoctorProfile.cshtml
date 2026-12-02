@@ -11,144 +11,137 @@
         : $"https://ui-avatars.com/api/?name={Uri.EscapeDataString(doctor.Name)}&size=400&background=random&color=fff&bold=true";
 }
 
-<div class="max-w-6xl mx-auto pb-20 space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
+<div class="max-w-6xl mx-auto py-6 px-4 space-y-6 pb-12">
     <!-- Navigation & Meta -->
     <div class="flex items-center justify-between">
-        <a href="@Url.Action("Doctors", "Dashboard")" class="group flex items-center gap-2 text-gray-400 hover:text-blue-600 font-bold text-xs uppercase tracking-widest transition-all">
-            <div class="p-2 bg-white border border-gray-100 rounded-xl group-hover:border-blue-100 group-hover:shadow-md transition-all">
-                <i data-lucide="arrow-left" class="w-4 h-4 group-hover:-translate-x-1 transition-transform"></i>
-            </div>
+        <a href="@Url.Action("Doctors", "Dashboard")" class="inline-flex items-center gap-2 text-xs font-semibold text-slate-500 hover:text-slate-900 transition-colors">
+            <span class="p-1.5 bg-white border border-slate-200 rounded-lg shadow-xs">
+                <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+            </span>
             Back to Directory
         </a>
-        <div class="flex items-center gap-3">
-             <button onclick="shareProfile()" class="p-2.5 bg-white border border-gray-100 rounded-xl text-gray-400 hover:text-blue-600 hover:border-blue-100 transition-all shadow-sm" title="Share Profile">
+        <div class="flex items-center gap-2">
+            <button onclick="shareProfile()" class="p-2 bg-white border border-slate-200 rounded-xl text-slate-500 hover:text-slate-900 hover:border-slate-300 transition-colors shadow-xs" title="Share Profile">
                 <i data-lucide="share-2" class="w-4 h-4"></i>
             </button>
-            <button id="wishlistBtn" onclick="toggleWishlist(@doctor.Id, '@doctor.Name.Replace("'", "\\'")', '@doctor.Specialty.Replace("'", "\\'")', '@imageUrl')" class="p-2.5 bg-white border border-gray-100 rounded-xl text-gray-400 hover:text-rose-500 hover:border-rose-100 transition-all shadow-sm" title="Add to Wishlist">
+            <button id="wishlistBtn" onclick="toggleWishlist(@doctor.Id, '@doctor.Name.Replace("'", "\\'")', '@doctor.Specialty.Replace("'", "\\'")', '@imageUrl')" class="p-2 bg-white border border-slate-200 rounded-xl text-slate-500 hover:text-rose-500 hover:border-rose-200 transition-colors shadow-xs" title="Add to Wishlist">
                 <i data-lucide="heart" class="w-4 h-4"></i>
             </button>
         </div>
     </div>
 
-    <!-- Immersive Header Section -->
-    <div class="relative group">
-        <!-- Abstract Background Decoration -->
-        <div class="absolute -inset-1 bg-gradient-to-r from-blue-600/20 to-indigo-600/20 rounded-[2.5rem] blur-2xl opacity-50 group-hover:opacity-75 transition-opacity duration-500"></div>
-        
-        <div class="relative bg-white/70 backdrop-blur-3xl border border-white/50 rounded-[2.5rem] p-6 md:p-10 shadow-2xl shadow-blue-900/5 transition-all">
-            <div class="flex flex-col lg:flex-row gap-10 items-center lg:items-start text-center lg:text-left">
-                <!-- Profile Image & Status -->
-                <div class="relative">
-                    <div class="w-40 h-40 md:w-56 md:h-56 rounded-[2rem] overflow-hidden shadow-2xl border-4 border-white relative">
-                        <img src="@imageUrl" class="w-full h-full object-cover scale-105 group-hover:scale-110 transition-transform duration-700">
-                        <div class="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent"></div>
+    <!-- Compact Corporate Hero Card -->
+    <div class="bg-white border border-slate-200/80 rounded-2xl p-6 shadow-sm">
+        <div class="flex flex-col md:flex-row gap-6 items-center md:items-start text-center md:text-left">
+            <!-- Profile Image & Status -->
+            <div class="relative shrink-0">
+                <div class="w-28 h-28 md:w-32 md:h-32 rounded-2xl overflow-hidden border border-slate-200 shadow-sm bg-slate-100">
+                    <img src="@imageUrl" alt="@doctor.Name" class="w-full h-full object-cover">
+                </div>
+                @if (doctor.Online)
+                {
+                    <div class="mt-2 inline-flex items-center gap-1.5 px-2.5 py-1 bg-emerald-50 border border-emerald-200/80 rounded-full">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                        <span class="text-[11px] font-semibold text-emerald-700">Active Now</span>
                     </div>
-                    @if(doctor.Online) {
-                        <div class="absolute -bottom-3 left-1/2 -translate-x-1/2 bg-white border border-gray-100 px-4 py-1.5 rounded-full shadow-xl flex items-center gap-2 whitespace-nowrap">
-                            <span class="relative flex h-2.5 w-2.5">
-                                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                                <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
-                            </span>
-                            <span class="text-[10px] font-semibold text-gray-900 uppercase tracking-widest">Active Now</span>
-                        </div>
+                }
+            </div>
+
+            <!-- Main Info -->
+            <div class="flex-1 min-w-0 space-y-4">
+                <div>
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-blue-50 border border-blue-100 text-[11px] font-semibold text-blue-700 mb-2">
+                        Verified Specialist
+                    </span>
+                    <h1 class="text-2xl md:text-3xl font-bold text-slate-900 tracking-tight">@doctor.Name</h1>
+                    <p class="text-sm font-semibold text-blue-600 mt-0.5">@doctor.Specialty</p>
+                    @if (!string.IsNullOrWhiteSpace(doctor.Qualification))
+                    {
+                        <p class="text-xs text-slate-500 mt-1">@doctor.Qualification</p>
                     }
                 </div>
 
-                <!-- Main Info -->
-                <div class="flex-1 space-y-6">
-                    <div>
-                        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 border border-blue-100 text-[10px] font-semibold uppercase tracking-widest text-blue-600 mb-4">
-                            Verified Specialist
-                        </div>
-                        <h1 class="text-4xl md:text-5xl font-semibold text-gray-900 tracking-tight leading-none mb-4">@doctor.Name</h1>
-                        <p class="text-xl md:text-2xl font-bold bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">@doctor.Specialty</p>
-                        <p class="text-sm font-medium text-gray-400 mt-2 uppercase tracking-widest leading-loose">@doctor.Qualification</p>
+                <!-- Compact Stats Grid -->
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+                    <div class="p-3 bg-slate-50/80 rounded-xl border border-slate-200/70">
+                        <div class="text-lg font-bold text-slate-900">@doctor.Rating.ToString("0.0") <span class="text-amber-400 text-sm">★</span></div>
+                        <div class="text-[11px] font-medium text-slate-500">Global Rating</div>
                     </div>
-
-                    <!-- Trust Bento Cards -->
-                    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-                        <div class="p-4 bg-gray-50/50 rounded-2xl border border-gray-100 flex flex-col items-center lg:items-start gap-1 group/stat">
-                            <span class="text-2xl font-semibold text-gray-900 group-hover/stat:text-blue-600 transition-colors">@doctor.Rating <span class="text-amber-400 text-lg">★</span></span>
-                            <span class="text-[9px] font-semibold text-gray-400 uppercase tracking-widest">Global Rating</span>
-                        </div>
-                        <div class="p-4 bg-gray-50/50 rounded-2xl border border-gray-100 flex flex-col items-center lg:items-start gap-1 group/stat">
-                            <span class="text-2xl font-semibold text-gray-900">@doctor.Experience</span>
-                            <span class="text-[9px] font-semibold text-gray-400 uppercase tracking-widest">Experience</span>
-                        </div>
-                        <div class="p-4 bg-gray-50/50 rounded-2xl border border-gray-100 flex flex-col items-center lg:items-start gap-1 group/stat">
-                            <span class="text-2xl font-semibold text-gray-900">@doctor.Reviews.ToString("N0")</span>
-                            <span class="text-[9px] font-semibold text-gray-400 uppercase tracking-widest">Recoveries</span>
-                        </div>
-                        <div class="p-4 bg-gray-50/50 rounded-2xl border border-gray-100 flex flex-col items-center lg:items-start gap-1 group/stat">
-                            <div class="flex -space-x-2">
-                                @for(int i=0; i<3; i++) {
-                                    <img src="https://i.pravatar.cc/100?u=@i" class="w-7 h-7 rounded-full border-2 border-white grayscale opacity-70">
-                                }
-                            </div>
-                            <span class="text-[9px] font-semibold text-gray-400 uppercase tracking-widest mt-1">Trusted By Many</span>
-                        </div>
+                    <div class="p-3 bg-slate-50/80 rounded-xl border border-slate-200/70">
+                        <div class="text-lg font-bold text-slate-900">@doctor.Experience</div>
+                        <div class="text-[11px] font-medium text-slate-500">Experience</div>
                     </div>
+                    <div class="p-3 bg-slate-50/80 rounded-xl border border-slate-200/70">
+                        <div class="text-lg font-bold text-slate-900">@doctor.Reviews.ToString("N0")</div>
+                        <div class="text-[11px] font-medium text-slate-500">Reviews</div>
+                    </div>
+                    <div class="p-3 bg-slate-50/80 rounded-xl border border-slate-200/70">
+                        <div class="text-lg font-bold text-slate-900">Verified</div>
+                        <div class="text-[11px] font-medium text-slate-500">PMC Specialist</div>
+                    </div>
+                </div>
 
-                    <div class="flex flex-wrap items-center gap-4 justify-center lg:justify-start pt-4">
-                        <a href="@Url.Action("BookAppointment", "Dashboard", new { doctorId = doctor.Id })" class="px-8 py-4 bg-gray-900 text-white rounded-2xl font-semibold text-sm uppercase tracking-widest shadow-xl shadow-gray-900/10 hover:bg-blue-600 hover:-translate-y-1 active:scale-95 transition-all">
-                            Instant Booking
+                <div class="flex flex-wrap items-center gap-3 justify-center md:justify-start pt-1">
+                    <a href="@Url.Action("BookAppointment", "Dashboard", new { doctorId = doctor.Id })"
+                       class="px-5 py-2.5 bg-black text-white rounded-xl font-semibold text-xs hover:bg-neutral-800 transition-colors">
+                        Instant Booking
+                    </a>
+                    <a href="@Url.Action("Messages", "Dashboard")"
+                       class="px-4 py-2.5 bg-white border border-slate-200 text-slate-800 rounded-xl font-semibold text-xs hover:bg-slate-50 transition-colors inline-flex items-center gap-1.5">
+                        <i data-lucide="message-square" class="w-3.5 h-3.5"></i>
+                        Quick Consult
+                    </a>
+                    @{
+                        bool hasApptWithDoc = ViewBag.HasAppointmentWithDoctor == true;
+                        int latestApptId = ViewBag.LatestAppointmentId ?? 0;
+                    }
+                    @if (hasApptWithDoc && latestApptId > 0)
+                    {
+                        <a href="@Url.Action("ClinicVisitDetails", "Dashboard", new { id = latestApptId })"
+                           class="px-4 py-2.5 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-xl font-semibold text-xs hover:bg-emerald-100 transition-colors inline-flex items-center gap-1.5">
+                            <i data-lucide="clipboard-list" class="w-3.5 h-3.5"></i>
+                            Clinic Visit Details
                         </a>
-                        <button class="px-6 py-4 bg-white border border-gray-200 text-gray-900 rounded-2xl font-semibold text-sm uppercase tracking-widest hover:border-blue-200 hover:bg-blue-50/50 transition-all flex items-center gap-2 group/btn">
-                            <i data-lucide="message-square" class="w-4 h-4 group-hover/btn:scale-110 transition-transform"></i>
-                            Quick Consult
+                    }
+                    else
+                    {
+                        <button type="button" onclick="showClinicAccessDenied('@Html.Raw(Html.Encode(doctor.Name))')"
+                                class="px-4 py-2.5 bg-slate-100 border border-slate-200 text-slate-500 rounded-xl font-semibold text-xs inline-flex items-center gap-1.5 hover:bg-amber-50 hover:border-amber-200 hover:text-amber-700 transition-colors">
+                            <i data-lucide="lock" class="w-3.5 h-3.5"></i>
+                            Clinic Details Locked
                         </button>
-                        @{
-                            bool hasApptWithDoc = ViewBag.HasAppointmentWithDoctor == true;
-                            int latestApptId = ViewBag.LatestAppointmentId ?? 0;
-                        }
-                        @if (hasApptWithDoc && latestApptId > 0)
-                        {
-                            <a href="@Url.Action("ClinicVisitDetails", "Dashboard", new { id = latestApptId })"
-                               class="px-6 py-4 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-2xl font-semibold text-sm uppercase tracking-widest hover:border-emerald-300 hover:bg-emerald-100 transition-all flex items-center gap-2 group/btn">
-                                <i data-lucide="clipboard-list" class="w-4 h-4 group-hover/btn:scale-110 transition-transform"></i>
-                                Clinic Visit Details
-                            </a>
-                        }
-                        else
-                        {
-                            <button onclick="showClinicAccessDenied('@Html.Raw(Html.Encode(doctor.Name))')"
-                                    class="px-6 py-4 bg-gray-100 border border-gray-200 text-gray-400 rounded-2xl font-semibold text-sm uppercase tracking-widest flex items-center gap-2 group/btn hover:bg-amber-50 hover:border-amber-200 hover:text-amber-700 transition-all">
-                                <i data-lucide="lock" class="w-4 h-4"></i>
-                                Clinic Details
-                            </button>
-                        }
-                    </div>
+                    }
                 </div>
             </div>
         </div>
     </div>
 
     <!-- Main Content Body -->
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <!-- Left: Details & Trust -->
-        <div class="lg:col-span-2 space-y-8">
+        <div class="lg:col-span-2 space-y-6">
             <!-- Biography Card -->
-            <div class="bg-white rounded-[2rem] p-8 border border-gray-100 shadow-sm hover:shadow-xl transition-all duration-500">
-                <div class="flex items-center gap-3 mb-6">
-                    <div class="w-12 h-12 bg-blue-50 rounded-2xl flex items-center justify-center text-blue-600">
-                        <i data-lucide="award" class="w-6 h-6"></i>
+            <div class="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm">
+                <div class="flex items-center gap-3 mb-4">
+                    <div class="w-10 h-10 bg-blue-50 rounded-xl flex items-center justify-center text-blue-600">
+                        <i data-lucide="award" class="w-5 h-5"></i>
                     </div>
                     <div>
-                        <h3 class="text-xl font-semibold text-gray-900">Professional Profile</h3>
-                        <p class="text-xs font-bold text-gray-400 uppercase tracking-widest">Summary & Expertise</p>
+                        <h3 class="text-base font-semibold text-slate-900">Professional Profile</h3>
+                        <p class="text-xs text-slate-500">Summary & Expertise</p>
                     </div>
                 </div>
-                <p class="text-gray-600 text-base leading-relaxed font-medium mb-8">
+                <p class="text-slate-600 text-sm leading-relaxed mb-5">
                     @doctor.Description
                 </p>
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
                     @if (!string.IsNullOrEmpty(doctor.Expertise))
                     {
                         foreach (var item in doctor.Expertise.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries))
                         {
-                            <div class="flex items-center gap-3 p-3 bg-gray-50/50 rounded-xl border border-gray-100">
-                                <div class="w-2 h-2 rounded-full bg-blue-500 shadow-[0_0_8px_rgba(59,130,246,0.6)]"></div>
-                                <span class="text-xs font-bold text-gray-700">@item.Trim()</span>
+                            <div class="flex items-center gap-2.5 p-2.5 bg-slate-50/80 rounded-xl border border-slate-200/70">
+                                <div class="w-2 h-2 rounded-full bg-blue-500"></div>
+                                <span class="text-xs font-semibold text-slate-700">@item.Trim()</span>
                             </div>
                         }
                     }
@@ -156,33 +149,29 @@
             </div>
 
             <!-- Hospital Affiliations (Trust Building) -->
-            <div class="bg-white rounded-[2rem] p-8 border border-gray-100 shadow-sm relative overflow-hidden group">
-                 <!-- ... (existing content) ... -->
-                <div class="absolute top-0 right-0 p-8 opacity-5">
-                    <i data-lucide="hospital" class="w-24 h-24"></i>
-                </div>
+            <div class="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm relative overflow-hidden">
                 <div class="relative">
-                    <div class="flex items-center gap-3 mb-8">
-                         <div class="w-12 h-12 bg-emerald-50 rounded-2xl flex items-center justify-center text-emerald-600">
-                            <i data-lucide="building-2" class="w-6 h-6"></i>
+                    <div class="flex items-center gap-3 mb-5">
+                        <div class="w-10 h-10 bg-emerald-50 rounded-xl flex items-center justify-center text-emerald-600">
+                            <i data-lucide="building-2" class="w-5 h-5"></i>
                         </div>
                         <div>
-                            <h3 class="text-xl font-semibold text-gray-900">Hospital Affiliations</h3>
-                            <p class="text-xs font-bold text-gray-400 uppercase tracking-widest">Where Dr. @doctor.Name Practices</p>
+                            <h3 class="text-base font-semibold text-slate-900">Hospital Affiliations</h3>
+                            <p class="text-xs text-slate-500">Where @doctor.Name Practices</p>
                         </div>
                     </div>
                     
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                         @if (!string.IsNullOrEmpty(doctor.HospitalAffiliations))
                         {
                             foreach (var hospital in doctor.HospitalAffiliations.Split(','))
                             {
-                                <div class="p-6 bg-gray-50/50 rounded-3xl border border-gray-100 hover:bg-white hover:shadow-xl hover:-translate-y-1 transition-all group/hosp">
-                                    <div class="w-10 h-10 bg-white rounded-xl shadow-sm flex items-center justify-center mb-4 group-hover/hosp:scale-110 transition-transform">
-                                        <i data-lucide="shield-check" class="w-5 h-5 text-emerald-500"></i>
+                                <div class="p-4 bg-slate-50/80 rounded-xl border border-slate-200/70 hover:bg-white hover:shadow-sm transition-all">
+                                    <div class="w-8 h-8 bg-white rounded-lg border border-slate-200/70 flex items-center justify-center mb-3">
+                                        <i data-lucide="shield-check" class="w-4 h-4 text-emerald-600"></i>
                                     </div>
-                                    <h4 class="text-sm font-bold text-gray-900 leading-snug">@hospital.Trim()</h4>
-                                    <div class="inline-flex items-center gap-1.5 mt-3 text-[10px] font-semibold text-emerald-600 uppercase tracking-widest">
+                                    <h4 class="text-xs font-semibold text-slate-900 leading-snug">@hospital.Trim()</h4>
+                                    <div class="inline-flex items-center gap-1 mt-2 text-[11px] font-medium text-emerald-600">
                                         Active Privileges <i data-lucide="check" class="w-3 h-3"></i>
                                     </div>
                                 </div>
@@ -193,23 +182,23 @@
             </div>
 
             <!-- PATIENT REVIEWS SECTION -->
-            <div class="bg-white rounded-[2rem] p-8 border border-gray-100 shadow-sm relative overflow-hidden group" x-data="reviewForm(@doctor.Id)">
+            <div class="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm relative overflow-hidden" x-data="reviewForm(@doctor.Id)">
                 @Html.AntiForgeryToken()
-                <div class="flex items-center justify-between mb-8">
+                <div class="flex items-center justify-between mb-5">
                     <div class="flex items-center gap-3">
-                        <div class="w-12 h-12 bg-amber-50 rounded-2xl flex items-center justify-center text-amber-500">
-                            <i data-lucide="star" class="w-6 h-6"></i>
+                        <div class="w-10 h-10 bg-amber-50 rounded-xl flex items-center justify-center text-amber-500">
+                            <i data-lucide="star" class="w-5 h-5"></i>
                         </div>
                         <div>
-                            <h3 class="text-xl font-semibold text-gray-900">Patient Reviews</h3>
+                            <h3 class="text-base font-semibold text-slate-900">Patient Reviews</h3>
                             <div class="flex items-center gap-2">
-                                <p class="text-xs font-bold text-gray-400 uppercase tracking-widest">@doctor.Reviews Verified Reviews</p>
-                                <span class="text-xs text-amber-500 font-bold">@doctor.Rating.ToString("0.0") ★</span>
+                                <p class="text-xs text-slate-500">@doctor.Reviews Verified Reviews</p>
+                                <span class="text-xs text-amber-500 font-semibold">@doctor.Rating.ToString("0.0") ★</span>
                             </div>
                         </div>
                     </div>
-                    <button @@click="showReviewForm = !showReviewForm" class="px-5 py-2.5 bg-gray-900 text-white rounded-xl text-xs font-semibold uppercase tracking-widest shadow-lg hover:bg-gray-800 transition-all flex items-center gap-2">
-                        <i data-lucide="pen-tool" class="w-4 h-4"></i> Write Review
+                    <button @@click="showReviewForm = !showReviewForm" class="px-4 py-2 bg-black text-white rounded-xl text-xs font-semibold hover:bg-neutral-800 transition-colors flex items-center gap-1.5">
+                        <i data-lucide="pen-tool" class="w-3.5 h-3.5"></i> Write Review
                     </button>
                 </div>
 
@@ -296,111 +285,142 @@
 
         <!-- Right: Real-time Data & Location -->
         <div class="space-y-8">
-            <!-- Availability Insight -->
-            <div class="bg-gray-900 rounded-[2rem] p-8 text-white shadow-2xl relative overflow-hidden group">
-                <div class="absolute -top-10 -right-10 w-40 h-40 bg-blue-600/20 rounded-full blur-3xl"></div>
-                <div class="relative z-10">
-                    <h3 class="text-lg font-semibold mb-6 flex items-center gap-2">
-                        <i data-lucide="clock" class="w-5 h-5 text-blue-400"></i>
-                        Availability
-                    </h3>
-                    <div class="p-5 bg-white/5 rounded-2xl border border-white/10 mb-8 backdrop-blur-sm">
-                        <p class="text-[10px] font-semibold text-blue-400 uppercase tracking-widest mb-1">Status</p>
-                        @if (ViewBag.NextAvailableSlot != null)
+            <!-- Availability Insight (Jet Black) -->
+            <div class="bg-black rounded-2xl p-6 text-white border border-neutral-800 shadow-sm">
+                <h3 class="text-base font-semibold mb-4 flex items-center gap-2">
+                    <i data-lucide="clock" class="w-4 h-4 text-blue-400"></i>
+                    Availability
+                </h3>
+                <div class="p-4 bg-white/5 rounded-xl border border-white/10 mb-5">
+                    <p class="text-[11px] font-semibold text-blue-400 uppercase tracking-wider mb-1">Status</p>
+                    @if (ViewBag.NextAvailableSlot != null)
+                    {
+                        var nextSlot = (MedLinkPortal.Areas.Doctor.Models.DoctorAvailabilitySlot)ViewBag.NextAvailableSlot;
+                        <p class="text-base font-bold">Next Available: @nextSlot.DayOfWeek</p>
+                        <p class="text-xs text-neutral-300 mt-1">@nextSlot.StartTime.ToString(@"hh\:mm") - @nextSlot.EndTime.ToString(@"hh\:mm")</p>
+                    }
+                    else
+                    {
+                        <p class="text-base font-bold">@doctor.Availability</p>
+                    }
+                </div>
+                <div class="space-y-2.5">
+                    @if (ViewBag.AvailabilitySlots != null && ((List<MedLinkPortal.Areas.Doctor.Models.DoctorAvailabilitySlot>)ViewBag.AvailabilitySlots).Any())
+                    {
+                        var slots = (List<MedLinkPortal.Areas.Doctor.Models.DoctorAvailabilitySlot>)ViewBag.AvailabilitySlots;
+                        var groupedSlots = slots.GroupBy(s => s.DayOfWeek).Take(5);
+                        foreach (var dayGroup in groupedSlots)
                         {
-                            var nextSlot = (MedLinkPortal.Areas.Doctor.Models.DoctorAvailabilitySlot)ViewBag.NextAvailableSlot;
-                            <p class="text-xl font-bold">Next Available: @nextSlot.DayOfWeek</p>
-                            <p class="text-sm font-medium text-gray-300 mt-2">@nextSlot.StartTime.ToString(@"hh\:mm") - @nextSlot.EndTime.ToString(@"hh\:mm")</p>
-                        }
-                        else
-                        {
-                            <p class="text-xl font-bold">@doctor.Availability</p>
-                        }
-                    </div>
-                    <div class="space-y-4">
-                        @if (ViewBag.AvailabilitySlots != null && ((List<MedLinkPortal.Areas.Doctor.Models.DoctorAvailabilitySlot>)ViewBag.AvailabilitySlots).Any())
-                        {
-                            var slots = (List<MedLinkPortal.Areas.Doctor.Models.DoctorAvailabilitySlot>)ViewBag.AvailabilitySlots;
-                            var groupedSlots = slots.GroupBy(s => s.DayOfWeek).Take(5);
-                            
-                            foreach (var dayGroup in groupedSlots)
-                            {
-                                var firstSlot = dayGroup.First();
-                                var lastSlot = dayGroup.Last();
-                                <div class="flex justify-between items-center text-xs font-bold">
-                                    <span class="text-gray-400 uppercase tracking-widest">@dayGroup.Key</span>
-                                    <span>@firstSlot.StartTime.ToString(@"hh\:mm") - @lastSlot.EndTime.ToString(@"hh\:mm")</span>
-                                </div>
-                            }
-                        }
-                        else
-                        {
-                            <div class="text-center py-4">
-                                <p class="text-xs font-medium text-gray-400">No availability slots configured</p>
+                            var firstSlot = dayGroup.First();
+                            var lastSlot = dayGroup.Last();
+                            <div class="flex justify-between items-center text-xs">
+                                <span class="text-neutral-400 font-medium">@dayGroup.Key</span>
+                                <span class="font-semibold text-white">@firstSlot.StartTime.ToString(@"hh\:mm") - @lastSlot.EndTime.ToString(@"hh\:mm")</span>
                             </div>
                         }
-                    </div>
-                    <button class="w-full mt-10 py-4 bg-blue-600 rounded-2xl font-semibold text-xs uppercase tracking-widest transition-all hover:bg-blue-500 hover:shadow-lg hover:shadow-blue-500/20">
-                        Check All Slots
-                    </button>
+                    }
+                    else
+                    {
+                        <p class="text-xs text-neutral-400 text-center py-2">No availability slots configured</p>
+                    }
                 </div>
+                <a href="@Url.Action("BookAppointment", "Dashboard", new { doctorId = doctor.Id })"
+                   class="w-full mt-5 py-2.5 bg-blue-600 rounded-xl font-semibold text-xs text-center block hover:bg-blue-500 transition-colors">
+                    Check All Slots
+                </a>
             </div>
 
-            <!-- Enhanced Location Tracker -->
-            <div class="bg-white rounded-[2rem] p-8 border border-gray-100 shadow-sm relative group overflow-hidden">
-                <div class="flex items-center gap-3 mb-6">
-                    <div class="w-12 h-12 bg-rose-50 rounded-2xl flex items-center justify-center text-rose-500">
-                        <i data-lucide="map-pin" class="w-6 h-6"></i>
+            <!-- Clinic Location (Strictly Gated Behind Confirmed Appointment) -->
+            <div class="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm">
+                <div class="flex items-center gap-3 mb-4">
+                    <div class="w-10 h-10 bg-rose-50 rounded-xl flex items-center justify-center text-rose-500">
+                        <i data-lucide="map-pin" class="w-5 h-5"></i>
                     </div>
                     <div>
-                        <h3 class="text-xl font-semibold text-gray-900">Clinic Location</h3>
-                        <p class="text-xs font-bold text-gray-400 uppercase tracking-widest">Verified Address</p>
+                        <h3 class="text-base font-semibold text-slate-900">Clinic Location</h3>
+                        <p class="text-xs text-slate-500">@(hasApptWithDoc ? "Verified address unlocked" : "Booking required")</p>
                     </div>
                 </div>
 
-                <div class="space-y-6">
-                    <div class="p-5 bg-gray-50 rounded-2xl border border-gray-100">
-                        <p class="text-[10px] font-semibold text-rose-500 uppercase tracking-widest mb-1">@(doctor.ClinicName ?? "Main Medical Center")</p>
-                        <p class="text-sm font-bold text-gray-900 leading-relaxed capitalize">
-                             @(doctor.ClinicAddress ?? "MedLink Central Clinic, 123 Health Ave, Medical District")
-                        </p>
-                    </div>
+                @if (hasApptWithDoc)
+                {
+                    <div class="space-y-4">
+                        <div class="p-4 bg-slate-50 rounded-xl border border-slate-200/70">
+                            <p class="text-[11px] font-semibold text-rose-600 uppercase tracking-wider mb-1">@(doctor.ClinicName ?? "Main Medical Center")</p>
+                            <p class="text-xs font-semibold text-slate-900 leading-relaxed">
+                                @(doctor.ClinicAddress ?? "MedLink Central Clinic, 123 Health Ave, Medical District")
+                            </p>
+                        </div>
 
-                    <!-- Interactive Map Preview -->
-                    <div class="w-full h-48 rounded-[2rem] overflow-hidden border border-gray-100 shadow-inner relative group/map">
-                        @if (!string.IsNullOrEmpty(doctor.ClinicMapUrl) && doctor.ClinicMapUrl.StartsWith("https://www.google.com/maps/embed"))
-                        {
-                            <iframe src="@doctor.ClinicMapUrl" width="100%" height="100%" style="border:0;" allowfullscreen="" loading="lazy"></iframe>
-                        }
-                        else
-                        {
-                            <img src="https://images.unsplash.com/photo-1569336415962-a4bd9f69cd83?auto=format&fit=crop&q=80&w=400" class="w-full h-full object-cover grayscale opacity-40 group-hover/map:opacity-60 transition-opacity">
-                            <div class="absolute inset-0 flex items-center justify-center bg-black/5 backdrop-blur-[2px] text-center p-4">
-                                <p class="text-[9px] font-semibold text-slate-500 uppercase tracking-widest">Map View Unavailable</p>
-                            </div>
-                        }
-                    </div>
+                        <div class="w-full h-44 rounded-xl overflow-hidden border border-slate-200 relative">
+                            @if (!string.IsNullOrEmpty(doctor.ClinicMapUrl) && doctor.ClinicMapUrl.StartsWith("https://www.google.com/maps/embed"))
+                            {
+                                <iframe src="@doctor.ClinicMapUrl" width="100%" height="100%" style="border:0;" allowfullscreen="" loading="lazy"></iframe>
+                            }
+                            else
+                            {
+                                <div class="w-full h-full bg-slate-100 flex flex-col items-center justify-center text-center p-4">
+                                    <i data-lucide="map" class="w-6 h-6 text-slate-400 mb-1.5"></i>
+                                    <p class="text-xs font-medium text-slate-500">Use Get Directions below to open Maps</p>
+                                </div>
+                            }
+                        </div>
 
-                    <a href="https://maps.google.com/maps?q=@Uri.EscapeDataString(doctor.ClinicAddress ?? doctor.ClinicName ?? doctor.Name)" target="_blank" class="flex items-center justify-center gap-2 w-full py-3 border border-gray-100 rounded-xl text-xs font-semibold text-gray-500 uppercase tracking-widest hover:bg-gray-50 transition-all">
-                        <i data-lucide="navigation" class="w-3.5 h-3.5"></i> Get Directions
-                    </a>
-                </div>
+                        <a href="https://maps.google.com/maps?q=@Uri.EscapeDataString(doctor.ClinicAddress ?? doctor.ClinicName ?? doctor.Name)" target="_blank" rel="noopener"
+                           class="flex items-center justify-center gap-2 w-full py-2.5 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors">
+                            <i data-lucide="navigation" class="w-3.5 h-3.5"></i> Get Directions
+                        </a>
+                    </div>
+                }
+                else
+                {
+                    <div class="p-4 bg-slate-50 rounded-xl border border-slate-200/80 text-center space-y-3">
+                        <div class="w-10 h-10 bg-amber-50 border border-amber-200/80 rounded-xl flex items-center justify-center text-amber-600 mx-auto">
+                            <i data-lucide="lock" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <p class="text-xs font-semibold text-slate-900">Clinic Address Locked</p>
+                            <p class="text-xs text-slate-500 mt-1 leading-relaxed">
+                                Book and confirm an appointment with @doctor.Name to unlock the verified clinic address, map, and directions.
+                            </p>
+                        </div>
+                        <a href="@Url.Action("BookAppointment", "Dashboard", new { doctorId = doctor.Id })"
+                           class="inline-flex items-center justify-center gap-1.5 w-full py-2.5 bg-black text-white rounded-xl text-xs font-semibold hover:bg-neutral-800 transition-colors">
+                            <i data-lucide="calendar-check" class="w-3.5 h-3.5"></i> Book Appointment
+                        </a>
+                    </div>
+                }
             </div>
 
             <!-- Quick Contacts -->
-            <div class="grid grid-cols-2 gap-4">
-                 <div class="p-4 bg-white border border-gray-100 rounded-3xl flex flex-col items-center gap-2 hover:border-blue-200 transition-all cursor-pointer">
-                    <div class="w-10 h-10 bg-blue-50 rounded-xl flex items-center justify-center text-blue-600">
-                        <i data-lucide="phone" class="w-5 h-5"></i>
+            <div class="grid grid-cols-2 gap-3">
+                @if (hasApptWithDoc)
+                {
+                    <a href="@Url.Action("ClinicVisitDetails", "Dashboard", new { id = latestApptId })"
+                       class="p-3.5 bg-white border border-slate-200/80 rounded-2xl flex flex-col items-center gap-1.5 hover:border-blue-300 transition-colors">
+                        <div class="w-9 h-9 bg-blue-50 rounded-xl flex items-center justify-center text-blue-600">
+                            <i data-lucide="phone" class="w-4 h-4"></i>
+                        </div>
+                        <span class="text-[11px] font-semibold text-slate-600">Clinic Contact</span>
+                    </a>
+                }
+                else
+                {
+                    <button type="button" onclick="showClinicAccessDenied('@Html.Raw(Html.Encode(doctor.Name))')"
+                            class="p-3.5 bg-slate-50 border border-slate-200/80 rounded-2xl flex flex-col items-center gap-1.5 text-slate-400 hover:border-amber-200 hover:text-amber-700 transition-colors">
+                        <div class="w-9 h-9 bg-slate-100 rounded-xl flex items-center justify-center">
+                            <i data-lucide="lock" class="w-4 h-4"></i>
+                        </div>
+                        <span class="text-[11px] font-semibold">Clinic Locked</span>
+                    </button>
+                }
+                <a href="@Url.Action("Messages", "Dashboard")"
+                   class="p-3.5 bg-white border border-slate-200/80 rounded-2xl flex flex-col items-center gap-1.5 hover:border-emerald-300 transition-colors">
+                    <div class="w-9 h-9 bg-emerald-50 rounded-xl flex items-center justify-center text-emerald-600">
+                        <i data-lucide="video" class="w-4 h-4"></i>
                     </div>
-                    <span class="text-[9px] font-semibold uppercase tracking-widest text-gray-400">Call Clinic</span>
-                </div>
-                <div class="p-4 bg-white border border-gray-100 rounded-3xl flex flex-col items-center gap-2 hover:border-emerald-200 transition-all cursor-pointer">
-                    <div class="w-10 h-10 bg-emerald-50 rounded-xl flex items-center justify-center text-emerald-600">
-                        <i data-lucide="video" class="w-5 h-5"></i>
-                    </div>
-                    <span class="text-[9px] font-semibold uppercase tracking-widest text-gray-400">Video Link</span>
-                </div>
+                    <span class="text-[11px] font-semibold text-slate-600">Consult Desk</span>
+                </a>
             </div>
         </div>
     </div>

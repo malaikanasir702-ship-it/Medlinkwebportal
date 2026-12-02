@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using System.Linq;
 using System.Net.Http.Json;
 using System.Threading.Tasks;
@@ -19,8 +20,10 @@ namespace MedLinkPortal.Services
         private readonly ApplicationDbContext _db;
         private readonly IHttpClientFactory _httpClientFactory;
         private readonly IConfiguration _configuration;
+        private readonly ILogger<AiChatService> _logger;
         private readonly string _groqApiKey;
         private readonly string _groqModel;
+        private string? _lastAiError;
 
         private const string SystemPrompt = @"You are MedLink AI, a friendly, professional, and concise medical assistant. 
 
@@ -38,11 +41,12 @@ STRICT RULES FOR BREVITY & CONVERSATION:
             "Dentist", "Orthopedic", "Gynecologist", "Pediatrician", "Neurologist", "Urologist" 
         };
 
-        public AiChatService(ApplicationDbContext db, IHttpClientFactory httpClientFactory, IConfiguration configuration)
+        public AiChatService(ApplicationDbContext db, IHttpClientFactory httpClientFactory, IConfiguration configuration, ILogger<AiChatService> logger)
         {
             _db = db;
             _httpClientFactory = httpClientFactory;
             _configuration = configuration;
+            _logger = logger;
             
             var keyFromConfig = _configuration["Groq:ApiKey"] 
                 ?? _configuration["Groq__ApiKey"] 
@@ -104,7 +108,8 @@ STRICT RULES FOR BREVITY & CONVERSATION:
                 model = _groqModel,
                 messages = messagesPayload,
                 temperature = 0.5,
-                max_tokens = 250
+                max_completion_tokens = 1024,
+                reasoning_effort = "low"
             };
 
             var response = new AiChatResponse();
@@ -151,9 +156,18 @@ STRICT RULES FOR BREVITY & CONVERSATION:
                 else
                 {
                     var errorBody = await groqResponse.Content.ReadAsStringAsync();
-                    aiReply = !string.IsNullOrWhiteSpace(errorBody)
-                        ? $"AI service error: {errorBody}"
-                        : $"AI service error: {(int)groqResponse.StatusCode} {groqResponse.ReasonPhrase}";
+                    var recovered = TryExtractFailedGenerationText(errorBody);
+                    if (!string.IsNullOrWhiteSpace(recovered))
+                    {
+                        aiReply = recovered;
+                    }
+                    else
+                    {
+                        _logger.LogWarning("Groq ProcessMessageAsync failed: {Status} {Body}", groqResponse.StatusCode, errorBody);
+                        aiReply = !string.IsNullOrWhiteSpace(errorBody)
+                            ? $"AI service error: {errorBody}"
+                            : $"AI service error: {(int)groqResponse.StatusCode} {groqResponse.ReasonPhrase}";
+                    }
                 }
             }
             catch (Exception ex)
@@ -379,59 +393,147 @@ Return JSON with the following structure:
             return $"{doctorName} specializes in {doctorSpecialty} with extensive verified case volume handling conditions presenting with {patientSymptoms}. Ideal match for {urgency.ToLower()} evaluation.";
         }
 
-        private async Task<string> CallLlmJsonAsync(string systemPrompt, string userPrompt)
+        private static string? TryExtractFailedGenerationText(string? errorBody)
         {
+            if (string.IsNullOrWhiteSpace(errorBody)) return null;
             try
             {
-                var text = await CallLlmAsync(systemPrompt, userPrompt);
-                if (string.IsNullOrWhiteSpace(text)) return string.Empty;
-
-                text = text.Trim();
-                if (text.StartsWith("```json", StringComparison.OrdinalIgnoreCase))
+                using var errDoc = JsonDocument.Parse(errorBody);
+                if (errDoc.RootElement.TryGetProperty("error", out var errObj) &&
+                    errObj.TryGetProperty("failed_generation", out var fg))
                 {
-                    text = text.Substring(7);
+                    var fgStr = fg.GetString();
+                    if (!string.IsNullOrWhiteSpace(fgStr))
+                    {
+                        using var fgDoc = JsonDocument.Parse(fgStr);
+                        if (fgDoc.RootElement.TryGetProperty("arguments", out var args) &&
+                            args.TryGetProperty("response", out var resp))
+                        {
+                            return resp.GetString();
+                        }
+                    }
                 }
-                else if (text.StartsWith("```"))
-                {
-                    text = text.Substring(3);
-                }
-
-                if (text.EndsWith("```"))
-                {
-                    text = text.Substring(0, text.Length - 3);
-                }
-                return text.Trim();
             }
-            catch
-            {
-                return string.Empty;
-            }
+            catch { }
+            return null;
         }
 
-        private async Task<string> CallLlmAsync(string systemPrompt, string userPrompt)
+        private static string ExtractJsonObject(string text)
         {
-            if (string.IsNullOrWhiteSpace(_groqApiKey)) return string.Empty;
+            if (string.IsNullOrWhiteSpace(text)) return string.Empty;
+            var cleaned = text.Trim();
+            if (cleaned.StartsWith("```json", StringComparison.OrdinalIgnoreCase))
+                cleaned = cleaned.Substring(7);
+            else if (cleaned.StartsWith("```"))
+                cleaned = cleaned.Substring(3);
+            if (cleaned.EndsWith("```"))
+                cleaned = cleaned.Substring(0, cleaned.Length - 3);
+            cleaned = cleaned.Trim();
+
+            int start = cleaned.IndexOf('{');
+            int end = cleaned.LastIndexOf('}');
+            if (start >= 0 && end > start)
+                return cleaned.Substring(start, end - start + 1);
+            return cleaned;
+        }
+
+        private static string ReadStr(JsonElement el, string prop, string fallback = "")
+        {
+            if (!el.TryGetProperty(prop, out var v)) return fallback;
+            return v.ValueKind switch
+            {
+                JsonValueKind.String => v.GetString() ?? fallback,
+                JsonValueKind.Number => v.GetRawText(),
+                JsonValueKind.True => "true",
+                JsonValueKind.False => "false",
+                _ => fallback
+            };
+        }
+
+        private static int ReadInt(JsonElement el, string prop, int fallback = 0)
+        {
+            if (!el.TryGetProperty(prop, out var v)) return fallback;
+            if (v.ValueKind == JsonValueKind.Number)
+            {
+                if (v.TryGetInt32(out var i)) return i;
+                if (v.TryGetDouble(out var d)) return (int)Math.Round(d);
+            }
+            else if (v.ValueKind == JsonValueKind.String && double.TryParse(v.GetString(), out var d))
+            {
+                return (int)Math.Round(d);
+            }
+            return fallback;
+        }
+
+        private static double ReadDouble(JsonElement el, string prop, double fallback = 0)
+        {
+            if (!el.TryGetProperty(prop, out var v)) return fallback;
+            if (v.ValueKind == JsonValueKind.Number && v.TryGetDouble(out var d)) return d;
+            if (v.ValueKind == JsonValueKind.String && double.TryParse(v.GetString(), out var ds)) return ds;
+            return fallback;
+        }
+
+        private async Task<string> CallLlmJsonAsync(string systemPrompt, string userPrompt)
+        {
+            var text = await CallLlmAsync(systemPrompt, userPrompt, jsonMode: true);
+            if (string.IsNullOrWhiteSpace(text))
+            {
+                // Retry once without strict json_object mode in case model rejected response_format
+                text = await CallLlmAsync(systemPrompt, userPrompt, jsonMode: false);
+            }
+            return ExtractJsonObject(text);
+        }
+
+        private async Task<string> CallLlmAsync(string systemPrompt, string userPrompt, bool jsonMode = false)
+        {
+            _lastAiError = null;
+            if (string.IsNullOrWhiteSpace(_groqApiKey))
+            {
+                _lastAiError = "Groq API key is not configured.";
+                return string.Empty;
+            }
 
             var client = _httpClientFactory.CreateClient();
             using var request = new HttpRequestMessage(HttpMethod.Post, "https://api.groq.com/openai/v1/chat/completions");
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _groqApiKey);
             request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
 
-            var payload = new
-            {
-                model = _groqModel,
-                messages = new object[]
+            object payload = jsonMode
+                ? new
                 {
-                    new { role = "system", content = systemPrompt },
-                    new { role = "user", content = userPrompt }
-                },
-                temperature = 0.2,
-                max_tokens = 600
-            };
+                    model = _groqModel,
+                    messages = new object[]
+                    {
+                        new { role = "system", content = systemPrompt },
+                        new { role = "user", content = userPrompt }
+                    },
+                    temperature = 0.2,
+                    max_completion_tokens = 3072,
+                    reasoning_effort = "low",
+                    response_format = new { type = "json_object" }
+                }
+                : new
+                {
+                    model = _groqModel,
+                    messages = new object[]
+                    {
+                        new { role = "system", content = systemPrompt },
+                        new { role = "user", content = userPrompt }
+                    },
+                    temperature = 0.2,
+                    max_completion_tokens = 3072,
+                    reasoning_effort = "low"
+                };
 
             request.Content = new StringContent(JsonSerializer.Serialize(payload), Encoding.UTF8, "application/json");
             var response = await client.SendAsync(request);
-            if (!response.IsSuccessStatusCode) return string.Empty;
+            if (!response.IsSuccessStatusCode)
+            {
+                var errBody = await response.Content.ReadAsStringAsync();
+                _lastAiError = $"Groq API {(int)response.StatusCode}: {errBody}";
+                _logger.LogWarning("Groq CallLlmAsync failed ({JsonMode}): {Error}", jsonMode, _lastAiError);
+                return string.Empty;
+            }
 
             var json = await response.Content.ReadAsStringAsync();
             using var doc = JsonDocument.Parse(json);
@@ -443,6 +545,7 @@ Return JSON with the following structure:
                     return content.GetString() ?? string.Empty;
                 }
             }
+            _lastAiError = "Groq returned empty choices.";
             return string.Empty;
         }
 
@@ -495,93 +598,108 @@ Colors allowed: blue, amber, emerald, rose, indigo, slate.";
 
             var userPrompt = $"Patient: {patientName}, Age: {input.Age}, Gender: {input.Gender}, Weight: {input.Weight}kg, Height: {input.Height}cm, BMI: {bmi} ({bmiCategory}). Activity: {input.ActivityLevel}. Diet: {input.DietPreference}. Symptoms: {(string.IsNullOrWhiteSpace(input.Symptoms) ? "None" : input.Symptoms)}. Goals: {(string.IsNullOrWhiteSpace(input.HealthGoals) ? "General wellness" : input.HealthGoals)}. Use PLACEHOLDER_BMI={bmi}, PLACEHOLDER_CALS={calories}, PLACEHOLDER_WATER={water}, PLACEHOLDER_STEPS={steps} in vitals array.";
 
-            var json = await CallLlmJsonAsync(systemPrompt, userPrompt);
-
-            try
+            for (int attempt = 0; attempt < 2; attempt++)
             {
-                if (!string.IsNullOrWhiteSpace(json) && json.TrimStart().StartsWith("{"))
+                var json = await CallLlmJsonAsync(systemPrompt, userPrompt);
+                try
                 {
-                    using var doc = JsonDocument.Parse(json);
-                    var root = doc.RootElement;
-
-                    var report = new AIHealthReport
+                    if (!string.IsNullOrWhiteSpace(json) && json.TrimStart().StartsWith("{"))
                     {
-                        OverallScore = root.TryGetProperty("overallScore", out var sc) ? sc.GetInt32() : 78,
-                        StatusLabel = root.TryGetProperty("statusLabel", out var sl) ? sl.GetString() ?? "Good" : "Good",
-                        StatusColor = "emerald",
-                        Summary = root.TryGetProperty("summary", out var sum) ? sum.GetString() ?? "" : "",
-                        ResilienceTrend = root.TryGetProperty("resilienceTrend", out var rt) ? rt.GetString() ?? "+3%" : "+3%"
-                    };
+                        using var doc = JsonDocument.Parse(json);
+                        var root = doc.RootElement;
 
-                    if (root.TryGetProperty("dietPlan", out var dietArr))
-                    {
-                        foreach (var meal in dietArr.EnumerateArray())
+                        var report = new AIHealthReport
                         {
-                            report.DietPlan.Add(new MealPlan
-                            {
-                                MealTime = meal.TryGetProperty("mealTime", out var mt) ? mt.GetString() ?? "" : "",
-                                FoodItems = meal.TryGetProperty("foodItems", out var fi) ? fi.GetString() ?? "" : "",
-                                NutritionalValue = meal.TryGetProperty("nutritionalValue", out var nv) ? nv.GetString() ?? "" : "",
-                                Icon = meal.TryGetProperty("icon", out var ic) ? ic.GetString() ?? "utensils" : "utensils"
-                            });
-                        }
-                    }
+                            OverallScore = ReadInt(root, "overallScore", 78),
+                            StatusLabel = ReadStr(root, "statusLabel", "Good"),
+                            Summary = ReadStr(root, "summary", ""),
+                            ResilienceTrend = ReadStr(root, "resilienceTrend", "+3%"),
+                            IsAiGenerated = true
+                        };
 
-                    if (root.TryGetProperty("dailyTips", out var tipsArr))
-                    {
-                        foreach (var tip in tipsArr.EnumerateArray())
+                        if (root.TryGetProperty("dietPlan", out var dietArr) && dietArr.ValueKind == JsonValueKind.Array)
                         {
-                            report.DailyTips.Add(new DailyTip
+                            foreach (var meal in dietArr.EnumerateArray())
                             {
-                                Title = tip.TryGetProperty("title", out var t) ? t.GetString() ?? "" : "",
-                                Description = tip.TryGetProperty("description", out var d) ? d.GetString() ?? "" : "",
-                                Icon = tip.TryGetProperty("icon", out var i) ? i.GetString() ?? "sparkles" : "sparkles",
-                                Color = tip.TryGetProperty("color", out var c) ? c.GetString() ?? "blue" : "blue"
-                            });
+                                report.DietPlan.Add(new MealPlan
+                                {
+                                    MealTime = ReadStr(meal, "mealTime"),
+                                    FoodItems = ReadStr(meal, "foodItems"),
+                                    NutritionalValue = ReadStr(meal, "nutritionalValue"),
+                                    Icon = ReadStr(meal, "icon", "utensils")
+                                });
+                            }
                         }
-                    }
 
-                    if (root.TryGetProperty("protocols", out var protsArr))
-                    {
-                        foreach (var prot in protsArr.EnumerateArray())
+                        if (root.TryGetProperty("dailyTips", out var tipsArr) && tipsArr.ValueKind == JsonValueKind.Array)
                         {
-                            report.Protocols.Add(new ClinicalProtocol
+                            foreach (var tip in tipsArr.EnumerateArray())
                             {
-                                Title = prot.TryGetProperty("title", out var t) ? t.GetString() ?? "" : "",
-                                Description = prot.TryGetProperty("description", out var d) ? d.GetString() ?? "" : "",
-                                ActionText = prot.TryGetProperty("actionText", out var at) ? at.GetString() ?? "Learn More" : "Learn More",
-                                Color = prot.TryGetProperty("color", out var c) ? c.GetString() ?? "blue" : "blue",
-                                Icon = prot.TryGetProperty("icon", out var i) ? i.GetString() ?? "activity" : "activity"
-                            });
+                                report.DailyTips.Add(new DailyTip
+                                {
+                                    Title = ReadStr(tip, "title"),
+                                    Description = ReadStr(tip, "description"),
+                                    Icon = ReadStr(tip, "icon", "sparkles"),
+                                    Color = ReadStr(tip, "color", "blue")
+                                });
+                            }
                         }
-                    }
 
-                    if (root.TryGetProperty("vitals", out var vitalsArr))
-                    {
-                        foreach (var v in vitalsArr.EnumerateArray())
+                        if (root.TryGetProperty("protocols", out var protsArr) && protsArr.ValueKind == JsonValueKind.Array)
                         {
-                            report.Vitals.Add(new DashboardVital
+                            foreach (var prot in protsArr.EnumerateArray())
                             {
-                                Label = v.TryGetProperty("label", out var l) ? l.GetString() ?? "" : "",
-                                Value = v.TryGetProperty("value", out var val) ? val.GetString() ?? "" : "",
-                                Unit = v.TryGetProperty("unit", out var u) ? u.GetString() ?? "" : "",
-                                Icon = v.TryGetProperty("icon", out var ic) ? ic.GetString() ?? "activity" : "activity",
-                                Trend = v.TryGetProperty("trend", out var tr) ? tr.GetString() ?? "stable" : "stable",
-                                Color = v.TryGetProperty("color", out var c) ? c.GetString() ?? "blue" : "blue"
-                            });
+                                report.Protocols.Add(new ClinicalProtocol
+                                {
+                                    Title = ReadStr(prot, "title"),
+                                    Description = ReadStr(prot, "description"),
+                                    ActionText = ReadStr(prot, "actionText", "Learn More"),
+                                    Color = ReadStr(prot, "color", "blue"),
+                                    Icon = ReadStr(prot, "icon", "activity")
+                                });
+                            }
                         }
+
+                        if (root.TryGetProperty("vitals", out var vitalsArr) && vitalsArr.ValueKind == JsonValueKind.Array)
+                        {
+                            foreach (var v in vitalsArr.EnumerateArray())
+                            {
+                                report.Vitals.Add(new DashboardVital
+                                {
+                                    Label = ReadStr(v, "label"),
+                                    Value = ReadStr(v, "value"),
+                                    Unit = ReadStr(v, "unit"),
+                                    Icon = ReadStr(v, "icon", "activity"),
+                                    Trend = ReadStr(v, "trend", "stable"),
+                                    Color = ReadStr(v, "color", "blue")
+                                });
+                            }
+                        }
+
+                        if (report.Vitals.Count == 0)
+                        {
+                            report.Vitals = new List<DashboardVital>
+                            {
+                                new DashboardVital { Label = "BMI Index", Value = bmi.ToString(), Unit = "kg/m²", Icon = "scale", Trend = "stable", Color = bmi >= 18.5 && bmi < 25 ? "emerald" : "amber" },
+                                new DashboardVital { Label = "Daily Calories", Value = calories.ToString(), Unit = "kcal", Icon = "flame", Trend = "stable", Color = "amber" },
+                                new DashboardVital { Label = "Hydration Goal", Value = water.ToString(), Unit = "L/day", Icon = "droplets", Trend = "stable", Color = "indigo" },
+                                new DashboardVital { Label = "Activity Target", Value = steps.ToString("N0"), Unit = "steps", Icon = "footprints", Trend = "up", Color = "emerald" }
+                            };
+                        }
+
+                        report.StatusColor = report.OverallScore >= 85 ? "emerald" : report.OverallScore >= 70 ? "blue" : report.OverallScore >= 55 ? "amber" : "rose";
+                        if (report.DietPlan.Count > 0 && report.DailyTips.Count > 0 && !string.IsNullOrWhiteSpace(report.Summary))
+                            return report;
                     }
-
-                    report.StatusColor = report.OverallScore >= 85 ? "emerald" : report.OverallScore >= 70 ? "blue" : report.OverallScore >= 55 ? "amber" : "rose";
-                    if (report.DietPlan.Count == 0 || report.DailyTips.Count == 0 || report.Vitals.Count == 0)
-                        return BuildFallbackReport(input, patientName, bmi, bmiCategory, calories, water, steps);
-
-                    return report;
+                }
+                catch (Exception ex)
+                {
+                    _lastAiError = ex.Message;
+                    _logger.LogWarning(ex, "Health analysis JSON parse failed on attempt {Attempt}", attempt + 1);
                 }
             }
-            catch { /* fall through */ }
 
-            return BuildFallbackReport(input, patientName, bmi, bmiCategory, calories, water, steps);
+            throw new InvalidOperationException(_lastAiError ?? "Groq AI did not return a valid health analysis JSON.");
         }
 
         private AIHealthReport BuildFallbackReport(HealthAnalysisInput input, string patientName, double bmi, string bmiCategory, int calories, double water, int steps)
@@ -668,96 +786,103 @@ Priority must be exactly: High, Medium, or Low. Colors: emerald, blue, amber, ro
 
             var userPrompt = $"Patient: {patientName}, Age: {input.Age}, Gender: {input.Gender}, BMI: {bmi}, Activity: {input.ActivityLevel}. Symptoms: {(string.IsNullOrWhiteSpace(input.Symptoms) ? "None" : input.Symptoms)}. Goals: {(string.IsNullOrWhiteSpace(input.HealthGoals) ? "General wellness" : input.HealthGoals)}. Generate fully personalized sleep analysis.";
 
-            var json = await CallLlmJsonAsync(systemPrompt, userPrompt);
-
-            try
+            for (int attempt = 0; attempt < 2; attempt++)
             {
-                if (!string.IsNullOrWhiteSpace(json) && json.TrimStart().StartsWith("{"))
+                var json = await CallLlmJsonAsync(systemPrompt, userPrompt);
+                try
                 {
-                    using var doc = JsonDocument.Parse(json);
-                    var root = doc.RootElement;
-
-                    var sleepData = new SleepData
+                    if (!string.IsNullOrWhiteSpace(json) && json.TrimStart().StartsWith("{"))
                     {
-                        OverallSleepScore = root.TryGetProperty("overallSleepScore", out var oss) ? oss.GetInt32() : 80,
-                        SleepQuality = root.TryGetProperty("sleepQuality", out var sq) ? sq.GetString() ?? "Good" : "Good",
-                        CircadianData = new CircadianRhythm
-                        {
-                            Chronotype = root.TryGetProperty("chronotype", out var ct) ? ct.GetString() ?? "Intermediate" : "Intermediate",
-                            OptimalBedTime = root.TryGetProperty("optimalBedTime", out var obt) ? obt.GetString() ?? "10:30 PM" : "10:30 PM",
-                            OptimalWakeTime = root.TryGetProperty("optimalWakeTime", out var owt) ? owt.GetString() ?? "6:30 AM" : "6:30 AM",
-                            CircadianAlignment = root.TryGetProperty("circadianAlignment", out var ca) ? ca.GetInt32() : 85
-                        },
-                        SleepStages = new SleepStages
-                        {
-                            RemPercentage = root.TryGetProperty("remPercentage", out var rem) ? rem.GetDouble() : 22.0,
-                            DeepPercentage = root.TryGetProperty("deepPercentage", out var deep) ? deep.GetDouble() : 18.0,
-                            LightPercentage = root.TryGetProperty("lightPercentage", out var light) ? light.GetDouble() : 55.0,
-                            AwakePercentage = root.TryGetProperty("awakePercentage", out var awk) ? awk.GetDouble() : 5.0
-                        },
-                        HygieneScore = new SleepHygieneScore
-                        {
-                            OverallScore = root.TryGetProperty("hygieneScore", out var hs) ? hs.GetInt32() : 78
-                        }
-                    };
+                        using var doc = JsonDocument.Parse(json);
+                        var root = doc.RootElement;
 
-                    if (root.TryGetProperty("weeklyPattern", out var wp))
-                    {
-                        int dayIdx = 0;
-                        var today = DateTime.Now;
-                        foreach (var day in wp.EnumerateArray())
+                        var sleepData = new SleepData
                         {
-                            var date = today.AddDays(-6 + dayIdx);
-                            sleepData.WeeklyPattern.Add(new SleepDayData
+                            OverallSleepScore = ReadInt(root, "overallSleepScore", 80),
+                            SleepQuality = ReadStr(root, "sleepQuality", "Good"),
+                            IsAiGenerated = true,
+                            CircadianData = new CircadianRhythm
                             {
-                                DayName = day.TryGetProperty("dayName", out var dn) ? dn.GetString() ?? "" : "",
-                                Date = date.ToString("MMM d"),
-                                TotalHours = day.TryGetProperty("totalHours", out var th) ? th.GetDouble() : 7.5,
-                                QualityScore = day.TryGetProperty("qualityScore", out var qs) ? qs.GetInt32() : 80,
-                                BedTime = day.TryGetProperty("bedTime", out var bt) ? bt.GetString() ?? "11:00 PM" : "11:00 PM",
-                                WakeTime = day.TryGetProperty("wakeTime", out var wt) ? wt.GetString() ?? "7:00 AM" : "7:00 AM",
-                                Interruptions = day.TryGetProperty("interruptions", out var intr) ? intr.GetInt32() : 2
-                            });
-                            dayIdx++;
-                        }
-                    }
-
-                    if (root.TryGetProperty("insights", out var insArr))
-                    {
-                        foreach (var ins in insArr.EnumerateArray())
-                        {
-                            sleepData.Insights.Add(new SleepInsight
+                                Chronotype = ReadStr(root, "chronotype", "Intermediate"),
+                                OptimalBedTime = ReadStr(root, "optimalBedTime", "10:30 PM"),
+                                OptimalWakeTime = ReadStr(root, "optimalWakeTime", "6:30 AM"),
+                                CircadianAlignment = ReadInt(root, "circadianAlignment", 85)
+                            },
+                            SleepStages = new SleepStages
                             {
-                                Title = ins.TryGetProperty("title", out var t) ? t.GetString() ?? "" : "",
-                                Description = ins.TryGetProperty("description", out var d) ? d.GetString() ?? "" : "",
-                                Icon = ins.TryGetProperty("icon", out var i) ? i.GetString() ?? "moon" : "moon",
-                                Priority = ins.TryGetProperty("priority", out var p) ? p.GetString() ?? "Medium" : "Medium",
-                                Color = ins.TryGetProperty("color", out var c) ? c.GetString() ?? "blue" : "blue"
-                            });
-                        }
-                    }
-
-                    if (root.TryGetProperty("hygieneFacts", out var hfArr))
-                    {
-                        foreach (var hf in hfArr.EnumerateArray())
-                        {
-                            sleepData.HygieneScore.Factors.Add(new HygieneFactor
+                                RemPercentage = ReadDouble(root, "remPercentage", 22.0),
+                                DeepPercentage = ReadDouble(root, "deepPercentage", 18.0),
+                                LightPercentage = ReadDouble(root, "lightPercentage", 55.0),
+                                AwakePercentage = ReadDouble(root, "awakePercentage", 5.0)
+                            },
+                            HygieneScore = new SleepHygieneScore
                             {
-                                Name = hf.TryGetProperty("name", out var n) ? n.GetString() ?? "" : "",
-                                Score = hf.TryGetProperty("score", out var s) ? s.GetInt32() : 75,
-                                Status = hf.TryGetProperty("status", out var st) ? st.GetString() ?? "Good" : "Good",
-                                Recommendation = hf.TryGetProperty("recommendation", out var r) ? r.GetString() ?? "" : ""
-                            });
-                        }
-                    }
+                                OverallScore = ReadInt(root, "hygieneScore", 78)
+                            }
+                        };
 
-                    if (sleepData.WeeklyPattern.Count > 0 && sleepData.Insights.Count > 0)
-                        return sleepData;
+                        if (root.TryGetProperty("weeklyPattern", out var wp) && wp.ValueKind == JsonValueKind.Array)
+                        {
+                            int dayIdx = 0;
+                            var today = DateTime.Now;
+                            foreach (var day in wp.EnumerateArray())
+                            {
+                                var date = today.AddDays(-6 + dayIdx);
+                                sleepData.WeeklyPattern.Add(new SleepDayData
+                                {
+                                    DayName = ReadStr(day, "dayName", date.ToString("ddd")),
+                                    Date = date.ToString("MMM d"),
+                                    TotalHours = ReadDouble(day, "totalHours", 7.5),
+                                    QualityScore = ReadInt(day, "qualityScore", 80),
+                                    BedTime = ReadStr(day, "bedTime", "11:00 PM"),
+                                    WakeTime = ReadStr(day, "wakeTime", "7:00 AM"),
+                                    Interruptions = ReadInt(day, "interruptions", 2)
+                                });
+                                dayIdx++;
+                            }
+                        }
+
+                        if (root.TryGetProperty("insights", out var insArr) && insArr.ValueKind == JsonValueKind.Array)
+                        {
+                            foreach (var ins in insArr.EnumerateArray())
+                            {
+                                sleepData.Insights.Add(new SleepInsight
+                                {
+                                    Title = ReadStr(ins, "title"),
+                                    Description = ReadStr(ins, "description"),
+                                    Icon = ReadStr(ins, "icon", "moon"),
+                                    Priority = ReadStr(ins, "priority", "Medium"),
+                                    Color = ReadStr(ins, "color", "blue")
+                                });
+                            }
+                        }
+
+                        if (root.TryGetProperty("hygieneFacts", out var hfArr) && hfArr.ValueKind == JsonValueKind.Array)
+                        {
+                            foreach (var hf in hfArr.EnumerateArray())
+                            {
+                                sleepData.HygieneScore.Factors.Add(new HygieneFactor
+                                {
+                                    Name = ReadStr(hf, "name"),
+                                    Score = ReadInt(hf, "score", 75),
+                                    Status = ReadStr(hf, "status", "Good"),
+                                    Recommendation = ReadStr(hf, "recommendation")
+                                });
+                            }
+                        }
+
+                        if (sleepData.WeeklyPattern.Count > 0 && sleepData.Insights.Count > 0)
+                            return sleepData;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    _lastAiError = ex.Message;
+                    _logger.LogWarning(ex, "Sleep analysis JSON parse failed on attempt {Attempt}", attempt + 1);
                 }
             }
-            catch { /* fall through */ }
 
-            return GetDefaultSleepData();
+            throw new InvalidOperationException(_lastAiError ?? "Groq AI did not return a valid sleep analysis JSON.");
         }
 
         private SleepData GetDefaultSleepData()

@@ -159,7 +159,7 @@ namespace MedLinkPortal.Controllers
             return Json(new { success = true });
         }
 
-        public async Task<IActionResult> AIAnalysis()
+        public async Task<IActionResult> AIAnalysis(bool refresh = false)
         {
             var user = await _userManager.GetUserAsync(User);
             var patientName = user != null ? $"{user.FirstName} {user.LastName}".Trim() : "Patient";
@@ -168,41 +168,49 @@ namespace MedLinkPortal.Controllers
             var model = await GetBaseModelAsync();
             model.ActiveTab = "overview";
 
-            // Try to retrieve health input from TempData (set by ProcessHealthAnalysis)
-            var hasInput = TempData.ContainsKey("HealthInputAge");
-
-            if (hasInput)
+            HealthAnalysisInput? input = null;
+            if (TempData["HealthInputJson"] is string inputJson && !string.IsNullOrWhiteSpace(inputJson))
             {
-                var input = new HealthAnalysisInput
-                {
-                    Age = TempData["HealthInputAge"] is int a ? a : 25,
-                    Weight = TempData["HealthInputWeight"] is double w ? w : 70,
-                    Height = TempData["HealthInputHeight"] is double h ? h : 170,
-                    Gender = TempData["HealthInputGender"] as string ?? "Male",
-                    ActivityLevel = TempData["HealthInputActivity"] as string ?? "moderate",
-                    DietPreference = TempData["HealthInputDiet"] as string ?? "balanced",
-                    Symptoms = TempData["HealthInputSymptoms"] as string ?? "",
-                    HealthGoals = TempData["HealthInputGoals"] as string ?? ""
-                };
-                var pName = TempData["HealthPatientName"] as string ?? patientName;
+                try { input = System.Text.Json.JsonSerializer.Deserialize<HealthAnalysisInput>(inputJson); } catch { }
+            }
 
-                // Store in cache so sleep map can also use the same input
-                _cache.Set($"health_input_{user?.Id}", input, TimeSpan.FromHours(24));
+            if (input == null && user != null)
+            {
+                _cache.TryGetValue($"health_input_{user.Id}", out input);
+            }
 
-                try
+            if (input != null)
+            {
+                if (user != null)
+                    _cache.Set($"health_input_{user.Id}", input, TimeSpan.FromHours(24));
+
+                var reportCacheKey = $"health_report_{user?.Id ?? "anon"}";
+                if (!refresh && _cache.TryGetValue(reportCacheKey, out AIHealthReport? cachedReport) && cachedReport != null && cachedReport.IsAiGenerated)
                 {
-                    model.AIReport = await _aiChatService.GenerateHealthAnalysisAsync(input, pName);
+                    model.AIReport = cachedReport;
                 }
-                catch (Exception ex)
+                else
                 {
-                    _logger.LogError(ex, "AI health analysis generation failed");
-                    model.AIReport = GetDefaultAIReport(model.HealthVitals);
+                    try
+                    {
+                        var aiReport = await _aiChatService.GenerateHealthAnalysisAsync(input, patientName);
+                        _cache.Set(reportCacheKey, aiReport, TimeSpan.FromHours(12));
+                        model.AIReport = aiReport;
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.LogError(ex, "AI health analysis generation failed");
+                        model.AIReport = new AIHealthReport
+                        {
+                            IsAiGenerated = false,
+                            AiError = ex.Message
+                        };
+                    }
                 }
             }
             else
             {
-                // No input provided — show generic report
-                model.AIReport = GetDefaultAIReport(model.HealthVitals);
+                model.AIReport = null;
             }
 
             return View(model);
@@ -249,23 +257,19 @@ namespace MedLinkPortal.Controllers
 
             AIHealthReport report;
 
-            // Try to get real cached analysis
-            if (_cache.TryGetValue($"health_input_{user.Id}", out HealthAnalysisInput cachedInput))
+            // Try to get real cached AI report or regenerate from real AI
+            if (_cache.TryGetValue($"health_report_{user.Id}", out AIHealthReport? cachedReport) && cachedReport != null && cachedReport.IsAiGenerated)
             {
-                try
-                {
-                    report = await _aiChatService.GenerateHealthAnalysisAsync(cachedInput, patientName);
-                }
-                catch
-                {
-                    var model = await GetBaseModelAsync();
-                    report = GetDefaultAIReport(model.HealthVitals);
-                }
+                report = cachedReport;
+            }
+            else if (_cache.TryGetValue($"health_input_{user.Id}", out HealthAnalysisInput? cachedInput) && cachedInput != null)
+            {
+                report = await _aiChatService.GenerateHealthAnalysisAsync(cachedInput, patientName);
+                _cache.Set($"health_report_{user.Id}", report, TimeSpan.FromHours(12));
             }
             else
             {
-                var model = await GetBaseModelAsync();
-                report = GetDefaultAIReport(model.HealthVitals);
+                return RedirectToAction("HealthAnalysisInput");
             }
 
             var pdfBytes = _reportService.GenerateReport(report, patientName);
@@ -284,19 +288,25 @@ namespace MedLinkPortal.Controllers
         public async Task<IActionResult> ProcessHealthAnalysis(HealthAnalysisInput input)
         {
             var user = await _userManager.GetUserAsync(User);
-            var patientName = user != null ? $"{user.FirstName} {user.LastName}".Trim() : "Patient";
-            if (string.IsNullOrWhiteSpace(patientName)) patientName = "Patient";
 
-            // Store input in TempData for use in AIProcessing page (passed through to AIAnalysis)
-            TempData["HealthInputAge"] = input.Age;
-            TempData["HealthInputWeight"] = input.Weight;
-            TempData["HealthInputHeight"] = input.Height;
-            TempData["HealthInputGender"] = input.Gender;
-            TempData["HealthInputActivity"] = input.ActivityLevel;
-            TempData["HealthInputDiet"] = input.DietPreference;
-            TempData["HealthInputSymptoms"] = input.Symptoms;
-            TempData["HealthInputGoals"] = input.HealthGoals;
-            TempData["HealthPatientName"] = patientName;
+            if (input.Age <= 0) input.Age = 25;
+            if (input.Weight <= 0) input.Weight = 70;
+            if (input.Height <= 0) input.Height = 170;
+            input.Gender ??= "Male";
+            input.ActivityLevel ??= "moderate";
+            input.DietPreference ??= "balanced";
+            input.Symptoms ??= "";
+            input.HealthGoals ??= "";
+
+            if (user != null)
+            {
+                _cache.Set($"health_input_{user.Id}", input, TimeSpan.FromHours(24));
+                _cache.Remove($"health_report_{user.Id}");
+                _cache.Remove($"sleep_data_{user.Id}");
+            }
+
+            // Store serialized JSON string in TempData (avoids CookieTempDataProvider double serialization crash)
+            TempData["HealthInputJson"] = System.Text.Json.JsonSerializer.Serialize(input);
 
             return RedirectToAction("AIProcessing");
         }
@@ -306,21 +316,12 @@ namespace MedLinkPortal.Controllers
             var model = await GetBaseModelAsync();
             model.ActiveTab = "overview";
 
-            // Keep TempData alive through the processing animation redirect
-            TempData.Keep("HealthInputAge");
-            TempData.Keep("HealthInputWeight");
-            TempData.Keep("HealthInputHeight");
-            TempData.Keep("HealthInputGender");
-            TempData.Keep("HealthInputActivity");
-            TempData.Keep("HealthInputDiet");
-            TempData.Keep("HealthInputSymptoms");
-            TempData.Keep("HealthInputGoals");
-            TempData.Keep("HealthPatientName");
+            TempData.Keep("HealthInputJson");
 
             return View(model);
         }
 
-        public async Task<IActionResult> SleepMap()
+        public async Task<IActionResult> SleepMap(bool refresh = false)
         {
             var user = await _userManager.GetUserAsync(User);
             var patientName = user != null ? $"{user.FirstName} {user.LastName}".Trim() : "Patient";
@@ -329,25 +330,22 @@ namespace MedLinkPortal.Controllers
             var model = await GetBaseModelAsync();
             model.ActiveTab = "overview";
 
-            SleepData sleepData;
+            var sleepCacheKey = $"sleep_data_{user?.Id ?? "anon"}";
+            SleepData? sleepData = null;
 
-            // Try to get cached health input from previous analysis
-            if (user != null && _cache.TryGetValue($"health_input_{user.Id}", out HealthAnalysisInput cachedInput))
+            if (!refresh && _cache.TryGetValue(sleepCacheKey, out SleepData? cachedSleep) && cachedSleep != null && cachedSleep.IsAiGenerated)
             {
-                try
-                {
-                    sleepData = await _aiChatService.GenerateSleepAnalysisAsync(cachedInput, patientName);
-                }
-                catch (Exception ex)
-                {
-                    _logger.LogError(ex, "AI sleep analysis generation failed");
-                    sleepData = GetDefaultSleepDataFallback();
-                }
+                sleepData = cachedSleep;
             }
             else
             {
-                // No cached input — build a default input from user profile data
-                var defaultInput = new HealthAnalysisInput
+                HealthAnalysisInput? input = null;
+                if (user != null)
+                {
+                    _cache.TryGetValue($"health_input_{user.Id}", out input);
+                }
+
+                input ??= new HealthAnalysisInput
                 {
                     Age = user?.DateOfBirth.HasValue == true ? Math.Max(1, (int)((DateTime.Now - user.DateOfBirth.Value).TotalDays / 365)) : 25,
                     Weight = 70,
@@ -361,12 +359,17 @@ namespace MedLinkPortal.Controllers
 
                 try
                 {
-                    sleepData = await _aiChatService.GenerateSleepAnalysisAsync(defaultInput, patientName);
+                    sleepData = await _aiChatService.GenerateSleepAnalysisAsync(input, patientName);
+                    _cache.Set(sleepCacheKey, sleepData, TimeSpan.FromHours(12));
                 }
                 catch (Exception ex)
                 {
-                    _logger.LogError(ex, "AI sleep analysis generation failed (default)");
-                    sleepData = GetDefaultSleepDataFallback();
+                    _logger.LogError(ex, "AI sleep analysis generation failed");
+                    sleepData = new SleepData
+                    {
+                        IsAiGenerated = false,
+                        AiError = ex.Message
+                    };
                 }
             }
 

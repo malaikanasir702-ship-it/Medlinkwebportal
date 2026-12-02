@@ -1,235 +1,267 @@
 @model MedLinkPortal.Models.PatientDashboardModel
 @{
     Layout = "_DashboardLayout";
-    ViewData["Title"] = "Neural Health Analysis";
+    ViewData["Title"] = "AI Health Analysis";
     ViewData["HeaderTitle"] = "Diagnostics Dashboard";
-    ViewData["HeaderSubtitle"] = "Neural Core V2.4 Deep Learning Insights";
+    ViewData["HeaderSubtitle"] = "Real-time clinical intelligence powered by Groq AI";
     var report = Model.AIReport;
 }
 
-<div class="grid grid-cols-12 gap-8">
-
-    @if (report.ResilienceTrend == "—")
-    {
-        <!-- CTA Banner: No personalized input yet -->
-        <div class="col-span-12">
-            <div class="bg-gradient-to-r from-blue-600 to-indigo-600 rounded-[2rem] p-6 flex flex-col md:flex-row items-center justify-between gap-4 shadow-xl">
-                <div class="flex items-center gap-4">
-                    <div class="w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center">
-                        <i data-lucide="brain" class="w-6 h-6 text-white"></i>
-                    </div>
-                    <div>
-                        <h3 class="text-white font-semibold text-base">Get Your Personalized AI Analysis</h3>
-                        <p class="text-blue-100 text-xs font-medium mt-0.5">Enter your biometrics for a fully personalized diet plan, health score, and AI recommendations.</p>
-                    </div>
-                </div>
-                <a href="@Url.Action("HealthAnalysisInput", "Dashboard")" class="shrink-0 px-6 py-3 bg-white text-blue-700 rounded-xl font-bold text-xs uppercase tracking-widest hover:bg-blue-50 transition-all shadow-lg">
-                    Start Analysis →
-                </a>
+<div class="max-w-6xl mx-auto py-6 px-4 space-y-6 pb-12">
+    <!-- Corporate Header -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200/70 pb-5">
+        <div>
+            <div class="flex items-center gap-2 mb-1">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                <span class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Groq AI · openai/gpt-oss-120b</span>
             </div>
-        </div>
-    }
-    <div class="col-span-12 xl:col-span-8 space-y-8">
-        <!-- Main Health Score Card -->
-        <div class="bg-black rounded-[3rem] p-8 md:p-12 text-white shadow-2xl relative overflow-hidden group">
-            <div class="absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,rgba(59,130,246,0.1),transparent)] group-hover:opacity-60 transition-opacity"></div>
-            <div class="absolute -right-20 -top-20 w-80 h-80 bg-blue-600/20 rounded-full blur-[100px]"></div>
-            
-            <div class="relative z-10 flex flex-col md:flex-row items-center gap-12">
-                <div class="relative w-64 h-64 flex-shrink-0">
-                    <svg class="w-full h-full transform -rotate-90">
-                        <circle cx="128" cy="128" r="110" stroke="currentColor" stroke-width="8" fill="transparent" class="text-white/5" />
-                        <circle cx="128" cy="128" r="110" stroke="currentColor" stroke-width="14" fill="transparent" stroke-dasharray="691" stroke-dashoffset="@(691 - (691 * report.OverallScore / 100))" class="text-emerald-400 drop-shadow-[0_0_15px_rgba(52,211,153,0.5)]" stroke-linecap="round" />
-                    </svg>
-                    <div class="absolute inset-0 flex flex-col items-center justify-center">
-                        <span class="text-7xl font-semibold tracking-tighter">@report.OverallScore</span>
-                        <span class="text-[10px] font-semibold text-emerald-400 uppercase tracking-[0.3em] mt-2">@report.StatusLabel</span>
-                    </div>
-                </div>
-
-                <div class="flex-1 text-center md:text-left">
-                    <div class="inline-flex items-center gap-2 bg-blue-500/10 border border-blue-500/20 px-4 py-2 rounded-full text-[10px] font-semibold uppercase tracking-[0.2em] mb-6 text-blue-400">
-                        <span class="w-2 h-2 rounded-full bg-blue-400 animate-pulse"></span>
-                        AI Analysis Complete
-                    </div>
-                    <h2 class="text-4xl md:text-5xl font-semibold mb-6 tracking-tight leading-tight">Health Index <span class="text-blue-400">Validated.</span></h2>
-                    <p class="text-slate-400 text-lg font-medium leading-relaxed mb-8 max-w-2xl">
-                        @report.Summary
-                    </p>
-                    
-                    <div class="flex flex-wrap items-center gap-6">
-                        <div class="px-6 py-3 bg-white/5 rounded-2xl border border-white/10 flex items-center gap-4">
-                            <span class="text-3xl font-semibold text-emerald-400">@report.ResilienceTrend</span>
-                            <span class="text-[10px] font-bold text-slate-500 uppercase tracking-widest leading-tight">Resilience<br>Trend</span>
-                        </div>
-                        <div class="px-6 py-3 bg-white/5 rounded-2xl border border-white/10 flex items-center gap-4">
-                            <span class="text-3xl font-semibold text-blue-400">Groq AI</span>
-                            <span class="text-[10px] font-bold text-slate-500 uppercase tracking-widest leading-tight">Powered<br>By</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
+            <h1 class="text-2xl font-bold text-slate-900 tracking-tight">
+                AI Health <span class="text-blue-600">Analysis</span>
+            </h1>
+            <p class="text-slate-500 text-sm mt-0.5">
+                Personalized clinical summary, nutritional strategy, and biometric guidance.
+            </p>
         </div>
 
-        <!-- Section 2: Personal Diet Plan (NEW) -->
-        <div class="bg-white rounded-[3rem] p-10 border border-slate-100 shadow-xl overflow-hidden relative">
-            <div class="flex items-center justify-between mb-10">
-                <h3 class="text-2xl font-semibold text-slate-900 flex items-center gap-4">
-                    <div class="w-12 h-12 rounded-2xl bg-amber-50 flex items-center justify-center text-amber-600">
-                        <i data-lucide="utensils" class="w-6 h-6"></i>
-                    </div>
-                    AI Generated Diet Plan
-                </h3>
-                <span class="px-4 py-1.5 bg-slate-100 text-slate-500 rounded-full text-[9px] font-semibold uppercase tracking-[0.2em]">Next 24 Hours</span>
-            </div>
-
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                @foreach (var meal in report.DietPlan)
-                {
-                    <div class="p-6 rounded-[2rem] bg-slate-50 border border-slate-100 group hover:bg-white hover:shadow-2xl hover:border-transparent transition-all">
-                        <div class="w-10 h-10 rounded-xl bg-white flex items-center justify-center mb-6 group-hover:scale-110 transition-transform shadow-sm">
-                            <i data-lucide="@meal.Icon" class="w-5 h-5 text-amber-500"></i>
-                        </div>
-                        <p class="text-[10px] font-semibold text-slate-400 uppercase tracking-widest mb-2">@meal.MealTime</p>
-                        <h4 class="font-bold text-slate-900 text-sm mb-3">@meal.FoodItems</h4>
-                        <p class="text-[10px] font-bold text-amber-600 bg-amber-50 px-3 py-1 rounded-lg inline-block">@meal.NutritionalValue</p>
-                    </div>
-                }
-            </div>
-        </div>
-
-        <!-- Section 3: Vitals Deep Dive -->
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-            @foreach (var vital in report.Vitals)
+        <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+            <a href="@Url.Action("HealthAnalysisInput", "Dashboard")"
+               class="inline-flex items-center gap-2 px-3.5 py-2.5 bg-white border border-slate-200 text-slate-700 rounded-xl text-xs font-semibold hover:bg-slate-50 transition-all shadow-sm">
+                <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-blue-600"></i>
+                <span>Recalibrate</span>
+            </a>
+            @if (report != null && report.IsAiGenerated)
             {
-                <div class="bg-white rounded-[2.5rem] p-8 border border-slate-100 shadow-sm hover:shadow-2xl transition-all group overflow-hidden relative">
-                    <div class="relative z-10">
-                        <div class="flex items-start justify-between mb-8">
-                            <div class="w-14 h-14 rounded-2xl @GetVitalBgColor(vital.Color) flex items-center justify-center shadow-lg @GetVitalTextColor(vital.Color) ring-4 ring-white">
-                                <i data-lucide="@vital.Icon" class="w-7 h-7"></i>
-                            </div>
-                            <div class="text-right">
-                                <p class="text-[10px] font-semibold text-slate-400 uppercase tracking-widest mb-1">Status</p>
-                                <p class="text-sm font-semibold @GetVitalTextColor(vital.Color)">@(vital.Trend == "up" ? "Improving" : vital.Trend == "down" ? "Monitor" : "Stable")</p>
-                            </div>
-                        </div>
-
-                        <div class="mb-8">
-                            <p class="text-xs font-bold text-slate-400 uppercase tracking-widest mb-2">@vital.Label</p>
-                            <div class="flex items-baseline gap-2">
-                                <h4 class="text-4xl font-semibold text-slate-900">@vital.Value</h4>
-                                <span class="text-lg font-bold text-slate-300">@vital.Unit</span>
-                            </div>
-                        </div>
-
-                        <div class="p-5 rounded-2xl bg-slate-50 border border-slate-100 relative group-hover:bg-blue-50/50 transition-colors">
-                            <h5 class="text-[10px] font-semibold text-blue-600 uppercase tracking-widest mb-3 flex items-center gap-2">
-                                <i data-lucide="brain" class="w-3 h-3"></i> AI Insight
-                            </h5>
-                            <p class="text-xs text-slate-600 leading-relaxed font-medium">
-                                @vital.Label is at @vital.Value @vital.Unit — trending @vital.Trend. This metric is factored into your overall health score and personalized recommendations.
-                            </p>
-                        </div>
-                    </div>
-                </div>
+                <a href="@Url.Action("AIAnalysis", "Dashboard", new { refresh = true })"
+                   class="inline-flex items-center gap-2 px-3.5 py-2.5 bg-white border border-slate-200 text-slate-700 rounded-xl text-xs font-semibold hover:bg-slate-50 transition-all shadow-sm">
+                    <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-emerald-600"></i>
+                    <span>Regenerate</span>
+                </a>
+                <a href="@Url.Action("DownloadReport", "Dashboard")"
+                   class="inline-flex items-center gap-2 px-4 py-2.5 bg-black text-white rounded-xl text-xs font-semibold hover:bg-blue-600 transition-all shadow-sm">
+                    <i data-lucide="file-down" class="w-3.5 h-3.5"></i>
+                    <span>Download PDF</span>
+                </a>
             }
         </div>
     </div>
 
-    <!-- Right Column: Daily Tips & Next Steps -->
-    <div class="col-span-12 xl:col-span-4 space-y-8">
-        <!-- Daily Useful Tips -->
-        <div class="bg-white rounded-[3rem] p-8 border border-slate-100 shadow-xl relative overflow-hidden">
-            <h3 class="text-xl font-semibold text-slate-900 mb-8 flex items-center gap-3">
-                <div class="w-10 h-10 rounded-xl bg-blue-50 flex items-center justify-center text-blue-600">
-                    <i data-lucide="sparkles" class="w-5 h-5"></i>
-                </div>
-                Daily AI Health Tips
-            </h3>
-
-            <div class="space-y-6">
-                @foreach (var tip in report.DailyTips)
-                {
-                    <div class="p-6 rounded-3xl bg-slate-50 hover:bg-white hover:shadow-lg border border-transparent hover:border-slate-100 transition-all group">
-                        <div class="flex items-center gap-4 mb-4">
-                            <div class="w-8 h-8 rounded-lg bg-white flex items-center justify-center shadow-sm @GetVitalTextColor(tip.Color)">
-                                <i data-lucide="@tip.Icon" class="w-4 h-4"></i>
-                            </div>
-                            <h4 class="font-semibold text-slate-900 text-sm">@tip.Title</h4>
-                        </div>
-                        <p class="text-xs text-slate-500 leading-relaxed font-medium">@tip.Description</p>
-                    </div>
-                }
+    @if (report == null)
+    {
+        <div class="bg-white rounded-2xl p-10 border border-slate-200/80 shadow-sm text-center max-w-xl mx-auto">
+            <div class="w-14 h-14 bg-blue-50 text-blue-600 border border-blue-100 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                <i data-lucide="brain" class="w-7 h-7"></i>
             </div>
-        </div>
-
-        <!-- Clinical Protocols & Report Download -->
-        <div class="bg-black rounded-[3rem] p-8 text-white shadow-2xl relative overflow-hidden">
-            <div class="absolute -right-10 -bottom-10 w-40 h-40 bg-blue-600/10 rounded-full blur-3xl"></div>
-            
-            <h3 class="text-xl font-semibold mb-8 flex items-center gap-3">
-                <i data-lucide="shield-check" class="text-emerald-400 w-6 h-6"></i>
-                Clinical Protocol
-            </h3>
-
-            <div class="space-y-6 mb-12">
-                @foreach (var protocol in report.Protocols)
-                {
-                    <div class="relative pl-8 before:absolute before:left-0 before:top-2 before:bottom-2 before:w-0.5 before:bg-white/10">
-                        <div class="absolute left-[-3px] top-2 w-2 h-2 rounded-full @GetVitalBgColor(protocol.Color) shadow-[0_0_10px_rgba(255,255,255,0.3)]"></div>
-                        <h5 class="font-semibold text-sm mb-2 text-white/90">@protocol.Title</h5>
-                        <p class="text-[11px] text-slate-400 leading-relaxed mb-3">@protocol.Description</p>
-                        @if (protocol.ActionText == "View Sleep Map")
-                        {
-                            <a href="@Url.Action("SleepMap", "Dashboard")" class="text-[9px] font-semibold text-blue-400 uppercase tracking-widest hover:text-white transition-colors">@protocol.ActionText <i data-lucide="arrow-right" class="w-2 h-2 ml-1 inline-block"></i></a>
-                        }
-                        else if (protocol.ActionText == "Set Reminder")
-                        {
-                            <a href="@Url.Action("SetReminder", "Dashboard")" class="text-[9px] font-semibold text-blue-400 uppercase tracking-widest hover:text-white transition-colors">@protocol.ActionText <i data-lucide="arrow-right" class="w-2 h-2 ml-1 inline-block"></i></a>
-                        }
-                        else
-                        {
-                            <button class="text-[9px] font-semibold text-blue-400 uppercase tracking-widest hover:text-white transition-colors">@protocol.ActionText <i data-lucide="arrow-right" class="w-2 h-2 ml-1 inline-block"></i></button>
-                        }
-                    </div>
-                }
-            </div>
-
-            <a href="@Url.Action("DownloadReport", "Dashboard")" class="w-full py-5 bg-white text-slate-900 rounded-2xl font-semibold text-xs uppercase tracking-[0.2em] shadow-xl hover:bg-blue-600 hover:text-white transition-all flex items-center justify-center gap-3">
-                <i data-lucide="file-down" class="w-4 h-4"></i>
-                Download Neural Report
-            </a>
-            <p class="mt-6 text-center text-[9px] font-semibold text-slate-500 uppercase tracking-widest">
-                ID: NC-@(DateTime.Now.ToString("yyyyMMdd"))-ALPHA
+            <h2 class="text-lg font-bold text-slate-900 mb-1">Biometric Calibration Required</h2>
+            <p class="text-xs text-slate-500 mb-6 leading-relaxed">
+                Enter your age, weight, height, diet, and goals so Groq AI can generate a real, personalized clinical analysis.
             </p>
+            <a href="@Url.Action("HealthAnalysisInput", "Dashboard")"
+               class="inline-flex items-center gap-2 px-5 py-2.5 bg-black text-white rounded-xl text-xs font-semibold hover:bg-blue-600 transition-all">
+                <span>Start Calibration</span>
+                <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+            </a>
         </div>
-    </div>
+    }
+    else if (!report.IsAiGenerated)
+    {
+        <div class="bg-white rounded-2xl p-8 border border-rose-200 shadow-sm text-center max-w-xl mx-auto">
+            <div class="w-12 h-12 bg-rose-50 text-rose-600 border border-rose-100 rounded-xl flex items-center justify-center mx-auto mb-4">
+                <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+            </div>
+            <h2 class="text-base font-bold text-slate-900 mb-1">Groq AI Analysis Failed</h2>
+            <p class="text-xs text-slate-500 mb-5 break-words">@(report.AiError ?? "Unable to reach Groq AI service.")</p>
+            <div class="flex items-center justify-center gap-3">
+                <a href="@Url.Action("AIAnalysis", "Dashboard", new { refresh = true })"
+                   class="inline-flex items-center gap-2 px-5 py-2.5 bg-black text-white rounded-xl text-xs font-semibold hover:bg-blue-600 transition-all">
+                    <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                    <span>Retry Analysis</span>
+                </a>
+                <a href="@Url.Action("HealthAnalysisInput", "Dashboard")"
+                   class="inline-flex items-center gap-2 px-4 py-2.5 bg-slate-100 text-slate-700 rounded-xl text-xs font-semibold hover:bg-slate-200 transition-all">
+                    <span>Edit Inputs</span>
+                </a>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
+            <div class="xl:col-span-8 space-y-6">
+                <!-- Main Health Score Card (Jet Black) -->
+                <div class="bg-black rounded-2xl p-6 text-white border border-neutral-800 shadow-sm">
+                    <div class="flex flex-col sm:flex-row items-center gap-6">
+                        <div class="relative w-36 h-36 shrink-0">
+                            <svg class="w-full h-full transform -rotate-90" viewBox="0 0 144 144">
+                                <circle cx="72" cy="72" r="60" stroke="currentColor" stroke-width="8" fill="transparent" class="text-white/10" />
+                                <circle cx="72" cy="72" r="60" stroke="currentColor" stroke-width="10" fill="transparent"
+                                        stroke-dasharray="377" stroke-dashoffset="@(377 - (377 * Math.Clamp(report.OverallScore, 0, 100) / 100))"
+                                        class="text-emerald-400" stroke-linecap="round" />
+                            </svg>
+                            <div class="absolute inset-0 flex flex-col items-center justify-center">
+                                <span class="text-3xl font-bold tracking-tight tabular-nums">@report.OverallScore</span>
+                                <span class="text-[10px] font-semibold text-emerald-400 uppercase tracking-wider mt-0.5">@report.StatusLabel</span>
+                            </div>
+                        </div>
+
+                        <div class="flex-1 text-center sm:text-left space-y-3">
+                            <div class="inline-flex items-center gap-1.5 bg-white/10 border border-white/10 px-2.5 py-1 rounded-full text-[10px] font-semibold uppercase tracking-wider text-blue-300">
+                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                                <span>Live Groq AI Output</span>
+                            </div>
+                            <h2 class="text-xl font-bold tracking-tight">Health Index <span class="text-blue-400">Validated</span></h2>
+                            <p class="text-slate-300 text-xs leading-relaxed">@report.Summary</p>
+
+                            <div class="flex flex-wrap items-center justify-center sm:justify-start gap-3 pt-1">
+                                <div class="px-3.5 py-2 bg-white/5 rounded-xl border border-white/10 flex items-center gap-2.5">
+                                    <span class="text-base font-bold text-emerald-400 tabular-nums">@report.ResilienceTrend</span>
+                                    <span class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">Resilience</span>
+                                </div>
+                                <div class="px-3.5 py-2 bg-white/5 rounded-xl border border-white/10 flex items-center gap-2">
+                                    <span class="text-xs font-bold text-blue-400">openai/gpt-oss-120b</span>
+                                    <span class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">Groq AI</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Diet Plan -->
+                <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm space-y-4">
+                    <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-8 h-8 rounded-lg bg-amber-50 flex items-center justify-center text-amber-600">
+                                <i data-lucide="utensils" class="w-4 h-4"></i>
+                            </div>
+                            <h3 class="text-base font-bold text-slate-900">AI Generated Diet Plan</h3>
+                        </div>
+                        <span class="px-2.5 py-1 bg-slate-100 text-slate-600 rounded-lg text-[10px] font-semibold uppercase tracking-wider">24h Plan</span>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+                        @foreach (var meal in report.DietPlan)
+                        {
+                            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/70 space-y-2">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">@meal.MealTime</span>
+                                    <i data-lucide="@meal.Icon" class="w-4 h-4 text-amber-500"></i>
+                                </div>
+                                <h4 class="font-semibold text-slate-900 text-xs leading-snug">@meal.FoodItems</h4>
+                                <span class="inline-block text-[10px] font-semibold text-amber-700 bg-amber-50 border border-amber-200/60 px-2 py-0.5 rounded-md">@meal.NutritionalValue</span>
+                            </div>
+                        }
+                    </div>
+                </div>
+
+                <!-- Vitals Grid -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    @foreach (var vital in report.Vitals)
+                    {
+                        <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm space-y-3">
+                            <div class="flex items-center justify-between">
+                                <div class="w-9 h-9 rounded-xl @GetVitalBgColor(vital.Color) flex items-center justify-center @GetVitalTextColor(vital.Color)">
+                                    <i data-lucide="@vital.Icon" class="w-4 h-4"></i>
+                                </div>
+                                <span class="text-[11px] font-semibold @GetVitalTextColor(vital.Color)">
+                                    @(vital.Trend == "up" ? "Improving" : vital.Trend == "down" ? "Monitor" : "Stable")
+                                </span>
+                            </div>
+
+                            <div>
+                                <p class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">@vital.Label</p>
+                                <div class="flex items-baseline gap-1.5 mt-0.5">
+                                    <h4 class="text-2xl font-bold text-slate-900 tabular-nums">@vital.Value</h4>
+                                    <span class="text-xs font-semibold text-slate-400">@vital.Unit</span>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <!-- Right Column: Tips & Clinical Protocols -->
+            <div class="xl:col-span-4 space-y-5">
+                <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm space-y-4">
+                    <div class="flex items-center gap-2.5 pb-3 border-b border-slate-100">
+                        <div class="w-8 h-8 rounded-lg bg-blue-50 flex items-center justify-center text-blue-600">
+                            <i data-lucide="sparkles" class="w-4 h-4"></i>
+                        </div>
+                        <h3 class="text-base font-bold text-slate-900">Daily AI Health Tips</h3>
+                    </div>
+
+                    <div class="space-y-3">
+                        @foreach (var tip in report.DailyTips)
+                        {
+                            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/60 space-y-1.5">
+                                <div class="flex items-center gap-2">
+                                    <i data-lucide="@tip.Icon" class="w-4 h-4 @GetVitalTextColor(tip.Color)"></i>
+                                    <h4 class="font-bold text-slate-900 text-xs">@tip.Title</h4>
+                                </div>
+                                <p class="text-xs text-slate-600 leading-relaxed">@tip.Description</p>
+                            </div>
+                        }
+                    </div>
+                </div>
+
+                <!-- Clinical Protocols (Jet Black) -->
+                <div class="bg-black rounded-2xl p-5 text-white border border-neutral-800 shadow-sm space-y-4">
+                    <h3 class="text-sm font-bold flex items-center gap-2 pb-3 border-b border-white/10">
+                        <i data-lucide="shield-check" class="text-emerald-400 w-4 h-4"></i>
+                        <span>Clinical Protocols</span>
+                    </h3>
+
+                    <div class="space-y-4">
+                        @foreach (var protocol in report.Protocols)
+                        {
+                            <div class="pl-3.5 border-l-2 border-white/15 space-y-1">
+                                <h5 class="font-semibold text-xs text-white">@protocol.Title</h5>
+                                <p class="text-[11px] text-slate-300 leading-relaxed">@protocol.Description</p>
+                                @if (protocol.ActionText == "View Sleep Map")
+                                {
+                                    <a href="@Url.Action("SleepMap", "Dashboard")" class="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-400 hover:text-white transition-colors">
+                                        <span>@protocol.ActionText</span>
+                                        <i data-lucide="arrow-right" class="w-3 h-3"></i>
+                                    </a>
+                                }
+                                else if (protocol.ActionText == "Set Reminder")
+                                {
+                                    <a href="@Url.Action("SetReminder", "Dashboard")" class="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-400 hover:text-white transition-colors">
+                                        <span>@protocol.ActionText</span>
+                                        <i data-lucide="arrow-right" class="w-3 h-3"></i>
+                                    </a>
+                                }
+                            </div>
+                        }
+                    </div>
+
+                    <a href="@Url.Action("DownloadReport", "Dashboard")"
+                       class="w-full py-2.5 bg-white text-black rounded-xl font-semibold text-xs hover:bg-blue-600 hover:text-white transition-all flex items-center justify-center gap-2">
+                        <i data-lucide="file-down" class="w-4 h-4"></i>
+                        <span>Download PDF Report</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    }
 </div>
 
 @functions {
-    public string GetVitalBgColor(string color)
+    public string GetVitalBgColor(string color) => color switch
     {
-        return color switch
-        {
-            "rose" => "bg-rose-50",
-            "amber" => "bg-amber-50",
-            "emerald" => "bg-emerald-50",
-            "blue" => "bg-blue-50",
-            "indigo" => "bg-indigo-50",
-            _ => "bg-gray-50"
-        };
-    }
+        "rose" => "bg-rose-50",
+        "amber" => "bg-amber-50",
+        "emerald" => "bg-emerald-50",
+        "blue" => "bg-blue-50",
+        "indigo" => "bg-indigo-50",
+        _ => "bg-slate-100"
+    };
 
-    public string GetVitalTextColor(string color)
+    public string GetVitalTextColor(string color) => color switch
     {
-        return color switch
-        {
-            "rose" => "text-rose-500",
-            "amber" => "text-amber-500",
-            "emerald" => "text-emerald-500",
-            "blue" => "text-blue-500",
-            "indigo" => "text-indigo-500",
-            _ => "text-gray-500"
-        };
-    }
+        "rose" => "text-rose-600",
+        "amber" => "text-amber-600",
+        "emerald" => "text-emerald-600",
+        "blue" => "text-blue-600",
+        "indigo" => "text-indigo-600",
+        _ => "text-slate-600"
+    };
 }

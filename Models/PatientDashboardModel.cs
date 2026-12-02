@@ -65,6 +65,8 @@ namespace MedLinkPortal.Models
         public string StatusColor { get; set; }
         public string Summary { get; set; }
         public string ResilienceTrend { get; set; }
+        public bool IsAiGenerated { get; set; } = true;
+        public string? AiError { get; set; }
         public List<DashboardVital> Vitals { get; set; } = new List<DashboardVital>();
         public List<DailyTip> DailyTips { get; set; } = new List<DailyTip>();
         public List<MealPlan> DietPlan { get; set; } = new List<MealPlan>();
@@ -121,6 +123,8 @@ namespace MedLinkPortal.Models
     {
         public int OverallSleepScore { get; set; }
         public string SleepQuality { get; set; }
+        public bool IsAiGenerated { get; set; } = true;
+        public string? AiError { get; set; }
         public List<SleepDayData> WeeklyPattern { get; set; } = new List<SleepDayData>();
         public SleepStages SleepStages { get; set; }
         public CircadianRhythm CircadianData { get; set; }

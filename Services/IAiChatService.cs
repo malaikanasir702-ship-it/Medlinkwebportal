@@ -10,6 +10,10 @@ namespace MedLinkPortal.Services
         Task<List<AiChatMessage>> GetChatHistoryAsync(string userId);
         Task ClearHistoryAsync(string userId);
 
+        // Health Analysis AI
+        Task<AIHealthReport> GenerateHealthAnalysisAsync(HealthAnalysisInput input, string patientName);
+        Task<SleepData> GenerateSleepAnalysisAsync(HealthAnalysisInput input, string patientName);
+
         // Enterprise AI Layer
         Task<string> ExtractClinicalDataAsync(string fileUrl, string docType);
         Task<string> ClassifyMedicalDataAsync(string extractedJson);

@@ -161,43 +161,82 @@ namespace MedLinkPortal.Controllers
 
         public async Task<IActionResult> AIAnalysis()
         {
+            var user = await _userManager.GetUserAsync(User);
+            var patientName = user != null ? $"{user.FirstName} {user.LastName}".Trim() : "Patient";
+            if (string.IsNullOrWhiteSpace(patientName)) patientName = "Patient";
+
             var model = await GetBaseModelAsync();
             model.ActiveTab = "overview";
-            
-            // Mock dynamic data based on common health patterns if no input is provided
-            // In a real app, this would come from TempData/Session after ProcessHealthAnalysis
-            if (model.AIReport == null)
+
+            // Try to retrieve health input from TempData (set by ProcessHealthAnalysis)
+            var hasInput = TempData.ContainsKey("HealthInputAge");
+
+            if (hasInput)
             {
-                 model.AIReport = new AIHealthReport
+                var input = new HealthAnalysisInput
                 {
-                    OverallScore = 92,
-                    StatusLabel = "Excellent",
-                    StatusColor = "emerald",
-                    Summary = "Your health is trending positively. Based on your recent vitals, your cardiovascular resilience has improved by 8% this week.",
-                    ResilienceTrend = "+8%",
-                    Vitals = model.HealthVitals,
-                    DailyTips = new List<DailyTip>
-                    {
-                        new DailyTip { Title = "Hydration Focus", Description = "Biometric variance indicates a 12% dip in hydration during afternoon hours.", Icon = "droplets", Color = "blue" },
-                        new DailyTip { Title = "Sun Exposure", Description = "Maintain 15 mins of morning sun for Vitamin D synthesis and circadian rhythm alignment.", Icon = "sun", Color = "amber" },
-                        new DailyTip { Title = "Sleep Hygiene", Description = "Consistent 10 PM wind-down recommended for hormonal synergy.", Icon = "moon", Color = "indigo" }
-                    },
-                    DietPlan = new List<MealPlan>
-                    {
-                        new MealPlan { MealTime = "Breakfast", FoodItems = "Oatmeal with chia seeds, blueberries, and walnuts", NutritionalValue = "High Fiber, Omega-3", Icon = "coffee" },
-                        new MealPlan { MealTime = "Lunch", FoodItems = "Grilled chicken salad with avocado, kale, and lemon tahini dressing", NutritionalValue = "Lean Protein, Healthy Fats", Icon = "utensils" },
-                        new MealPlan { MealTime = "Dinner", FoodItems = "Baked salmon with roasted sweet potatoes and asparagus", NutritionalValue = "Protein, Vitamin A, Minerals", Icon = "fish" },
-                        new MealPlan { MealTime = "Snack", FoodItems = "Greek yogurt with a handful of almonds", NutritionalValue = "Probiotics, Protein", Icon = "apple" }
-                    },
-                    Protocols = new List<ClinicalProtocol>
-                    {
-                        new ClinicalProtocol { Title = "Z2 Endurance Work", Description = "Engage in 135 BPM cardio for 45 mins.", ActionText = "Set Reminder", Color = "emerald", Icon = "activity" },
-                        new ClinicalProtocol { Title = "Hormonal Synergy", Description = "Maintain consistent sleep cycle.", ActionText = "View Sleep Map", Color = "blue", Icon = "shield-plus" }
-                    }
+                    Age = TempData["HealthInputAge"] is int a ? a : 25,
+                    Weight = TempData["HealthInputWeight"] is double w ? w : 70,
+                    Height = TempData["HealthInputHeight"] is double h ? h : 170,
+                    Gender = TempData["HealthInputGender"] as string ?? "Male",
+                    ActivityLevel = TempData["HealthInputActivity"] as string ?? "moderate",
+                    DietPreference = TempData["HealthInputDiet"] as string ?? "balanced",
+                    Symptoms = TempData["HealthInputSymptoms"] as string ?? "",
+                    HealthGoals = TempData["HealthInputGoals"] as string ?? ""
                 };
+                var pName = TempData["HealthPatientName"] as string ?? patientName;
+
+                // Store in cache so sleep map can also use the same input
+                _cache.Set($"health_input_{user?.Id}", input, TimeSpan.FromHours(24));
+
+                try
+                {
+                    model.AIReport = await _aiChatService.GenerateHealthAnalysisAsync(input, pName);
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogError(ex, "AI health analysis generation failed");
+                    model.AIReport = GetDefaultAIReport(model.HealthVitals);
+                }
             }
-           
+            else
+            {
+                // No input provided — show generic report
+                model.AIReport = GetDefaultAIReport(model.HealthVitals);
+            }
+
             return View(model);
+        }
+
+        private AIHealthReport GetDefaultAIReport(List<DashboardVital> vitals)
+        {
+            return new AIHealthReport
+            {
+                OverallScore = 78,
+                StatusLabel = "Good",
+                StatusColor = "blue",
+                Summary = "Complete the Neural Input Matrix to receive your personalized AI health analysis. Your biometric data enables precise, multi-dimensional health insights.",
+                ResilienceTrend = "—",
+                Vitals = vitals ?? new List<DashboardVital>(),
+                DailyTips = new List<DailyTip>
+                {
+                    new DailyTip { Title = "Hydration Focus", Description = "Drink 2.5–3L of water daily for optimal cellular function and metabolic health.", Icon = "droplets", Color = "blue" },
+                    new DailyTip { Title = "Morning Sunlight", Description = "15 minutes of morning sun boosts Vitamin D and sets your circadian rhythm.", Icon = "sun", Color = "amber" },
+                    new DailyTip { Title = "Sleep Hygiene", Description = "Consistent 10 PM wind-down recommended for hormonal synergy and recovery.", Icon = "moon", Color = "indigo" }
+                },
+                DietPlan = new List<MealPlan>
+                {
+                    new MealPlan { MealTime = "Breakfast", FoodItems = "Oatmeal with chia seeds, boiled eggs, green tea", NutritionalValue = "High Fiber, Protein", Icon = "coffee" },
+                    new MealPlan { MealTime = "Lunch", FoodItems = "Grilled chicken, brown rice, salad with olive oil", NutritionalValue = "Lean Protein, Healthy Fats", Icon = "utensils" },
+                    new MealPlan { MealTime = "Dinner", FoodItems = "Daal, sabzi, 2 chapati, yogurt", NutritionalValue = "Iron, Vitamins, Probiotics", Icon = "moon" },
+                    new MealPlan { MealTime = "Snack", FoodItems = "Greek yogurt with almonds and honey", NutritionalValue = "Probiotics, Healthy Fats", Icon = "apple" }
+                },
+                Protocols = new List<ClinicalProtocol>
+                {
+                    new ClinicalProtocol { Title = "Daily Activity", Description = "Target 8,000 steps daily for cardiovascular resilience.", ActionText = "Set Reminder", Color = "emerald", Icon = "activity" },
+                    new ClinicalProtocol { Title = "Sleep Protocol", Description = "Consistent 7-8 hour sleep cycle for hormonal and metabolic health.", ActionText = "View Sleep Map", Color = "blue", Icon = "moon" }
+                }
+            };
         }
 
         public async Task<IActionResult> DownloadReport()
@@ -205,38 +244,32 @@ namespace MedLinkPortal.Controllers
             var user = await _userManager.GetUserAsync(User);
             if (user == null) return RedirectToAction("Login", "Account", new { area = "Identity" });
 
-            // Regenerate the same mock data for the report (in a real app, this would be fetched from DB)
-            var model = await GetBaseModelAsync();
-            var report = new AIHealthReport
-            {
-                OverallScore = 92,
-                StatusLabel = "Excellent",
-                StatusColor = "emerald",
-                Summary = "Your health is trending positively. Based on your recent vitals, your cardiovascular resilience has improved by 8% this week.",
-                ResilienceTrend = "+8%",
-                Vitals = model.HealthVitals,
-                DailyTips = new List<DailyTip>
-                {
-                    new DailyTip { Title = "Hydration Focus", Description = "Biometric variance indicates a 12% dip in hydration during afternoon hours.", Icon = "droplets", Color = "blue" },
-                    new DailyTip { Title = "Sun Exposure", Description = "Maintain 15 mins of morning sun for Vitamin D synthesis and circadian rhythm alignment.", Icon = "sun", Color = "amber" },
-                    new DailyTip { Title = "Sleep Hygiene", Description = "Consistent 10 PM wind-down recommended for hormonal synergy.", Icon = "moon", Color = "indigo" }
-                },
-                DietPlan = new List<MealPlan>
-                {
-                    new MealPlan { MealTime = "Breakfast", FoodItems = "Oatmeal with chia seeds, blueberries, and walnuts", NutritionalValue = "High Fiber, Omega-3", Icon = "coffee" },
-                    new MealPlan { MealTime = "Lunch", FoodItems = "Grilled chicken salad with avocado, kale, and lemon tahini dressing", NutritionalValue = "Lean Protein, Healthy Fats", Icon = "utensils" },
-                    new MealPlan { MealTime = "Dinner", FoodItems = "Baked salmon with roasted sweet potatoes and asparagus", NutritionalValue = "Protein, Vitamin A, Minerals", Icon = "fish" },
-                    new MealPlan { MealTime = "Snack", FoodItems = "Greek yogurt with a handful of almonds", NutritionalValue = "Probiotics, Protein", Icon = "apple" }
-                },
-                Protocols = new List<ClinicalProtocol>
-                {
-                    new ClinicalProtocol { Title = "Z2 Endurance Work", Description = "Engage in 135 BPM cardio for 45 mins.", ActionText = "Set Reminder", Color = "emerald", Icon = "activity" },
-                    new ClinicalProtocol { Title = "Hormonal Synergy", Description = "Maintain consistent sleep cycle.", ActionText = "View Sleep Map", Color = "blue", Icon = "shield-plus" }
-                }
-            };
+            var patientName = $"{user.FirstName} {user.LastName}".Trim();
+            if (string.IsNullOrWhiteSpace(patientName)) patientName = user.Email ?? "Patient";
 
-            var pdfBytes = _reportService.GenerateReport(report, $"{user.FirstName} {user.LastName}");
-            return File(pdfBytes, "application/pdf", $"NeuralReport_{DateTime.Now:yyyyMMdd}.pdf");
+            AIHealthReport report;
+
+            // Try to get real cached analysis
+            if (_cache.TryGetValue($"health_input_{user.Id}", out HealthAnalysisInput cachedInput))
+            {
+                try
+                {
+                    report = await _aiChatService.GenerateHealthAnalysisAsync(cachedInput, patientName);
+                }
+                catch
+                {
+                    var model = await GetBaseModelAsync();
+                    report = GetDefaultAIReport(model.HealthVitals);
+                }
+            }
+            else
+            {
+                var model = await GetBaseModelAsync();
+                report = GetDefaultAIReport(model.HealthVitals);
+            }
+
+            var pdfBytes = _reportService.GenerateReport(report, patientName);
+            return File(pdfBytes, "application/pdf", $"MedLink_HealthReport_{DateTime.Now:yyyyMMdd}.pdf");
         }
 
         public async Task<IActionResult> HealthAnalysisInput()
@@ -247,10 +280,24 @@ namespace MedLinkPortal.Controllers
         }
 
         [HttpPost]
+        [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting("ai")]
         public async Task<IActionResult> ProcessHealthAnalysis(HealthAnalysisInput input)
         {
-            // Here we would normally use a service to generate the AI report
-            // For now, we redirect to the processing animation which will then land on AIAnalysis
+            var user = await _userManager.GetUserAsync(User);
+            var patientName = user != null ? $"{user.FirstName} {user.LastName}".Trim() : "Patient";
+            if (string.IsNullOrWhiteSpace(patientName)) patientName = "Patient";
+
+            // Store input in TempData for use in AIProcessing page (passed through to AIAnalysis)
+            TempData["HealthInputAge"] = input.Age;
+            TempData["HealthInputWeight"] = input.Weight;
+            TempData["HealthInputHeight"] = input.Height;
+            TempData["HealthInputGender"] = input.Gender;
+            TempData["HealthInputActivity"] = input.ActivityLevel;
+            TempData["HealthInputDiet"] = input.DietPreference;
+            TempData["HealthInputSymptoms"] = input.Symptoms;
+            TempData["HealthInputGoals"] = input.HealthGoals;
+            TempData["HealthPatientName"] = patientName;
+
             return RedirectToAction("AIProcessing");
         }
 
@@ -258,66 +305,119 @@ namespace MedLinkPortal.Controllers
         {
             var model = await GetBaseModelAsync();
             model.ActiveTab = "overview";
+
+            // Keep TempData alive through the processing animation redirect
+            TempData.Keep("HealthInputAge");
+            TempData.Keep("HealthInputWeight");
+            TempData.Keep("HealthInputHeight");
+            TempData.Keep("HealthInputGender");
+            TempData.Keep("HealthInputActivity");
+            TempData.Keep("HealthInputDiet");
+            TempData.Keep("HealthInputSymptoms");
+            TempData.Keep("HealthInputGoals");
+            TempData.Keep("HealthPatientName");
+
             return View(model);
         }
 
         public async Task<IActionResult> SleepMap()
         {
+            var user = await _userManager.GetUserAsync(User);
+            var patientName = user != null ? $"{user.FirstName} {user.LastName}".Trim() : "Patient";
+            if (string.IsNullOrWhiteSpace(patientName)) patientName = "Patient";
+
             var model = await GetBaseModelAsync();
             model.ActiveTab = "overview";
-            
-            // Generate comprehensive mock sleep data
-            var sleepData = new SleepData
+
+            SleepData sleepData;
+
+            // Try to get cached health input from previous analysis
+            if (user != null && _cache.TryGetValue($"health_input_{user.Id}", out HealthAnalysisInput cachedInput))
             {
-                OverallSleepScore = 87,
-                SleepQuality = "Good",
-                WeeklyPattern = new List<SleepDayData>
+                try
                 {
-                    new SleepDayData { Date = "Feb 3", DayName = "Mon", TotalHours = 7.5, QualityScore = 85, BedTime = "10:30 PM", WakeTime = "6:00 AM", Interruptions = 2 },
-                    new SleepDayData { Date = "Feb 4", DayName = "Tue", TotalHours = 6.8, QualityScore = 78, BedTime = "11:15 PM", WakeTime = "6:00 AM", Interruptions = 3 },
-                    new SleepDayData { Date = "Feb 5", DayName = "Wed", TotalHours = 8.2, QualityScore = 92, BedTime = "10:00 PM", WakeTime = "6:15 AM", Interruptions = 1 },
-                    new SleepDayData { Date = "Feb 6", DayName = "Thu", TotalHours = 7.0, QualityScore = 80, BedTime = "11:00 PM", WakeTime = "6:00 AM", Interruptions = 2 },
-                    new SleepDayData { Date = "Feb 7", DayName = "Fri", TotalHours = 7.8, QualityScore = 88, BedTime = "10:20 PM", WakeTime = "6:10 AM", Interruptions = 1 },
-                    new SleepDayData { Date = "Feb 8", DayName = "Sat", TotalHours = 8.5, QualityScore = 94, BedTime = "10:00 PM", WakeTime = "6:30 AM", Interruptions = 0 },
-                    new SleepDayData { Date = "Feb 9", DayName = "Sun", TotalHours = 8.0, QualityScore = 90, BedTime = "10:15 PM", WakeTime = "6:15 AM", Interruptions = 1 }
-                },
-                SleepStages = new SleepStages
-                {
-                    RemPercentage = 22.5,
-                    DeepPercentage = 18.3,
-                    LightPercentage = 54.2,
-                    AwakePercentage = 5.0
-                },
-                CircadianData = new CircadianRhythm
-                {
-                    OptimalBedTime = "10:00 PM",
-                    OptimalWakeTime = "6:00 AM",
-                    CircadianAlignment = 92,
-                    Chronotype = "Morning Lark"
-                },
-                Insights = new List<SleepInsight>
-                {
-                    new SleepInsight { Title = "Consistent Sleep Schedule", Description = "Your bedtime variance is only 45 minutes. Maintaining this consistency optimizes circadian rhythm.", Icon = "clock", Priority = "High", Color = "emerald" },
-                    new SleepInsight { Title = "REM Sleep Optimization", Description = "REM sleep at 22.5% is within optimal range (20-25%). This supports memory consolidation and emotional regulation.", Icon = "brain", Priority = "Medium", Color = "blue" },
-                    new SleepInsight { Title = "Reduce Mid-Sleep Interruptions", Description = "Average 1.4 interruptions per night. Consider limiting fluid intake 2 hours before bed.", Icon = "alert-circle", Priority = "Medium", Color = "amber" },
-                    new SleepInsight { Title = "Weekend Sleep Extension", Description = "You sleep 30 mins longer on weekends. This suggests weekday sleep debt accumulation.", Icon = "calendar", Priority = "Low", Color = "slate" }
-                },
-                HygieneScore = new SleepHygieneScore
-                {
-                    OverallScore = 82,
-                    Factors = new List<HygieneFactor>
-                    {
-                        new HygieneFactor { Name = "Sleep Schedule Consistency", Score = 95, Status = "Excellent", Recommendation = "Maintain current bedtime routine" },
-                        new HygieneFactor { Name = "Sleep Duration", Score = 88, Status = "Good", Recommendation = "Aim for 8 hours consistently" },
-                        new HygieneFactor { Name = "Sleep Environment", Score = 75, Status = "Needs Improvement", Recommendation = "Reduce bedroom temperature to 65-68°F" },
-                        new HygieneFactor { Name = "Pre-Sleep Routine", Score = 70, Status = "Needs Improvement", Recommendation = "Avoid screens 1 hour before bed" },
-                        new HygieneFactor { Name = "Physical Activity", Score = 90, Status = "Excellent", Recommendation = "Continue regular exercise routine" }
-                    }
+                    sleepData = await _aiChatService.GenerateSleepAnalysisAsync(cachedInput, patientName);
                 }
-            };
-            
+                catch (Exception ex)
+                {
+                    _logger.LogError(ex, "AI sleep analysis generation failed");
+                    sleepData = GetDefaultSleepDataFallback();
+                }
+            }
+            else
+            {
+                // No cached input — build a default input from user profile data
+                var defaultInput = new HealthAnalysisInput
+                {
+                    Age = user?.DateOfBirth.HasValue == true ? Math.Max(1, (int)((DateTime.Now - user.DateOfBirth.Value).TotalDays / 365)) : 25,
+                    Weight = 70,
+                    Height = 170,
+                    Gender = user?.Gender ?? "Male",
+                    ActivityLevel = "moderate",
+                    DietPreference = "balanced",
+                    Symptoms = "",
+                    HealthGoals = "General wellness"
+                };
+
+                try
+                {
+                    sleepData = await _aiChatService.GenerateSleepAnalysisAsync(defaultInput, patientName);
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogError(ex, "AI sleep analysis generation failed (default)");
+                    sleepData = GetDefaultSleepDataFallback();
+                }
+            }
+
             ViewBag.SleepData = sleepData;
             return View(model);
+        }
+
+        private SleepData GetDefaultSleepDataFallback()
+        {
+            var today = DateTime.Now;
+            return new SleepData
+            {
+                OverallSleepScore = 79,
+                SleepQuality = "Fair",
+                CircadianData = new CircadianRhythm { Chronotype = "Intermediate", OptimalBedTime = "10:30 PM", OptimalWakeTime = "6:30 AM", CircadianAlignment = 82 },
+                SleepStages = new SleepStages { RemPercentage = 20.0, DeepPercentage = 17.0, LightPercentage = 58.0, AwakePercentage = 5.0 },
+                HygieneScore = new SleepHygieneScore
+                {
+                    OverallScore = 76,
+                    Factors = new List<HygieneFactor>
+                    {
+                        new HygieneFactor { Name = "Sleep Schedule Consistency", Score = 85, Status = "Good", Recommendation = "Keep consistent bedtime" },
+                        new HygieneFactor { Name = "Sleep Duration", Score = 80, Status = "Good", Recommendation = "Target 7-9 hours nightly" },
+                        new HygieneFactor { Name = "Sleep Environment", Score = 70, Status = "Needs Improvement", Recommendation = "Keep room dark and cool" },
+                        new HygieneFactor { Name = "Pre-Sleep Routine", Score = 65, Status = "Needs Improvement", Recommendation = "Avoid screens 1 hour before bed" },
+                        new HygieneFactor { Name = "Physical Activity", Score = 80, Status = "Good", Recommendation = "Regular exercise improves sleep quality" }
+                    }
+                },
+                WeeklyPattern = Enumerable.Range(0, 7).Select(i =>
+                {
+                    var d = today.AddDays(-6 + i);
+                    var hours = 6.5 + (i % 3) * 0.5;
+                    return new SleepDayData
+                    {
+                        DayName = d.ToString("ddd"),
+                        Date = d.ToString("MMM d"),
+                        TotalHours = hours,
+                        QualityScore = (int)(70 + (hours - 6.5) * 10),
+                        BedTime = "11:00 PM",
+                        WakeTime = "6:30 AM",
+                        Interruptions = 2
+                    };
+                }).ToList(),
+                Insights = new List<SleepInsight>
+                {
+                    new SleepInsight { Title = "Improve Sleep Consistency", Description = "Sleep and wake at the same time daily to strengthen your circadian rhythm.", Icon = "clock", Priority = "High", Color = "emerald" },
+                    new SleepInsight { Title = "Optimize REM Sleep", Description = "Avoid heavy meals 3 hours before bed to maximize deep and REM sleep quality.", Icon = "brain", Priority = "Medium", Color = "blue" },
+                    new SleepInsight { Title = "Reduce Interruptions", Description = "Limit fluid intake 2 hours before sleep to reduce nighttime awakenings.", Icon = "alert-circle", Priority = "Medium", Color = "amber" },
+                    new SleepInsight { Title = "Morning Light Exposure", Description = "Get 10 minutes of natural light after waking to anchor your sleep-wake cycle.", Icon = "sun", Priority = "Low", Color = "slate" }
+                }
+            };
         }
 
         public async Task<IActionResult> Consultations()

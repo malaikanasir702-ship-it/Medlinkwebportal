@@ -8,7 +8,27 @@
 }
 
 <div class="grid grid-cols-12 gap-8">
-    <!-- Left Column: Main Analysis & Vitals -->
+
+    @if (report.ResilienceTrend == "—")
+    {
+        <!-- CTA Banner: No personalized input yet -->
+        <div class="col-span-12">
+            <div class="bg-gradient-to-r from-blue-600 to-indigo-600 rounded-[2rem] p-6 flex flex-col md:flex-row items-center justify-between gap-4 shadow-xl">
+                <div class="flex items-center gap-4">
+                    <div class="w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center">
+                        <i data-lucide="brain" class="w-6 h-6 text-white"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-white font-semibold text-base">Get Your Personalized AI Analysis</h3>
+                        <p class="text-blue-100 text-xs font-medium mt-0.5">Enter your biometrics for a fully personalized diet plan, health score, and AI recommendations.</p>
+                    </div>
+                </div>
+                <a href="@Url.Action("HealthAnalysisInput", "Dashboard")" class="shrink-0 px-6 py-3 bg-white text-blue-700 rounded-xl font-bold text-xs uppercase tracking-widest hover:bg-blue-50 transition-all shadow-lg">
+                    Start Analysis →
+                </a>
+            </div>
+        </div>
+    }
     <div class="col-span-12 xl:col-span-8 space-y-8">
         <!-- Main Health Score Card -->
         <div class="bg-black rounded-[3rem] p-8 md:p-12 text-white shadow-2xl relative overflow-hidden group">
@@ -30,7 +50,7 @@
                 <div class="flex-1 text-center md:text-left">
                     <div class="inline-flex items-center gap-2 bg-blue-500/10 border border-blue-500/20 px-4 py-2 rounded-full text-[10px] font-semibold uppercase tracking-[0.2em] mb-6 text-blue-400">
                         <span class="w-2 h-2 rounded-full bg-blue-400 animate-pulse"></span>
-                        Neural Analysis Optimized
+                        AI Analysis Complete
                     </div>
                     <h2 class="text-4xl md:text-5xl font-semibold mb-6 tracking-tight leading-tight">Health Index <span class="text-blue-400">Validated.</span></h2>
                     <p class="text-slate-400 text-lg font-medium leading-relaxed mb-8 max-w-2xl">
@@ -40,11 +60,11 @@
                     <div class="flex flex-wrap items-center gap-6">
                         <div class="px-6 py-3 bg-white/5 rounded-2xl border border-white/10 flex items-center gap-4">
                             <span class="text-3xl font-semibold text-emerald-400">@report.ResilienceTrend</span>
-                            <span class="text-[10px] font-bold text-slate-500 uppercase tracking-widest leading-tight">Resilience<br>Velocity</span>
+                            <span class="text-[10px] font-bold text-slate-500 uppercase tracking-widest leading-tight">Resilience<br>Trend</span>
                         </div>
                         <div class="px-6 py-3 bg-white/5 rounded-2xl border border-white/10 flex items-center gap-4">
-                            <span class="text-3xl font-semibold text-blue-400">98.2%</span>
-                            <span class="text-[10px] font-bold text-slate-500 uppercase tracking-widest leading-tight">Data<br>Confidence</span>
+                            <span class="text-3xl font-semibold text-blue-400">Groq AI</span>
+                            <span class="text-[10px] font-bold text-slate-500 uppercase tracking-widest leading-tight">Powered<br>By</span>
                         </div>
                     </div>
                 </div>
@@ -83,18 +103,14 @@
             @foreach (var vital in report.Vitals)
             {
                 <div class="bg-white rounded-[2.5rem] p-8 border border-slate-100 shadow-sm hover:shadow-2xl transition-all group overflow-hidden relative">
-                    <div class="absolute top-0 right-0 p-8 opacity-[0.03] group-hover:opacity-[0.07] transition-opacity">
-                        <span class="text-8xl font-semibold italic">@(new Random().Next(92, 99))%</span>
-                    </div>
-
                     <div class="relative z-10">
                         <div class="flex items-start justify-between mb-8">
                             <div class="w-14 h-14 rounded-2xl @GetVitalBgColor(vital.Color) flex items-center justify-center shadow-lg @GetVitalTextColor(vital.Color) ring-4 ring-white">
                                 <i data-lucide="@vital.Icon" class="w-7 h-7"></i>
                             </div>
                             <div class="text-right">
-                                <p class="text-[10px] font-semibold text-slate-400 uppercase tracking-widest mb-1">Stability</p>
-                                <p class="text-sm font-semibold @GetVitalTextColor(vital.Color)">High Coverage</p>
+                                <p class="text-[10px] font-semibold text-slate-400 uppercase tracking-widest mb-1">Status</p>
+                                <p class="text-sm font-semibold @GetVitalTextColor(vital.Color)">@(vital.Trend == "up" ? "Improving" : vital.Trend == "down" ? "Monitor" : "Stable")</p>
                             </div>
                         </div>
 
@@ -108,13 +124,10 @@
 
                         <div class="p-5 rounded-2xl bg-slate-50 border border-slate-100 relative group-hover:bg-blue-50/50 transition-colors">
                             <h5 class="text-[10px] font-semibold text-blue-600 uppercase tracking-widest mb-3 flex items-center gap-2">
-                                <i data-lucide="brain" class="w-3 h-3"></i> Neural Reasoning
+                                <i data-lucide="brain" class="w-3 h-3"></i> AI Insight
                             </h5>
                             <p class="text-xs text-slate-600 leading-relaxed font-medium">
-                                @if(vital.Label == "Heart Rate") { <text>Autonomic nervous system balance is stable. Recovery slope indicates superior cardiac efficiency based on age-weight ratio.</text> }
-                                else if(vital.Label == "Temperature") { <text>Thermoregulation is optimal. No inflammatory biomarkers detected in current thermal trend.</text> }
-                                else if(vital.Label == "Blood Oxygen") { <text>98% SpO2. Efficient hemoglobin binding observed.</text> }
-                                else { <text>Daily movement markers meet the active threshold for your height/weight profile.</text> }
+                                @vital.Label is at @vital.Value @vital.Unit — trending @vital.Trend. This metric is factored into your overall health score and personalized recommendations.
                             </p>
                         </div>
                     </div>

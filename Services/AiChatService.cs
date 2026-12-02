@@ -62,7 +62,7 @@ STRICT RULES FOR BREVITY & CONVERSATION:
             _groqModel = _configuration["Groq:Model"] 
                 ?? _configuration["Groq__Model"] 
                 ?? _configuration["Groq_Model"] 
-                ?? "openai/gpt-oss-20b";
+                ?? "openai/gpt-oss-120b";
         }
 
         public async Task<AiChatResponse> ProcessMessageAsync(string userId, string messageText)
@@ -444,6 +444,366 @@ Return JSON with the following structure:
                 }
             }
             return string.Empty;
+        }
+
+        // ==========================================
+        // Real AI Health Analysis Generation
+        // ==========================================
+
+        public async Task<AIHealthReport> GenerateHealthAnalysisAsync(HealthAnalysisInput input, string patientName)
+        {
+            double heightM = input.Height / 100.0;
+            double bmi = Math.Round(input.Weight / (heightM * heightM), 1);
+            string bmiCategory = bmi < 18.5 ? "Underweight" : bmi < 25 ? "Normal" : bmi < 30 ? "Overweight" : "Obese";
+            int calories = input.ActivityLevel == "elite" ? (int)(input.Weight * 40) :
+                           input.ActivityLevel == "active" ? (int)(input.Weight * 35) :
+                           input.ActivityLevel == "moderate" ? (int)(input.Weight * 30) : (int)(input.Weight * 25);
+            double water = Math.Round(input.Weight * 0.033, 1);
+            int steps = input.ActivityLevel == "elite" ? 15000 : input.ActivityLevel == "active" ? 12000 : input.ActivityLevel == "moderate" ? 8000 : 5000;
+
+            var systemPrompt = @"You are MedLink Clinical AI. Generate a personalized health analysis report as strict JSON only, no markdown, no code fences.
+Return exactly this structure:
+{
+  ""overallScore"": 85,
+  ""statusLabel"": ""Good"",
+  ""summary"": ""2-3 sentence personalized health summary mentioning their specific metrics"",
+  ""resilienceTrend"": ""+5%"",
+  ""dietPlan"": [
+    {""mealTime"": ""Breakfast"", ""foodItems"": ""Specific halal/desi-friendly foods"", ""nutritionalValue"": ""High Protein"", ""icon"": ""coffee""},
+    {""mealTime"": ""Lunch"", ""foodItems"": ""Specific halal/desi-friendly foods"", ""nutritionalValue"": ""Balanced"", ""icon"": ""utensils""},
+    {""mealTime"": ""Dinner"", ""foodItems"": ""Specific halal/desi-friendly foods"", ""nutritionalValue"": ""Light"", ""icon"": ""moon""},
+    {""mealTime"": ""Snack"", ""foodItems"": ""Specific healthy snack"", ""nutritionalValue"": ""Energy Boost"", ""icon"": ""apple""}
+  ],
+  ""dailyTips"": [
+    {""title"": ""Short Tip Title"", ""description"": ""Specific actionable 1-sentence tip based on patient data"", ""icon"": ""droplets"", ""color"": ""blue""},
+    {""title"": ""Short Tip Title"", ""description"": ""Specific actionable 1-sentence tip"", ""icon"": ""sun"", ""color"": ""amber""},
+    {""title"": ""Short Tip Title"", ""description"": ""Specific actionable 1-sentence tip"", ""icon"": ""moon"", ""color"": ""indigo""}
+  ],
+  ""protocols"": [
+    {""title"": ""Protocol Title"", ""description"": ""Specific recommendation with numbers"", ""actionText"": ""Set Reminder"", ""color"": ""emerald"", ""icon"": ""activity""},
+    {""title"": ""Protocol Title"", ""description"": ""Specific recommendation"", ""actionText"": ""View Sleep Map"", ""color"": ""blue"", ""icon"": ""moon""}
+  ],
+  ""vitals"": [
+    {""label"": ""BMI Index"", ""value"": ""PLACEHOLDER_BMI"", ""unit"": ""kg/m2"", ""icon"": ""scale"", ""trend"": ""stable"", ""color"": ""blue""},
+    {""label"": ""Daily Calories"", ""value"": ""PLACEHOLDER_CALS"", ""unit"": ""kcal"", ""icon"": ""flame"", ""trend"": ""stable"", ""color"": ""amber""},
+    {""label"": ""Hydration Goal"", ""value"": ""PLACEHOLDER_WATER"", ""unit"": ""L/day"", ""icon"": ""droplets"", ""trend"": ""stable"", ""color"": ""indigo""},
+    {""label"": ""Activity Target"", ""value"": ""PLACEHOLDER_STEPS"", ""unit"": ""steps"", ""icon"": ""footprints"", ""trend"": ""up"", ""color"": ""emerald""}
+  ]
+}
+Icons allowed: coffee, utensils, moon, apple, fish, egg, droplets, sun, activity, brain, shield-check, heart, scale, flame, footprints, zap, leaf, dumbbell.
+Colors allowed: blue, amber, emerald, rose, indigo, slate.";
+
+            var userPrompt = $"Patient: {patientName}, Age: {input.Age}, Gender: {input.Gender}, Weight: {input.Weight}kg, Height: {input.Height}cm, BMI: {bmi} ({bmiCategory}). Activity: {input.ActivityLevel}. Diet: {input.DietPreference}. Symptoms: {(string.IsNullOrWhiteSpace(input.Symptoms) ? "None" : input.Symptoms)}. Goals: {(string.IsNullOrWhiteSpace(input.HealthGoals) ? "General wellness" : input.HealthGoals)}. Use PLACEHOLDER_BMI={bmi}, PLACEHOLDER_CALS={calories}, PLACEHOLDER_WATER={water}, PLACEHOLDER_STEPS={steps} in vitals array.";
+
+            var json = await CallLlmJsonAsync(systemPrompt, userPrompt);
+
+            try
+            {
+                if (!string.IsNullOrWhiteSpace(json) && json.TrimStart().StartsWith("{"))
+                {
+                    using var doc = JsonDocument.Parse(json);
+                    var root = doc.RootElement;
+
+                    var report = new AIHealthReport
+                    {
+                        OverallScore = root.TryGetProperty("overallScore", out var sc) ? sc.GetInt32() : 78,
+                        StatusLabel = root.TryGetProperty("statusLabel", out var sl) ? sl.GetString() ?? "Good" : "Good",
+                        StatusColor = "emerald",
+                        Summary = root.TryGetProperty("summary", out var sum) ? sum.GetString() ?? "" : "",
+                        ResilienceTrend = root.TryGetProperty("resilienceTrend", out var rt) ? rt.GetString() ?? "+3%" : "+3%"
+                    };
+
+                    if (root.TryGetProperty("dietPlan", out var dietArr))
+                    {
+                        foreach (var meal in dietArr.EnumerateArray())
+                        {
+                            report.DietPlan.Add(new MealPlan
+                            {
+                                MealTime = meal.TryGetProperty("mealTime", out var mt) ? mt.GetString() ?? "" : "",
+                                FoodItems = meal.TryGetProperty("foodItems", out var fi) ? fi.GetString() ?? "" : "",
+                                NutritionalValue = meal.TryGetProperty("nutritionalValue", out var nv) ? nv.GetString() ?? "" : "",
+                                Icon = meal.TryGetProperty("icon", out var ic) ? ic.GetString() ?? "utensils" : "utensils"
+                            });
+                        }
+                    }
+
+                    if (root.TryGetProperty("dailyTips", out var tipsArr))
+                    {
+                        foreach (var tip in tipsArr.EnumerateArray())
+                        {
+                            report.DailyTips.Add(new DailyTip
+                            {
+                                Title = tip.TryGetProperty("title", out var t) ? t.GetString() ?? "" : "",
+                                Description = tip.TryGetProperty("description", out var d) ? d.GetString() ?? "" : "",
+                                Icon = tip.TryGetProperty("icon", out var i) ? i.GetString() ?? "sparkles" : "sparkles",
+                                Color = tip.TryGetProperty("color", out var c) ? c.GetString() ?? "blue" : "blue"
+                            });
+                        }
+                    }
+
+                    if (root.TryGetProperty("protocols", out var protsArr))
+                    {
+                        foreach (var prot in protsArr.EnumerateArray())
+                        {
+                            report.Protocols.Add(new ClinicalProtocol
+                            {
+                                Title = prot.TryGetProperty("title", out var t) ? t.GetString() ?? "" : "",
+                                Description = prot.TryGetProperty("description", out var d) ? d.GetString() ?? "" : "",
+                                ActionText = prot.TryGetProperty("actionText", out var at) ? at.GetString() ?? "Learn More" : "Learn More",
+                                Color = prot.TryGetProperty("color", out var c) ? c.GetString() ?? "blue" : "blue",
+                                Icon = prot.TryGetProperty("icon", out var i) ? i.GetString() ?? "activity" : "activity"
+                            });
+                        }
+                    }
+
+                    if (root.TryGetProperty("vitals", out var vitalsArr))
+                    {
+                        foreach (var v in vitalsArr.EnumerateArray())
+                        {
+                            report.Vitals.Add(new DashboardVital
+                            {
+                                Label = v.TryGetProperty("label", out var l) ? l.GetString() ?? "" : "",
+                                Value = v.TryGetProperty("value", out var val) ? val.GetString() ?? "" : "",
+                                Unit = v.TryGetProperty("unit", out var u) ? u.GetString() ?? "" : "",
+                                Icon = v.TryGetProperty("icon", out var ic) ? ic.GetString() ?? "activity" : "activity",
+                                Trend = v.TryGetProperty("trend", out var tr) ? tr.GetString() ?? "stable" : "stable",
+                                Color = v.TryGetProperty("color", out var c) ? c.GetString() ?? "blue" : "blue"
+                            });
+                        }
+                    }
+
+                    report.StatusColor = report.OverallScore >= 85 ? "emerald" : report.OverallScore >= 70 ? "blue" : report.OverallScore >= 55 ? "amber" : "rose";
+                    if (report.DietPlan.Count == 0 || report.DailyTips.Count == 0 || report.Vitals.Count == 0)
+                        return BuildFallbackReport(input, patientName, bmi, bmiCategory, calories, water, steps);
+
+                    return report;
+                }
+            }
+            catch { /* fall through */ }
+
+            return BuildFallbackReport(input, patientName, bmi, bmiCategory, calories, water, steps);
+        }
+
+        private AIHealthReport BuildFallbackReport(HealthAnalysisInput input, string patientName, double bmi, string bmiCategory, int calories, double water, int steps)
+        {
+            return new AIHealthReport
+            {
+                OverallScore = bmi >= 18.5 && bmi < 25 ? 82 : 68,
+                StatusLabel = bmi >= 18.5 && bmi < 25 ? "Good" : "Needs Attention",
+                StatusColor = bmi >= 18.5 && bmi < 25 ? "emerald" : "amber",
+                Summary = $"Based on your BMI of {bmi} ({bmiCategory}), age {input.Age}, and {input.ActivityLevel} activity level, your health profile shows {(bmi < 25 ? "positive indicators" : "areas for improvement")}. Consistent nutrition and hydration will drive your wellness goals.",
+                ResilienceTrend = "+3%",
+                Vitals = new List<DashboardVital>
+                {
+                    new DashboardVital { Label = "BMI Index", Value = bmi.ToString(), Unit = "kg/m²", Icon = "scale", Trend = "stable", Color = bmi >= 18.5 && bmi < 25 ? "emerald" : "amber" },
+                    new DashboardVital { Label = "Daily Calories", Value = calories.ToString(), Unit = "kcal", Icon = "flame", Trend = "stable", Color = "amber" },
+                    new DashboardVital { Label = "Hydration Goal", Value = water.ToString(), Unit = "L/day", Icon = "droplets", Trend = "stable", Color = "indigo" },
+                    new DashboardVital { Label = "Activity Target", Value = steps.ToString("N0"), Unit = "steps", Icon = "footprints", Trend = "up", Color = "emerald" }
+                },
+                DietPlan = new List<MealPlan>
+                {
+                    new MealPlan { MealTime = "Breakfast", FoodItems = "Dalia (porridge) with milk, 2 boiled eggs, green tea", NutritionalValue = "High Protein, Fiber", Icon = "coffee" },
+                    new MealPlan { MealTime = "Lunch", FoodItems = "Chicken karahi with brown rice, mixed salad", NutritionalValue = "Lean Protein, Complex Carbs", Icon = "utensils" },
+                    new MealPlan { MealTime = "Dinner", FoodItems = "Daal, sabzi, 2 chapati, yogurt", NutritionalValue = "Iron, Vitamins, Probiotics", Icon = "moon" },
+                    new MealPlan { MealTime = "Snack", FoodItems = "Mixed nuts, seasonal fruit, lassi (unsweetened)", NutritionalValue = "Healthy Fats, Probiotics", Icon = "apple" }
+                },
+                DailyTips = new List<DailyTip>
+                {
+                    new DailyTip { Title = "Stay Hydrated", Description = $"Drink {water}L daily — based on your {input.Weight}kg body weight for optimal metabolic function.", Icon = "droplets", Color = "blue" },
+                    new DailyTip { Title = "Morning Sunlight", Description = "15 minutes of morning sun boosts Vitamin D and sets your circadian rhythm for better energy.", Icon = "sun", Color = "amber" },
+                    new DailyTip { Title = "Sleep Optimization", Description = "Sleep by 10:30 PM — critical for hormonal recovery and immune function at your age.", Icon = "moon", Color = "indigo" }
+                },
+                Protocols = new List<ClinicalProtocol>
+                {
+                    new ClinicalProtocol { Title = "Daily Movement Goal", Description = $"Target {steps:N0} steps per day based on your {input.ActivityLevel} activity level for cardiovascular health.", ActionText = "Set Reminder", Color = "emerald", Icon = "activity" },
+                    new ClinicalProtocol { Title = "Sleep Protocol", Description = "Consistent 7-8 hour sleep improves metabolic health, mood, and physical recovery.", ActionText = "View Sleep Map", Color = "blue", Icon = "moon" }
+                }
+            };
+        }
+
+        public async Task<SleepData> GenerateSleepAnalysisAsync(HealthAnalysisInput input, string patientName)
+        {
+            double heightM = input.Height / 100.0;
+            double bmi = Math.Round(input.Weight / (heightM * heightM), 1);
+
+            var systemPrompt = @"You are MedLink Sleep AI. Generate a realistic 7-day sleep analysis based on patient profile as strict JSON only, no markdown, no code fences.
+Return exactly this structure:
+{
+  ""overallSleepScore"": 82,
+  ""sleepQuality"": ""Good"",
+  ""chronotype"": ""Morning Lark"",
+  ""optimalBedTime"": ""10:30 PM"",
+  ""optimalWakeTime"": ""6:30 AM"",
+  ""circadianAlignment"": 88,
+  ""remPercentage"": 22.5,
+  ""deepPercentage"": 18.0,
+  ""lightPercentage"": 54.5,
+  ""awakePercentage"": 5.0,
+  ""hygieneScore"": 80,
+  ""weeklyPattern"": [
+    {""dayName"": ""Mon"", ""totalHours"": 7.5, ""qualityScore"": 85, ""bedTime"": ""10:30 PM"", ""wakeTime"": ""6:00 AM"", ""interruptions"": 2},
+    {""dayName"": ""Tue"", ""totalHours"": 6.8, ""qualityScore"": 78, ""bedTime"": ""11:15 PM"", ""wakeTime"": ""6:00 AM"", ""interruptions"": 3},
+    {""dayName"": ""Wed"", ""totalHours"": 8.2, ""qualityScore"": 92, ""bedTime"": ""10:00 PM"", ""wakeTime"": ""6:12 AM"", ""interruptions"": 1},
+    {""dayName"": ""Thu"", ""totalHours"": 7.0, ""qualityScore"": 79, ""bedTime"": ""11:00 PM"", ""wakeTime"": ""6:00 AM"", ""interruptions"": 2},
+    {""dayName"": ""Fri"", ""totalHours"": 7.8, ""qualityScore"": 88, ""bedTime"": ""10:20 PM"", ""wakeTime"": ""6:10 AM"", ""interruptions"": 1},
+    {""dayName"": ""Sat"", ""totalHours"": 8.5, ""qualityScore"": 94, ""bedTime"": ""10:00 PM"", ""wakeTime"": ""6:30 AM"", ""interruptions"": 0},
+    {""dayName"": ""Sun"", ""totalHours"": 8.0, ""qualityScore"": 90, ""bedTime"": ""10:15 PM"", ""wakeTime"": ""6:15 AM"", ""interruptions"": 1}
+  ],
+  ""insights"": [
+    {""title"": ""Insight Title"", ""description"": ""Specific personalized insight"", ""icon"": ""clock"", ""priority"": ""High"", ""color"": ""emerald""},
+    {""title"": ""Insight Title"", ""description"": ""Specific personalized insight"", ""icon"": ""brain"", ""priority"": ""Medium"", ""color"": ""blue""},
+    {""title"": ""Insight Title"", ""description"": ""Specific personalized insight"", ""icon"": ""alert-circle"", ""priority"": ""Medium"", ""color"": ""amber""},
+    {""title"": ""Insight Title"", ""description"": ""Specific personalized insight"", ""icon"": ""moon"", ""priority"": ""Low"", ""color"": ""slate""}
+  ],
+  ""hygieneFacts"": [
+    {""name"": ""Sleep Schedule Consistency"", ""score"": 90, ""status"": ""Excellent"", ""recommendation"": ""Keep current bedtime routine""},
+    {""name"": ""Sleep Duration"", ""score"": 85, ""status"": ""Good"", ""recommendation"": ""Target 8 hours consistently""},
+    {""name"": ""Sleep Environment"", ""score"": 72, ""status"": ""Needs Improvement"", ""recommendation"": ""Keep room cool, 65-68°F""},
+    {""name"": ""Pre-Sleep Routine"", ""score"": 68, ""status"": ""Needs Improvement"", ""recommendation"": ""Avoid screens 1 hour before bed""},
+    {""name"": ""Physical Activity"", ""score"": 88, ""status"": ""Good"", ""recommendation"": ""Continue exercise routine""}
+  ]
+}
+Icons allowed: clock, brain, alert-circle, moon, sun, bed, activity, calendar, zap, droplets, heart.
+Priority must be exactly: High, Medium, or Low. Colors: emerald, blue, amber, rose, slate, indigo.";
+
+            var userPrompt = $"Patient: {patientName}, Age: {input.Age}, Gender: {input.Gender}, BMI: {bmi}, Activity: {input.ActivityLevel}. Symptoms: {(string.IsNullOrWhiteSpace(input.Symptoms) ? "None" : input.Symptoms)}. Goals: {(string.IsNullOrWhiteSpace(input.HealthGoals) ? "General wellness" : input.HealthGoals)}. Generate fully personalized sleep analysis.";
+
+            var json = await CallLlmJsonAsync(systemPrompt, userPrompt);
+
+            try
+            {
+                if (!string.IsNullOrWhiteSpace(json) && json.TrimStart().StartsWith("{"))
+                {
+                    using var doc = JsonDocument.Parse(json);
+                    var root = doc.RootElement;
+
+                    var sleepData = new SleepData
+                    {
+                        OverallSleepScore = root.TryGetProperty("overallSleepScore", out var oss) ? oss.GetInt32() : 80,
+                        SleepQuality = root.TryGetProperty("sleepQuality", out var sq) ? sq.GetString() ?? "Good" : "Good",
+                        CircadianData = new CircadianRhythm
+                        {
+                            Chronotype = root.TryGetProperty("chronotype", out var ct) ? ct.GetString() ?? "Intermediate" : "Intermediate",
+                            OptimalBedTime = root.TryGetProperty("optimalBedTime", out var obt) ? obt.GetString() ?? "10:30 PM" : "10:30 PM",
+                            OptimalWakeTime = root.TryGetProperty("optimalWakeTime", out var owt) ? owt.GetString() ?? "6:30 AM" : "6:30 AM",
+                            CircadianAlignment = root.TryGetProperty("circadianAlignment", out var ca) ? ca.GetInt32() : 85
+                        },
+                        SleepStages = new SleepStages
+                        {
+                            RemPercentage = root.TryGetProperty("remPercentage", out var rem) ? rem.GetDouble() : 22.0,
+                            DeepPercentage = root.TryGetProperty("deepPercentage", out var deep) ? deep.GetDouble() : 18.0,
+                            LightPercentage = root.TryGetProperty("lightPercentage", out var light) ? light.GetDouble() : 55.0,
+                            AwakePercentage = root.TryGetProperty("awakePercentage", out var awk) ? awk.GetDouble() : 5.0
+                        },
+                        HygieneScore = new SleepHygieneScore
+                        {
+                            OverallScore = root.TryGetProperty("hygieneScore", out var hs) ? hs.GetInt32() : 78
+                        }
+                    };
+
+                    if (root.TryGetProperty("weeklyPattern", out var wp))
+                    {
+                        int dayIdx = 0;
+                        var today = DateTime.Now;
+                        foreach (var day in wp.EnumerateArray())
+                        {
+                            var date = today.AddDays(-6 + dayIdx);
+                            sleepData.WeeklyPattern.Add(new SleepDayData
+                            {
+                                DayName = day.TryGetProperty("dayName", out var dn) ? dn.GetString() ?? "" : "",
+                                Date = date.ToString("MMM d"),
+                                TotalHours = day.TryGetProperty("totalHours", out var th) ? th.GetDouble() : 7.5,
+                                QualityScore = day.TryGetProperty("qualityScore", out var qs) ? qs.GetInt32() : 80,
+                                BedTime = day.TryGetProperty("bedTime", out var bt) ? bt.GetString() ?? "11:00 PM" : "11:00 PM",
+                                WakeTime = day.TryGetProperty("wakeTime", out var wt) ? wt.GetString() ?? "7:00 AM" : "7:00 AM",
+                                Interruptions = day.TryGetProperty("interruptions", out var intr) ? intr.GetInt32() : 2
+                            });
+                            dayIdx++;
+                        }
+                    }
+
+                    if (root.TryGetProperty("insights", out var insArr))
+                    {
+                        foreach (var ins in insArr.EnumerateArray())
+                        {
+                            sleepData.Insights.Add(new SleepInsight
+                            {
+                                Title = ins.TryGetProperty("title", out var t) ? t.GetString() ?? "" : "",
+                                Description = ins.TryGetProperty("description", out var d) ? d.GetString() ?? "" : "",
+                                Icon = ins.TryGetProperty("icon", out var i) ? i.GetString() ?? "moon" : "moon",
+                                Priority = ins.TryGetProperty("priority", out var p) ? p.GetString() ?? "Medium" : "Medium",
+                                Color = ins.TryGetProperty("color", out var c) ? c.GetString() ?? "blue" : "blue"
+                            });
+                        }
+                    }
+
+                    if (root.TryGetProperty("hygieneFacts", out var hfArr))
+                    {
+                        foreach (var hf in hfArr.EnumerateArray())
+                        {
+                            sleepData.HygieneScore.Factors.Add(new HygieneFactor
+                            {
+                                Name = hf.TryGetProperty("name", out var n) ? n.GetString() ?? "" : "",
+                                Score = hf.TryGetProperty("score", out var s) ? s.GetInt32() : 75,
+                                Status = hf.TryGetProperty("status", out var st) ? st.GetString() ?? "Good" : "Good",
+                                Recommendation = hf.TryGetProperty("recommendation", out var r) ? r.GetString() ?? "" : ""
+                            });
+                        }
+                    }
+
+                    if (sleepData.WeeklyPattern.Count > 0 && sleepData.Insights.Count > 0)
+                        return sleepData;
+                }
+            }
+            catch { /* fall through */ }
+
+            return GetDefaultSleepData();
+        }
+
+        private SleepData GetDefaultSleepData()
+        {
+            var today = DateTime.Now;
+            return new SleepData
+            {
+                OverallSleepScore = 79,
+                SleepQuality = "Fair",
+                CircadianData = new CircadianRhythm { Chronotype = "Intermediate", OptimalBedTime = "10:30 PM", OptimalWakeTime = "6:30 AM", CircadianAlignment = 82 },
+                SleepStages = new SleepStages { RemPercentage = 20.0, DeepPercentage = 17.0, LightPercentage = 58.0, AwakePercentage = 5.0 },
+                HygieneScore = new SleepHygieneScore
+                {
+                    OverallScore = 76,
+                    Factors = new List<HygieneFactor>
+                    {
+                        new HygieneFactor { Name = "Sleep Schedule Consistency", Score = 85, Status = "Good", Recommendation = "Keep consistent bedtime" },
+                        new HygieneFactor { Name = "Sleep Duration", Score = 80, Status = "Good", Recommendation = "Target 7-9 hours nightly" },
+                        new HygieneFactor { Name = "Sleep Environment", Score = 70, Status = "Needs Improvement", Recommendation = "Keep room dark and cool" },
+                        new HygieneFactor { Name = "Pre-Sleep Routine", Score = 65, Status = "Needs Improvement", Recommendation = "Avoid screens 1 hour before bed" },
+                        new HygieneFactor { Name = "Physical Activity", Score = 80, Status = "Good", Recommendation = "Regular exercise improves sleep" }
+                    }
+                },
+                WeeklyPattern = Enumerable.Range(0, 7).Select(i =>
+                {
+                    var d = today.AddDays(-6 + i);
+                    var hours = 6.5 + (i % 3) * 0.5;
+                    return new SleepDayData
+                    {
+                        DayName = d.ToString("ddd"),
+                        Date = d.ToString("MMM d"),
+                        TotalHours = hours,
+                        QualityScore = (int)(70 + (hours - 6.5) * 10),
+                        BedTime = "11:00 PM",
+                        WakeTime = "6:30 AM",
+                        Interruptions = 2
+                    };
+                }).ToList(),
+                Insights = new List<SleepInsight>
+                {
+                    new SleepInsight { Title = "Improve Sleep Consistency", Description = "Sleep and wake at the same time daily to strengthen your circadian rhythm.", Icon = "clock", Priority = "High", Color = "emerald" },
+                    new SleepInsight { Title = "Optimize REM Sleep", Description = "Avoid heavy meals 3 hours before bed to maximize deep and REM sleep quality.", Icon = "brain", Priority = "Medium", Color = "blue" },
+                    new SleepInsight { Title = "Reduce Interruptions", Description = "Limit fluid intake 2 hours before sleep to reduce nighttime awakenings.", Icon = "alert-circle", Priority = "Medium", Color = "amber" },
+                    new SleepInsight { Title = "Morning Light Exposure", Description = "Get 10 minutes of natural light after waking to anchor your sleep-wake cycle.", Icon = "sun", Priority = "Low", Color = "slate" }
+                }
+            };
         }
     }
 }

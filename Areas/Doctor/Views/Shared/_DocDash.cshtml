@@ -101,29 +101,26 @@
 
         .premium-card {
             background: #ffffff;
-            border: 1px solid rgba(226, 232, 240, 0.85);
-            border-radius: 20px;
-            transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-            box-shadow: 0 1px 3px 0 rgba(15, 23, 42, 0.03), 0 1px 2px -1px rgba(15, 23, 42, 0.02);
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            transition: border-color 0.2s ease, background-color 0.2s ease;
+            box-shadow: none;
             position: relative;
             overflow: hidden;
         }
 
         html.dark .premium-card {
-            background-color: #0f172a !important; /* Slate 900 */
+            background-color: #0f172a !important;
             border-color: #1e293b !important;
-            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.35);
+            box-shadow: none;
         }
 
         .premium-card:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 12px 24px -6px rgba(15, 23, 42, 0.06);
             border-color: #cbd5e1;
         }
 
         html.dark .premium-card:hover {
             border-color: #334155 !important;
-            background-color: #131c31 !important;
         }
 
         /* Sidebar Styling */

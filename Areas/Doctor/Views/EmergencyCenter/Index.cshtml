@@ -3,55 +3,47 @@
     Layout = "~/Areas/Doctor/Views/Shared/_DocDash.cshtml";
 }
 
-<div class="min-h-[80vh] flex flex-col space-y-8 animate-in fade-in duration-700">
-    <!-- Tactical Header -->
-    <div class="relative overflow-hidden rounded-[32px] bg-slate-900 border border-slate-800 p-8 lg:p-12 shadow-2xl">
-        <!-- Background decorative elements -->
-        <div class="absolute top-0 right-0 w-1/2 h-full bg-gradient-to-l from-rose-500/10 to-transparent"></div>
-        <div class="absolute -bottom-24 -left-24 w-64 h-64 bg-blue-500/5 rounded-full blur-3xl"></div>
-        
-        <div class="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-8">
-            <div class="space-y-4">
-                <div class="inline-flex items-center space-x-3 px-4 py-2 bg-rose-500/10 border border-rose-500/20 rounded-full">
-                    <div class="w-2 h-2 bg-rose-500 rounded-full animate-pulse"></div>
-                    <span class="text-[10px] font-semibold text-rose-500 uppercase tracking-[0.2em]">Live Tactical Feed</span>
+<div class="min-h-[80vh] flex flex-col space-y-6 reveal">
+    <!-- Corporate Tactical Header -->
+    <div class="premium-card p-5 lg:p-6">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+            <div class="space-y-2">
+                <div class="inline-flex items-center space-x-2 px-2.5 py-0.5 bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800/50 rounded-md">
+                    <span class="w-1.5 h-1.5 bg-rose-500 rounded-full animate-pulse"></span>
+                    <span class="text-[10px] font-semibold text-rose-600 dark:text-rose-400 uppercase tracking-wider">Live Tactical Feed</span>
                 </div>
-                <h1 class="text-3xl lg:text-5xl font-semibold text-white tracking-tighter">Emergency Operations <span class="text-rose-500">Center</span></h1>
-                <p class="text-slate-400 font-medium max-w-xl text-sm lg:text-base leading-relaxed">
-                    Listening for high-priority triage requests across the secure MedLink Bio-Network. 
-                    Real-time synchronization active.
+                <h1 class="text-xl lg:text-2xl font-semibold text-slate-900 dark:text-white tracking-tight">Emergency Operations Center</h1>
+                <p class="text-slate-500 dark:text-slate-400 font-medium max-w-xl text-xs lg:text-sm">
+                    Listening for high-priority triage requests across the MedLink clinical network. Real-time synchronization active.
                 </p>
             </div>
             
-            <div class="flex items-center gap-4">
-                <div class="p-6 bg-slate-800/50 border border-slate-700 rounded-[24px] backdrop-blur-md text-center min-w-[140px]">
-                    <div class="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-1">Network Status</div>
-                    <div class="text-emerald-500 font-semibold flex items-center justify-center gap-2">
+            <div class="flex items-center gap-3">
+                <div class="px-5 py-3 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl text-center min-w-[130px]">
+                    <div class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-1">Network Status</div>
+                    <div class="text-emerald-600 dark:text-emerald-400 text-xs font-semibold flex items-center justify-center gap-1.5">
                         <i class="fas fa-shield-halved"></i>
                         SECURE
                     </div>
                 </div>
-                <div class="p-6 bg-slate-800/50 border border-slate-700 rounded-[24px] backdrop-blur-md text-center min-w-[140px]">
-                    <div class="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-1">Active Nodes</div>
-                    <div id="active-nodes-count" class="text-white font-semibold text-xl">0</div>
+                <div class="px-5 py-3 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl text-center min-w-[130px]">
+                    <div class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-1">Active Nodes</div>
+                    <div id="active-nodes-count" class="text-slate-900 dark:text-white font-semibold text-lg font-mono">0</div>
                 </div>
             </div>
         </div>
     </div>
 
     <!-- Alerts Grid -->
-    <div id="emergency-alerts-container" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 lg:gap-8">
+    <div id="emergency-alerts-container" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
         <!-- Placeholder when no alerts -->
-        <div id="no-alerts-placeholder" class="col-span-full py-20 flex flex-col items-center justify-center space-y-6 opacity-40">
-            <div class="relative">
-                <div class="absolute inset-0 bg-rose-500/20 blur-2xl rounded-full animate-pulse"></div>
-                <div class="w-24 h-24 rounded-full border-2 border-dashed border-slate-300 flex items-center justify-center">
-                    <i class="fas fa-satellite-dish text-4xl text-slate-400 animate-bounce"></i>
-                </div>
+        <div id="no-alerts-placeholder" class="col-span-full premium-card py-16 flex flex-col items-center justify-center space-y-4">
+            <div class="w-16 h-16 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center">
+                <i class="fas fa-satellite-dish text-2xl text-slate-400"></i>
             </div>
             <div class="text-center">
-                <h3 class="text-xl font-semibold text-slate-700 dark:text-slate-300">Scanning Bio-Frequencies...</h3>
-                <p class="text-slate-500 text-sm font-medium mt-2">Standing by for incoming triage routing.</p>
+                <h3 class="text-base font-semibold text-slate-800 dark:text-slate-200">Scanning Bio-Frequencies...</h3>
+                <p class="text-slate-500 text-xs font-medium mt-1">Standing by for incoming triage routing.</p>
             </div>
         </div>
     </div>
@@ -59,9 +51,8 @@
 
 <!-- Alert Card Template -->
 <template id="emergency-alert-template">
-    <div class="emergency-card group relative">
-        <div class="absolute -inset-0.5 bg-gradient-to-br from-rose-500 to-amber-500 rounded-[32px] opacity-20 group-hover:opacity-100 transition duration-500 blur-sm"></div>
-        <div class="relative bg-white dark:bg-slate-900 rounded-[32px] p-8 space-y-6 shadow-xl border border-slate-100 dark:border-white/5 h-full flex flex-col">
+    <div class="emergency-card">
+        <div class="premium-card p-6 space-y-5 h-full flex flex-col">
             <!-- Card Header -->
             <div class="flex items-start justify-between">
                 <div class="w-14 h-14 bg-rose-500 rounded-2xl flex items-center justify-center text-white text-2xl shadow-lg shadow-rose-500/30 transform group-hover:rotate-6 transition-transform">

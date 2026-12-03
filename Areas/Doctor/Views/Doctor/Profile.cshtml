@@ -2,82 +2,80 @@
 @{
     ViewData["Title"] = "My Profile";
     Layout = "~/Areas/Doctor/Views/Shared/_DocDash.cshtml";
+    var rawDocName = (Model.Name ?? string.Empty).Trim();
+    var cleanDocName = rawDocName.StartsWith("Dr.", StringComparison.OrdinalIgnoreCase)
+        ? rawDocName[3..].Trim()
+        : (rawDocName.StartsWith("Dr ", StringComparison.OrdinalIgnoreCase) ? rawDocName[3..].Trim() : rawDocName);
+    var displayDocName = string.IsNullOrWhiteSpace(cleanDocName) ? "Doctor" : $"Dr. {cleanDocName}";
+    var docInitial = !string.IsNullOrWhiteSpace(cleanDocName) ? cleanDocName[0].ToString().ToUpper() : "D";
 }
 
-<div class="max-w-7xl mx-auto py-4 lg:py-6 space-y-6 lg:space-y-8 reveal">
-    <!-- Profile Header: High Fidelity -->
-    <div class="relative group">
-        <div class="absolute -inset-0.5 bg-gradient-to-r from-blue-600 to-indigo-600 rounded-3xl blur opacity-20 group-hover:opacity-35 transition duration-500"></div>
-        <div class="relative h-auto lg:h-64 rounded-2xl lg:rounded-3xl overflow-hidden bg-slate-900 border border-white/10 shadow-xl">
-            <!-- Dynamic Background -->
-            <div class="absolute inset-0 bg-gradient-to-br from-blue-600/20 via-transparent to-indigo-600/20"></div>
-            <div class="absolute top-0 right-0 p-10 opacity-10 hidden md:block">
-                <i class="fas fa-microscope text-[180px] text-white"></i>
-            </div>
-            
-            <div class="relative w-full p-6 lg:p-10 bg-gradient-to-t from-slate-900 via-slate-900/80 to-slate-900/0 flex flex-col md:flex-row items-center md:items-end justify-between gap-6 lg:gap-8 pt-20 lg:pt-10">
-                <div class="flex flex-col md:flex-row items-center md:items-end gap-6 lg:gap-8 text-center md:text-left">
-                    <div class="relative shrink-0">
-                        <div class="w-28 h-28 lg:w-36 lg:h-36 rounded-3xl bg-white p-1.5 shadow-2xl shadow-blue-500/20 transform hover:-rotate-3 transition-transform duration-500 mx-auto md:mx-0">
-                                @if (!string.IsNullOrEmpty(Model.ProfilePictureUrl))
-                                {
-                                    <img src="~/@Model.ProfilePictureUrl" alt="Profile" class="w-full h-full object-cover rounded-2xl" />
-                                }
-                                else
-                                {
-                                    <div class="w-full h-full rounded-2xl bg-gradient-to-br from-blue-50 to-slate-100 flex items-center justify-center text-blue-600 text-4xl lg:text-5xl font-semibold">
-                                        @(!string.IsNullOrEmpty(Model.Name) ? Model.Name.Substring(0, 1).ToUpper() : "D")
-                                    </div>
-                                }
-                        </div>
-                        <div class="absolute -bottom-2 -right-2 w-8 h-8 lg:w-10 lg:h-10 bg-emerald-500 border-4 border-slate-900 rounded-2xl flex items-center justify-center text-white text-[10px] lg:text-xs shadow-lg">
-                            <i class="fas fa-check"></i>
-                        </div>
+<div class="max-w-7xl mx-auto py-4 space-y-6 reveal">
+    <!-- Corporate Profile Header (Flat, No Glow, No Gradient) -->
+    <div class="premium-card p-6">
+        <div class="flex flex-col md:flex-row items-center md:items-center justify-between gap-6">
+            <div class="flex flex-col sm:flex-row items-center gap-5 text-center sm:text-left">
+                <div class="relative shrink-0">
+                    <div class="w-20 h-20 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 overflow-hidden flex items-center justify-center">
+                        @if (!string.IsNullOrEmpty(Model.ProfilePictureUrl))
+                        {
+                            <img src="~/@Model.ProfilePictureUrl" alt="Profile" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+                            <div class="w-full h-full hidden items-center justify-center text-blue-600 dark:text-blue-400 text-2xl font-semibold">
+                                @docInitial
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="w-full h-full flex items-center justify-center text-blue-600 dark:text-blue-400 text-2xl font-semibold">
+                                @docInitial
+                            </div>
+                        }
                     </div>
-                    <div class="mb-2 w-full">
-                        <div class="flex flex-col md:flex-row items-center gap-2 lg:gap-3 mb-3 lg:mb-2">
-                            <h2 class="text-2xl lg:text-4xl font-semibold text-white tracking-tighter">Dr. @Model.Name</h2>
-                            @if (Model.CompletionPercentage == 100)
-                            {
-                                <span class="px-3 py-1 bg-emerald-500/20 border border-emerald-500/30 text-emerald-400 text-[10px] font-semibold rounded-lg uppercase tracking-widest">Complete</span>
-                            }
-                            else
-                            {
-                                <span class="px-3 py-1 bg-amber-500/20 border border-amber-500/30 text-amber-400 text-[10px] font-semibold rounded-lg uppercase tracking-widest">Incomplete</span>
-                            }
+                    <div class="absolute -bottom-1 -right-1 w-6 h-6 bg-emerald-500 border-2 border-white dark:border-slate-900 rounded-lg flex items-center justify-center text-white text-[10px]">
+                        <i class="fas fa-check"></i>
+                    </div>
+                </div>
+                <div>
+                    <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2.5 mb-1.5">
+                        <h2 class="text-xl lg:text-2xl font-semibold text-slate-900 dark:text-white tracking-tight">@displayDocName</h2>
+                        @if (Model.CompletionPercentage == 100)
+                        {
+                            <span class="px-2.5 py-0.5 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/50 text-emerald-700 dark:text-emerald-400 text-[10px] font-semibold rounded-md uppercase tracking-wider">Complete</span>
+                        }
+                        else
+                        {
+                            <span class="px-2.5 py-0.5 bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800/50 text-amber-700 dark:text-amber-400 text-[10px] font-semibold rounded-md uppercase tracking-wider">Incomplete</span>
+                        }
+                    </div>
+                    <div class="w-full max-w-[260px] mx-auto sm:mx-0">
+                        <div class="flex justify-between items-center mb-1">
+                            <span class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">Profile Completion</span>
+                            <span class="text-[10px] font-semibold text-slate-700 dark:text-slate-300 font-mono">@Model.CompletionPercentage%</span>
                         </div>
-                        <!-- Progress Bar -->
-                        <div class="w-full max-w-[250px] mx-auto md:mx-0">
-                            <div class="flex justify-between items-center mb-1">
-                                <span class="text-[10px] font-semibold text-slate-400 uppercase tracking-widest">Profile Completion</span>
-                                <span class="text-[10px] font-semibold text-white">@Model.CompletionPercentage%</span>
-                            </div>
-                            <div class="w-full bg-white/10 rounded-full h-1.5">
-                                <div class="bg-gradient-to-r from-blue-500 to-indigo-500 h-1.5 rounded-full transition-all duration-1000" style="width: @Model.CompletionPercentage%"></div>
-                            </div>
+                        <div class="w-full bg-slate-100 dark:bg-slate-800 rounded-full h-1.5">
+                            <div class="bg-blue-600 h-1.5 rounded-full transition-all duration-700" style="width: @Model.CompletionPercentage%"></div>
                         </div>
                     </div>
                 </div>
-                <!-- Status/Warning -->
-                <div class="flex flex-col items-center md:items-end gap-2 mb-0 lg:mb-4 w-full md:w-auto">
-                     @if (Model.CompletionPercentage < 100)
-                     {
-                        <div class="flex items-center gap-2 lg:gap-3 px-4 py-2 bg-amber-500/10 border border-amber-500/20 rounded-xl animate-pulse w-full md:w-auto justify-center md:justify-start">
-                            <i class="fas fa-exclamation-triangle text-amber-500 text-xs"></i>
-                            <span class="text-[10px] font-bold text-amber-400 uppercase tracking-wider">Approval blocked</span>
-                        </div>
-                     }
-                     else if (Model.ApprovalStatus == "Pending")
-                     {
-                         <div class="flex items-center gap-2 lg:gap-3 px-4 py-2 bg-blue-500/10 border border-blue-500/20 rounded-xl w-full md:w-auto justify-center md:justify-start">
-                            <i class="fas fa-clock text-blue-500 text-xs"></i>
-                            <span class="text-[10px] font-bold text-blue-400 uppercase tracking-wider">Pending Approval</span>
-                        </div>
-                     }
-                    <div class="hidden md:block text-right">
-                        <p class="text-[10px] font-semibold text-slate-500 uppercase tracking-widest mt-2">Operational Hash</p>
-                        <p class="text-xs font-mono text-slate-400 font-bold bg-white/5 px-3 py-1.5 rounded-lg border border-white/5 inline-block mt-1">0x71C...ED34</p>
+            </div>
+            <div class="flex flex-col items-center md:items-end gap-2">
+                 @if (Model.CompletionPercentage < 100)
+                 {
+                    <div class="flex items-center gap-2 px-3 py-1.5 bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800/50 rounded-lg">
+                        <i class="fas fa-exclamation-triangle text-amber-500 text-xs"></i>
+                        <span class="text-[10px] font-semibold text-amber-700 dark:text-amber-400 uppercase tracking-wider">Approval blocked</span>
                     </div>
+                 }
+                 else if (Model.ApprovalStatus == "Pending")
+                 {
+                     <div class="flex items-center gap-2 px-3 py-1.5 bg-blue-50 dark:bg-blue-950/50 border border-blue-200 dark:border-blue-800/50 rounded-lg">
+                        <i class="fas fa-clock text-blue-600 text-xs"></i>
+                        <span class="text-[10px] font-semibold text-blue-700 dark:text-blue-400 uppercase tracking-wider">Pending Approval</span>
+                    </div>
+                 }
+                <div class="hidden md:block text-right">
+                    <p class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">Operational Hash</p>
+                    <p class="text-xs font-mono text-slate-600 dark:text-slate-300 font-semibold bg-slate-50 dark:bg-slate-800 px-3 py-1 rounded-lg border border-slate-200 dark:border-slate-700 inline-block mt-1">0x71C...ED34</p>
                 </div>
             </div>
         </div>

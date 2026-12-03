@@ -27,7 +27,8 @@ namespace MedLinkPortal.Services
                   ?? configuration["Agora:AppId"]
                   ?? string.Empty;
 
-            _appCertificate = Environment.GetEnvironmentVariable("AGORA_APP_CERT")
+            _appCertificate = Environment.GetEnvironmentVariable("AGORA_APP_CERTIFICATE")
+                           ?? Environment.GetEnvironmentVariable("AGORA_APP_CERT")
                            ?? configuration["Agora:AppCertificate"]
                            ?? string.Empty;
         }

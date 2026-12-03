@@ -478,12 +478,21 @@
             const path = new URL(url, window.location.origin).pathname;
             document.querySelectorAll('aside a').forEach(link => {
                 const linkPath = new URL(link.getAttribute('href'), window.location.origin).pathname;
+                const icon = link.querySelector('svg, i');
                 if (path === linkPath) {
-                    link.classList.add('bg-blue-600', 'text-white', 'shadow-lg');
-                    link.classList.remove('text-gray-500', 'hover:bg-gray-50', 'hover:text-gray-900');
+                    link.classList.add('bg-slate-900/[0.06]', 'text-slate-900', 'font-semibold');
+                    link.classList.remove('text-slate-600', 'font-medium', 'hover:bg-slate-900/[0.03]', 'hover:text-slate-900', 'bg-blue-600', 'text-white', 'shadow-lg', 'text-gray-500', 'hover:bg-gray-50', 'hover:text-gray-900');
+                    if (icon) {
+                        icon.classList.add('text-blue-600');
+                        icon.classList.remove('text-slate-400', 'text-white', 'group-hover:text-blue-600');
+                    }
                 } else {
-                    link.classList.remove('bg-blue-600', 'text-white', 'shadow-lg');
-                    link.classList.add('text-gray-500', 'hover:bg-gray-50', 'hover:text-gray-900');
+                    link.classList.remove('bg-slate-900/[0.06]', 'text-slate-900', 'font-semibold', 'bg-blue-600', 'text-white', 'shadow-lg');
+                    link.classList.add('text-slate-600', 'font-medium', 'hover:bg-slate-900/[0.03]', 'hover:text-slate-900');
+                    if (icon) {
+                        icon.classList.remove('text-blue-600', 'text-white');
+                        icon.classList.add('text-slate-400', 'group-hover:text-blue-600');
+                    }
                 }
             });
         }

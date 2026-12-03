@@ -1,0 +1,206 @@
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Two-Factor Verification";
+    var returnUrl = ViewBag.ReturnUrl as string ?? "/Dashboard/Index";
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Two-Factor Verification — MedLink</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { font-family: system-ui, sans-serif; }
+        .otp-input { letter-spacing: 0.4em; font-variant-numeric: tabular-nums; }
+        .shake { animation: shake 0.4s ease-in-out; }
+        @@keyframes shake {
+            0%,100% { transform: translateX(0); }
+            20%,60% { transform: translateX(-6px); }
+            40%,80% { transform: translateX(6px); }
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-blue-50 to-slate-100 flex items-center justify-center p-4">
+    <div class="w-full max-w-md">
+
+        <!-- Card -->
+        <div class="bg-white rounded-3xl shadow-xl border border-slate-100 overflow-hidden">
+
+            <!-- Header -->
+            <div class="bg-gradient-to-r from-blue-600 to-blue-700 p-8 text-center">
+                <div class="w-16 h-16 bg-white/20 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                    <svg class="w-8 h-8 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                              d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z"/>
+                    </svg>
+                </div>
+                <h1 class="text-2xl font-bold text-white">Two-Factor Verification</h1>
+                <p class="text-blue-200 text-sm mt-1">Enter the 6-digit code from your authenticator app</p>
+            </div>
+
+            <!-- Body -->
+            <div class="p-8">
+
+                <!-- Error message -->
+                <div id="errorMsg" class="hidden mb-5 p-4 bg-red-50 border border-red-100 rounded-2xl text-red-600 text-sm font-medium text-center"></div>
+
+                <!-- OTP Mode -->
+                <div id="otpSection">
+                    <label class="block text-xs font-bold text-slate-400 uppercase tracking-widest mb-3">Authenticator Code</label>
+                    <input type="text"
+                           id="otpCode"
+                           maxlength="6"
+                           inputmode="numeric"
+                           autocomplete="one-time-code"
+                           placeholder="000000"
+                           class="otp-input w-full text-center text-3xl font-bold py-4 px-6 bg-slate-50 border-2 border-slate-200 rounded-2xl focus:outline-none focus:border-blue-500 focus:bg-white transition-all text-slate-800"
+                           oninput="this.value=this.value.replace(/\D/g,'')" />
+
+                    <button onclick="submitOtp()"
+                            id="submitBtn"
+                            class="mt-5 w-full py-4 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-2xl transition-all active:scale-95 shadow-lg shadow-blue-200">
+                        Verify & Sign In
+                    </button>
+
+                    <div class="mt-4 text-center">
+                        <button onclick="toggleRecovery()" class="text-sm text-slate-400 hover:text-blue-600 transition-colors font-medium">
+                            Can't access your app? Use a recovery code
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Recovery Code Mode -->
+                <div id="recoverySection" class="hidden">
+                    <label class="block text-xs font-bold text-slate-400 uppercase tracking-widest mb-3">Recovery Code</label>
+                    <input type="text"
+                           id="recoveryCode"
+                           placeholder="xxxxx-xxxxx"
+                           class="w-full text-center text-lg font-mono py-4 px-6 bg-slate-50 border-2 border-slate-200 rounded-2xl focus:outline-none focus:border-amber-500 focus:bg-white transition-all text-slate-800" />
+
+                    <button onclick="submitRecovery()"
+                            id="recoveryBtn"
+                            class="mt-5 w-full py-4 bg-amber-500 hover:bg-amber-600 text-black font-bold rounded-2xl transition-all active:scale-95">
+                        Use Recovery Code
+                    </button>
+
+                    <div class="mt-4 text-center">
+                        <button onclick="toggleRecovery()" class="text-sm text-slate-400 hover:text-blue-600 transition-colors font-medium">
+                            ← Back to authenticator code
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Footer -->
+            <div class="px-8 pb-6 text-center">
+                <p class="text-xs text-slate-400">
+                    Open <strong>Google Authenticator</strong>, <strong>Authy</strong>, or <strong>Microsoft Authenticator</strong> to get your code.
+                </p>
+            </div>
+        </div>
+
+        <p class="text-center text-slate-400 text-xs mt-6">
+            <a href="/Identity/Account/Login" class="hover:text-blue-600 transition-colors">← Back to login</a>
+        </p>
+    </div>
+
+    <script>
+        const RETURN_URL = '@Html.Raw(System.Text.Json.JsonSerializer.Serialize(returnUrl))';
+        let isRecoveryMode = false;
+
+        // Auto-submit when 6 digits entered
+        document.getElementById('otpCode').addEventListener('input', function() {
+            if (this.value.length === 6) submitOtp();
+        });
+
+        document.getElementById('otpCode').addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') submitOtp();
+        });
+
+        function toggleRecovery() {
+            isRecoveryMode = !isRecoveryMode;
+            document.getElementById('otpSection').classList.toggle('hidden', isRecoveryMode);
+            document.getElementById('recoverySection').classList.toggle('hidden', !isRecoveryMode);
+            clearError();
+        }
+
+        async function submitOtp() {
+            const code = document.getElementById('otpCode').value.trim();
+            if (code.length !== 6) { showError('Please enter all 6 digits.'); return; }
+
+            setLoading('submitBtn', true, 'Verifying...');
+            try {
+                const res = await fetch('/TwoFactor/Challenge', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ code, returnUrl: RETURN_URL })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    document.getElementById('submitBtn').textContent = '✓ Verified! Redirecting...';
+                    document.getElementById('submitBtn').className = document.getElementById('submitBtn').className.replace('bg-blue-600 hover:bg-blue-700', 'bg-green-500');
+                    setTimeout(() => window.location.href = data.redirectUrl || RETURN_URL, 600);
+                } else {
+                    showError(data.message || 'Invalid code.');
+                    document.getElementById('otpCode').value = '';
+                    document.getElementById('otpCode').focus();
+                    setLoading('submitBtn', false, 'Verify & Sign In');
+                }
+            } catch {
+                showError('Connection error. Please try again.');
+                setLoading('submitBtn', false, 'Verify & Sign In');
+            }
+        }
+
+        async function submitRecovery() {
+            const code = document.getElementById('recoveryCode').value.trim();
+            if (!code) { showError('Please enter your recovery code.'); return; }
+
+            setLoading('recoveryBtn', true, 'Verifying...');
+            try {
+                const res = await fetch('/TwoFactor/Challenge', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ recoveryCode: code, returnUrl: RETURN_URL })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    setTimeout(() => window.location.href = data.redirectUrl || RETURN_URL, 600);
+                } else {
+                    showError(data.message || 'Invalid recovery code.');
+                    setLoading('recoveryBtn', false, 'Use Recovery Code');
+                }
+            } catch {
+                showError('Connection error.');
+                setLoading('recoveryBtn', false, 'Use Recovery Code');
+            }
+        }
+
+        function showError(msg) {
+            const el = document.getElementById('errorMsg');
+            el.textContent = msg;
+            el.classList.remove('hidden', 'shake');
+            void el.offsetWidth; // reflow
+            el.classList.add('shake');
+        }
+
+        function clearError() {
+            document.getElementById('errorMsg').classList.add('hidden');
+        }
+
+        function setLoading(id, loading, text) {
+            const btn = document.getElementById(id);
+            btn.disabled = loading;
+            btn.textContent = text;
+        }
+
+        // Focus OTP on load
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('otpCode').focus();
+        });
+    </script>
+</body>
+</html>

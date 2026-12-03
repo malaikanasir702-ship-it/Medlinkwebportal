@@ -199,6 +199,204 @@
                 }
             } catch (e) { console.error(e); }
         }
+
+        // ── Two-Factor Authentication ──────────────────────────────────────────
+
+        // Load 2FA status on page load
+        async function load2FAStatus() {
+            try {
+                const res = await fetch('/TwoFactor/Status');
+                const data = await res.json();
+                const toggle = document.getElementById('twofaToggle');
+                const statusText = document.getElementById('twofa-status-text');
+                if (toggle) {
+                    toggle.checked = data.enabled;
+                    if (statusText) {
+                        statusText.textContent = data.enabled
+                            ? '✓ Enabled — your account is protected.'
+                            : 'Protect your account with an extra verification layer.';
+                        statusText.className = data.enabled
+                            ? 'text-[11px] text-emerald-600 font-semibold mt-0.5'
+                            : 'text-[11px] text-gray-500 font-medium mt-0.5';
+                    }
+                }
+            } catch (e) { console.error('[2FA] Status load failed', e); }
+        }
+
+        function handleTwoFaToggle(checkbox) {
+            if (checkbox.checked) {
+                openSetupModal();
+            } else {
+                openDisableModal();
+            }
+            // Revert toggle — it'll be updated after success
+            checkbox.checked = !checkbox.checked;
+        }
+
+        async function openSetupModal() {
+            showModal('twofa-step-setup');
+            document.getElementById('setup-otp').value = '';
+            document.getElementById('setup-error').classList.add('hidden');
+            document.getElementById('qr-container').innerHTML =
+                '<div class="w-48 h-48 bg-gray-100 rounded-xl flex items-center justify-center animate-pulse"><span class="text-xs text-gray-400">Loading...</span></div>';
+
+            try {
+                const res = await fetch('/TwoFactor/Setup');
+                const data = await res.json();
+
+                if (data.alreadyEnabled) {
+                    closeTwoFaModal();
+                    await PremiumModal.alert('2FA is already enabled on your account.', 'Already Enabled');
+                    return;
+                }
+
+                // Show QR code
+                if (data.qrCodeBase64) {
+                    document.getElementById('qr-container').innerHTML =
+                        `<img src="data:image/png;base64,${data.qrCodeBase64}" class="w-48 h-48 rounded-xl" alt="QR Code" />`;
+                } else {
+                    document.getElementById('qr-container').innerHTML =
+                        '<div class="w-48 h-48 bg-gray-100 rounded-xl flex items-center justify-center"><span class="text-xs text-gray-500">QR unavailable</span></div>';
+                }
+                document.getElementById('manual-key').textContent = data.manualEntryKey || data.secret || '';
+
+                setTimeout(() => document.getElementById('setup-otp')?.focus(), 300);
+            } catch (e) {
+                closeTwoFaModal();
+                await PremiumModal.error('Failed to initialize 2FA setup.', 'Setup Error');
+            }
+        }
+
+        async function verifySetupCode() {
+            const code = document.getElementById('setup-otp').value.trim();
+            if (code.length !== 6) {
+                document.getElementById('setup-error').textContent = 'Enter all 6 digits.';
+                document.getElementById('setup-error').classList.remove('hidden');
+                return;
+            }
+
+            const btn = document.getElementById('verify-btn');
+            btn.disabled = true;
+            btn.textContent = 'Verifying...';
+
+            try {
+                const res = await fetch('/TwoFactor/Enable', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ code })
+                });
+                const data = await res.json();
+
+                if (data.success) {
+                    // Show recovery codes
+                    const list = document.getElementById('recovery-codes-list');
+                    list.innerHTML = (data.recoveryCodes || []).map(c =>
+                        `<div class="font-mono text-sm bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-center font-bold text-gray-700 select-all">${c}</div>`
+                    ).join('');
+
+                    document.getElementById('twofa-step-setup').classList.add('hidden');
+                    document.getElementById('twofa-step-recovery').classList.remove('hidden');
+
+                    // Update toggle
+                    document.getElementById('twofaToggle').checked = true;
+                    const st = document.getElementById('twofa-status-text');
+                    if (st) {
+                        st.textContent = '✓ Enabled — your account is protected.';
+                        st.className = 'text-[11px] text-emerald-600 font-semibold mt-0.5';
+                    }
+                } else {
+                    document.getElementById('setup-error').textContent = data.message || 'Invalid code.';
+                    document.getElementById('setup-error').classList.remove('hidden');
+                    document.getElementById('setup-otp').value = '';
+                    document.getElementById('setup-otp').focus();
+                    btn.disabled = false;
+                    btn.textContent = 'Verify';
+                }
+            } catch (e) {
+                document.getElementById('setup-error').textContent = 'Network error. Try again.';
+                document.getElementById('setup-error').classList.remove('hidden');
+                btn.disabled = false;
+                btn.textContent = 'Verify';
+            }
+        }
+
+        function openDisableModal() {
+            showModal('twofa-step-disable');
+            document.getElementById('disable-otp').value = '';
+            document.getElementById('disable-error').classList.add('hidden');
+            setTimeout(() => document.getElementById('disable-otp')?.focus(), 300);
+        }
+
+        async function confirmDisable() {
+            const code = document.getElementById('disable-otp').value.trim();
+            if (code.length !== 6) {
+                document.getElementById('disable-error').textContent = 'Enter your 6-digit code.';
+                document.getElementById('disable-error').classList.remove('hidden');
+                return;
+            }
+
+            const btn = document.getElementById('disable-btn');
+            btn.disabled = true;
+            btn.textContent = 'Disabling...';
+
+            try {
+                const res = await fetch('/TwoFactor/Disable', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ code })
+                });
+                const data = await res.json();
+
+                if (data.success) {
+                    closeTwoFaModal();
+                    document.getElementById('twofaToggle').checked = false;
+                    const st = document.getElementById('twofa-status-text');
+                    if (st) {
+                        st.textContent = 'Protect your account with an extra verification layer.';
+                        st.className = 'text-[11px] text-gray-500 font-medium mt-0.5';
+                    }
+                    if (typeof PremiumModal !== 'undefined') {
+                        await PremiumModal.alert('Two-factor authentication has been disabled.', '2FA Disabled');
+                    }
+                } else {
+                    document.getElementById('disable-error').textContent = data.message || 'Invalid code.';
+                    document.getElementById('disable-error').classList.remove('hidden');
+                    document.getElementById('disable-otp').value = '';
+                    document.getElementById('disable-otp').focus();
+                    btn.disabled = false;
+                    btn.textContent = 'Disable';
+                }
+            } catch (e) {
+                document.getElementById('disable-error').textContent = 'Network error.';
+                document.getElementById('disable-error').classList.remove('hidden');
+                btn.disabled = false;
+                btn.textContent = 'Disable';
+            }
+        }
+
+        function showModal(stepId) {
+            const modal = document.getElementById('twofa-modal');
+            ['twofa-step-setup', 'twofa-step-recovery', 'twofa-step-disable'].forEach(id => {
+                document.getElementById(id)?.classList.add('hidden');
+            });
+            document.getElementById(stepId)?.classList.remove('hidden');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeTwoFaModal() {
+            const modal = document.getElementById('twofa-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        // Load 2FA status when Security tab is active
+        document.addEventListener('DOMContentLoaded', load2FAStatus);
+
+        // Close modal on backdrop click
+        document.getElementById('twofa-modal')?.addEventListener('click', function(e) {
+            if (e.target === this) closeTwoFaModal();
+        });
     </script>
 }
 
@@ -398,24 +596,116 @@
                     <div class="pt-10 border-t border-gray-50">
                         <h4 class="text-[10px] font-semibold text-gray-400 uppercase tracking-widest mb-6">Enhanced Security</h4>
                         <div class="space-y-4">
-                            <div class="flex items-center justify-between p-6 bg-gray-50/50 rounded-3xl border border-gray-100/50 group hover:bg-white hover:border-emerald-100 transition-all">
-                                <div class="flex items-center gap-5">
-                                    <div class="w-12 h-12 bg-white rounded-2xl flex items-center justify-center text-emerald-600 shadow-sm group-hover:scale-110 transition-transform">
-                                        <i data-lucide="shield-check" class="w-5 h-5"></i>
+                            <!-- 2FA Card -->
+                            <div class="p-6 bg-gray-50/50 rounded-3xl border border-gray-100/50 group hover:bg-white hover:border-emerald-100 transition-all">
+                                <div class="flex items-center justify-between">
+                                    <div class="flex items-center gap-5">
+                                        <div class="w-12 h-12 bg-white rounded-2xl flex items-center justify-center text-emerald-600 shadow-sm group-hover:scale-110 transition-transform">
+                                            <i data-lucide="shield-check" class="w-5 h-5"></i>
+                                        </div>
+                                        <div>
+                                            <h5 class="text-sm font-bold text-gray-900">Two-Factor Authentication</h5>
+                                            <p id="twofa-status-text" class="text-[11px] text-gray-500 font-medium mt-0.5">Loading status...</p>
+                                        </div>
                                     </div>
-                                    <div>
-                                        <h5 class="text-sm font-bold text-gray-900">Two-Factor Authentication</h5>
-                                        <p class="text-[11px] text-gray-500 font-medium mt-0.5">Protect your account with an extra verification layer.</p>
-                                    </div>
+                                    <label class="relative inline-flex items-center cursor-pointer">
+                                        <input type="checkbox" id="twofaToggle" class="sr-only peer" onchange="handleTwoFaToggle(this)">
+                                        <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-500"></div>
+                                    </label>
                                 </div>
-                                <label class="relative inline-flex items-center cursor-pointer">
-                                    <input type="checkbox" class="sr-only peer" checked>
-                                    <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-500"></div>
-                                </label>
                             </div>
                         </div>
                     </div>
                 </div>
+            </div>
+        </div>
+
+        <!-- 2FA Setup Modal -->
+        <div id="twofa-modal" class="fixed inset-0 z-[9999] hidden items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+            <div class="bg-white rounded-3xl shadow-2xl w-full max-w-md overflow-hidden">
+
+                <!-- Setup Step 1: QR Code -->
+                <div id="twofa-step-setup" class="p-8">
+                    <div class="flex items-center justify-between mb-6">
+                        <h3 class="text-lg font-bold text-gray-900">Enable Two-Factor Auth</h3>
+                        <button onclick="closeTwoFaModal()" class="text-gray-400 hover:text-gray-600 transition-colors">
+                            <i data-lucide="x" class="w-5 h-5"></i>
+                        </button>
+                    </div>
+
+                    <div class="text-center mb-6">
+                        <p class="text-sm text-gray-500 mb-4">Scan this QR code with <strong>Google Authenticator</strong>, <strong>Authy</strong>, or any TOTP app.</p>
+                        <div id="qr-container" class="inline-block p-3 bg-white border-2 border-gray-100 rounded-2xl shadow-sm">
+                            <div class="w-48 h-48 bg-gray-100 rounded-xl flex items-center justify-center animate-pulse">
+                                <span class="text-xs text-gray-400">Loading QR...</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-gray-50 rounded-2xl p-4 mb-6">
+                        <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-widest mb-1">Can't scan? Enter manually:</p>
+                        <p id="manual-key" class="text-sm font-mono font-bold text-gray-700 tracking-widest break-all">...</p>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-500 uppercase tracking-widest mb-2">Enter 6-digit code to verify</label>
+                        <div class="flex gap-3">
+                            <input type="text" id="setup-otp" maxlength="6" inputmode="numeric" placeholder="000000"
+                                   class="flex-1 text-center text-xl font-bold py-3 px-4 bg-gray-50 border-2 border-gray-200 rounded-2xl focus:outline-none focus:border-blue-500 transition-all"
+                                   oninput="this.value=this.value.replace(/\D/g,'')"
+                                   onkeydown="if(event.key==='Enter') verifySetupCode()" />
+                            <button onclick="verifySetupCode()" id="verify-btn"
+                                    class="px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-2xl transition-all active:scale-95">
+                                Verify
+                            </button>
+                        </div>
+                        <div id="setup-error" class="hidden mt-2 text-sm text-red-500 font-medium text-center"></div>
+                    </div>
+                </div>
+
+                <!-- Setup Step 2: Recovery Codes -->
+                <div id="twofa-step-recovery" class="p-8 hidden">
+                    <div class="text-center mb-6">
+                        <div class="w-14 h-14 bg-green-100 rounded-2xl flex items-center justify-center mx-auto mb-3">
+                            <i data-lucide="check-circle-2" class="w-7 h-7 text-green-600"></i>
+                        </div>
+                        <h3 class="text-lg font-bold text-gray-900">2FA Enabled!</h3>
+                        <p class="text-sm text-gray-500 mt-1">Save these recovery codes in a safe place. Each can only be used once.</p>
+                    </div>
+
+                    <div id="recovery-codes-list" class="grid grid-cols-2 gap-2 mb-6"></div>
+
+                    <div class="bg-amber-50 border border-amber-100 rounded-2xl p-4 mb-6">
+                        <p class="text-xs text-amber-700 font-medium">⚠️ You won't see these codes again. Store them in a password manager or printed copy.</p>
+                    </div>
+
+                    <button onclick="closeTwoFaModal()"
+                            class="w-full py-3 bg-gray-900 hover:bg-black text-white font-bold rounded-2xl transition-all">
+                        Done — I've saved my codes
+                    </button>
+                </div>
+
+                <!-- Disable Step -->
+                <div id="twofa-step-disable" class="p-8 hidden">
+                    <div class="flex items-center justify-between mb-6">
+                        <h3 class="text-lg font-bold text-gray-900">Disable Two-Factor Auth</h3>
+                        <button onclick="closeTwoFaModal()" class="text-gray-400 hover:text-gray-600 transition-colors">
+                            <i data-lucide="x" class="w-5 h-5"></i>
+                        </button>
+                    </div>
+                    <p class="text-sm text-gray-500 mb-5">Enter your current authenticator code to disable 2FA.</p>
+                    <div class="flex gap-3">
+                        <input type="text" id="disable-otp" maxlength="6" inputmode="numeric" placeholder="000000"
+                               class="flex-1 text-center text-xl font-bold py-3 px-4 bg-gray-50 border-2 border-gray-200 rounded-2xl focus:outline-none focus:border-red-500 transition-all"
+                               oninput="this.value=this.value.replace(/\D/g,'')" />
+                        <button onclick="confirmDisable()" id="disable-btn"
+                                class="px-6 py-3 bg-red-500 hover:bg-red-600 text-white font-bold rounded-2xl transition-all active:scale-95">
+                            Disable
+                        </button>
+                    </div>
+                    <div id="disable-error" class="hidden mt-2 text-sm text-red-500 font-medium text-center"></div>
+                </div>
+
             </div>
         </div>
 

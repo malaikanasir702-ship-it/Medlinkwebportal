@@ -281,6 +281,7 @@ builder.Services.AddScoped<MedLinkPortal.Services.GoogleDirectionsService>();
 builder.Services.AddScoped<MedLinkPortal.Services.TrackingAuditService>();
 builder.Services.AddScoped<MedLinkPortal.Services.ICloudinaryService, MedLinkPortal.Services.CloudinaryService>();
 builder.Services.AddSingleton<MedLinkPortal.Services.AgoraTokenService>();
+builder.Services.AddScoped<MedLinkPortal.Services.TotpService>();
 builder.Services.AddHostedService<MedLinkPortal.BackgroundServices.NotificationBackgroundService>();
 builder.Services.AddHostedService<MedLinkPortal.Services.TriageEscalationService>();
 
@@ -493,6 +494,14 @@ using (var scope = app.Services.CreateScope())
         // Ensure Database Schema is up to date
         var dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
         dbContext.Database.Migrate();
+
+        // Auto-add 2FA columns if not present
+        dbContext.Database.ExecuteSqlRaw(@"
+            ALTER TABLE ""AspNetUsers""
+                ADD COLUMN IF NOT EXISTS ""TwoFactorSecretKey""     TEXT,
+                ADD COLUMN IF NOT EXISTS ""TwoFactorSetupComplete""  BOOLEAN NOT NULL DEFAULT FALSE,
+                ADD COLUMN IF NOT EXISTS ""TwoFactorRecoveryCodes""  TEXT;
+        ");
 
         // Auto-create AdminRouteKeys table if it doesn't exist (no EF migration needed)
         dbContext.Database.ExecuteSqlRaw(@"

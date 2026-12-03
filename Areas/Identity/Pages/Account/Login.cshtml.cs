@@ -153,7 +153,7 @@ namespace MedLinkPortal.Areas.Identity.Pages.Account
                 }
                 if (result.RequiresTwoFactor)
                 {
-                    return RedirectToPage("./LoginWith2fa", new { ReturnUrl = returnUrl, RememberMe = Input.RememberMe });
+                    return RedirectToAction("Challenge", "TwoFactor", new { returnUrl });
                 }
                 if (result.IsLockedOut)
                 {

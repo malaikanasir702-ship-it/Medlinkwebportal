@@ -143,5 +143,10 @@ namespace MedLinkPortal.Areas.Identity.Pages.Account
 
         // --- SignalR Connection Tracking ---
         public string? ActiveSignalRConnectionId { get; set; }
+
+        // --- Two-Factor Authentication (TOTP) ---
+        public string? TwoFactorSecretKey { get; set; }      // Base32 TOTP secret
+        public bool TwoFactorSetupComplete { get; set; } = false;
+        public string? TwoFactorRecoveryCodes { get; set; }  // JSON array of hashed recovery codes
     }
 }

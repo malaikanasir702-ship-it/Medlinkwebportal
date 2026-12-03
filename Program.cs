@@ -504,6 +504,51 @@ using (var scope = app.Services.CreateScope())
             );
         ");
 
+        // ── AdminGate Startup Log ──────────────────────────────────────────────
+        // On first boot, auto-generate key and log it so admin can retrieve their secret URL.
+        // Also log a passcode hash if ADMIN_GATE_PASSCODE env var is set (one-time setup).
+        try
+        {
+            var existingKey = dbContext.AdminRouteKeys.FirstOrDefault(k => k.Id == 1);
+            if (existingKey == null)
+            {
+                var newKey = Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32)).ToLowerInvariant();
+                dbContext.AdminRouteKeys.Add(new AdminRouteKey { Id = 1, Key = newKey, CreatedAt = DateTime.UtcNow });
+                dbContext.SaveChanges();
+                var startupLogger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
+                startupLogger.LogWarning("╔══════════════════════════════════════════════════════╗");
+                startupLogger.LogWarning("║  ADMIN GATE — SECRET URL KEY GENERATED               ║");
+                startupLogger.LogWarning("║  Key: {Key}", newKey);
+                startupLogger.LogWarning("║  URL: /sysgate/{Key}", newKey);
+                startupLogger.LogWarning("╚══════════════════════════════════════════════════════╝");
+            }
+            else
+            {
+                var startupLogger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
+                startupLogger.LogInformation("[AdminGate] Active key loaded. URL: /sysgate/{Key}", existingKey.Key);
+            }
+
+            // If ADMIN_GATE_PASSCODE env var is set, generate and log the hash (one-time setup helper)
+            var plainPasscode = Environment.GetEnvironmentVariable("ADMIN_GATE_PASSCODE");
+            if (!string.IsNullOrEmpty(plainPasscode))
+            {
+                var salt = System.Security.Cryptography.RandomNumberGenerator.GetBytes(32);
+                var hash = System.Security.Cryptography.Rfc2898DeriveBytes.Pbkdf2(plainPasscode, salt, 310_000, System.Security.Cryptography.HashAlgorithmName.SHA256, 32);
+                var hashStr = $"310000:{Convert.ToHexString(salt)}:{Convert.ToHexString(hash)}";
+                var startupLogger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
+                startupLogger.LogWarning("╔══════════════════════════════════════════════════════╗");
+                startupLogger.LogWarning("║  ADMIN GATE — PASSCODE HASH GENERATED                ║");
+                startupLogger.LogWarning("║  Set Railway var: ADMIN_PASSCODE_HASH={Hash}", hashStr);
+                startupLogger.LogWarning("║  Then REMOVE ADMIN_GATE_PASSCODE variable!            ║");
+                startupLogger.LogWarning("╚══════════════════════════════════════════════════════╝");
+            }
+        }
+        catch (Exception ex)
+        {
+            var startupLogger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
+            startupLogger.LogError(ex, "[AdminGate] Startup key check failed.");
+        }
+
         var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
         var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
 

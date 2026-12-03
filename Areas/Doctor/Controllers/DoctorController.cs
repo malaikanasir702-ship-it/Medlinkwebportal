@@ -1171,8 +1171,49 @@ namespace MedLinkPortal.Areas.Doctor.Controllers
             var user = await _userManager.FindByIdAsync(userId);
             if (user == null) return NotFound();
 
-            // if (!ModelState.IsValid) return View(model); // Temporarily relaxed for easier testing, or ensure validation is correct
-            
+            // Validate file uploads & URLs before persisting any changes
+            if (model.ProfilePicture != null)
+            {
+                var (ok, err) = ValidateUploadedFile(model.ProfilePicture, allowPdf: false, maxBytes: 5 * 1024 * 1024);
+                if (!ok) ModelState.AddModelError("ProfilePicture", err!);
+            }
+            if (model.CNICFront != null)
+            {
+                var (ok, err) = ValidateUploadedFile(model.CNICFront, allowPdf: true, maxBytes: 5 * 1024 * 1024);
+                if (!ok) ModelState.AddModelError("CNICFront", err!);
+            }
+            if (model.CNICBack != null)
+            {
+                var (ok, err) = ValidateUploadedFile(model.CNICBack, allowPdf: true, maxBytes: 5 * 1024 * 1024);
+                if (!ok) ModelState.AddModelError("CNICBack", err!);
+            }
+            if (model.PMDCCertificate != null)
+            {
+                var (ok, err) = ValidateUploadedFile(model.PMDCCertificate, allowPdf: true, maxBytes: 5 * 1024 * 1024);
+                if (!ok) ModelState.AddModelError("PMDCCertificate", err!);
+            }
+            if (model.DegreeCertificate != null)
+            {
+                var (ok, err) = ValidateUploadedFile(model.DegreeCertificate, allowPdf: true, maxBytes: 5 * 1024 * 1024);
+                if (!ok) ModelState.AddModelError("DegreeCertificate", err!);
+            }
+
+            if (!string.IsNullOrWhiteSpace(model.ClinicMapUrl))
+            {
+                if (!Uri.TryCreate(model.ClinicMapUrl.Trim(), UriKind.Absolute, out var mapUri) ||
+                    mapUri.Scheme != Uri.UriSchemeHttps ||
+                    (!mapUri.Host.EndsWith("google.com", StringComparison.OrdinalIgnoreCase) &&
+                     !mapUri.Host.EndsWith("goo.gl", StringComparison.OrdinalIgnoreCase)))
+                {
+                    ModelState.AddModelError("ClinicMapUrl", "Clinic Map URL must be a valid HTTPS Google Maps link.");
+                }
+            }
+
+            if (!ModelState.IsValid)
+            {
+                return View(model);
+            }
+
             var doctor = await _context.Doctors.FirstOrDefaultAsync(d => d.UserId == userId);
 
             // 1. Basic Info Update
@@ -1671,6 +1712,55 @@ namespace MedLinkPortal.Areas.Doctor.Controllers
         {
             return RedirectToAction("MedLinkPro");
         }
+        private static (bool IsValid, string? ErrorMessage) ValidateUploadedFile(IFormFile file, bool allowPdf, long maxBytes)
+        {
+            if (file.Length <= 0)
+                return (false, "Uploaded file is empty.");
+
+            if (file.Length > maxBytes)
+                return (false, $"File size exceeds the {maxBytes / (1024 * 1024)} MB limit.");
+
+            var ext = Path.GetExtension(file.FileName)?.ToLowerInvariant() ?? string.Empty;
+            var allowedExts = allowPdf
+                ? new[] { ".jpg", ".jpeg", ".png", ".pdf" }
+                : new[] { ".jpg", ".jpeg", ".png" };
+
+            if (!allowedExts.Contains(ext))
+                return (false, allowPdf
+                    ? "Only JPG, JPEG, PNG, or PDF files are allowed."
+                    : "Only JPG, JPEG, and PNG images are allowed.");
+
+            var allowedContentTypes = allowPdf
+                ? new[] { "image/jpeg", "image/jpg", "image/pjpeg", "image/png", "application/pdf" }
+                : new[] { "image/jpeg", "image/jpg", "image/pjpeg", "image/png" };
+
+            if (!string.IsNullOrWhiteSpace(file.ContentType) &&
+                !allowedContentTypes.Contains(file.ContentType.ToLowerInvariant()))
+                return (false, allowPdf
+                    ? "Invalid file MIME type. Allowed: JPG, JPEG, PNG, PDF."
+                    : "Invalid image type. Only JPG, JPEG, and PNG are allowed.");
+
+            // Verify magic bytes to prevent extension spoofing
+            using var stream = file.OpenReadStream();
+            Span<byte> header = stackalloc byte[8];
+            int read = stream.Read(header);
+            if (read < 4)
+                return (false, "File is corrupted or unreadable.");
+
+            bool isJpeg = header[0] == 0xFF && header[1] == 0xD8 && header[2] == 0xFF;
+            bool isPng = read >= 8 &&
+                         header[0] == 0x89 && header[1] == 0x50 && header[2] == 0x4E && header[3] == 0x47 &&
+                         header[4] == 0x0D && header[5] == 0x0A && header[6] == 0x1A && header[7] == 0x0A;
+            bool isPdf = allowPdf &&
+                         header[0] == 0x25 && header[1] == 0x50 && header[2] == 0x44 && header[3] == 0x46; // %PDF
+
+            if (!isJpeg && !isPng && !isPdf)
+                return (false, allowPdf
+                    ? "File content does not match a valid JPG, PNG, or PDF."
+                    : "File content is not a valid JPG or PNG image.");
+
+            return (true, null);
+        }
     }
 
     public class ProfileViewModel
@@ -1691,6 +1781,7 @@ namespace MedLinkPortal.Areas.Doctor.Controllers
         public string Experience { get; set; } = string.Empty;
 
         [Required(ErrorMessage = "Phone Number is required")]
+        [RegularExpression(@"^(03\d{9}|\+923\d{9})$", ErrorMessage = "Enter a valid mobile number (03XXXXXXXXX or +923XXXXXXXXX)")]
         public string PhoneNumber { get; set; } = string.Empty;
 
         [Required(ErrorMessage = "Consultation Fee is required")]
@@ -1765,9 +1856,11 @@ namespace MedLinkPortal.Areas.Doctor.Controllers
 
         // Financial
         [Required(ErrorMessage = "Bank Account / IBAN is required")]
+        [StringLength(34, MinimumLength = 8, ErrorMessage = "Account / IBAN must be between 8 and 34 characters")]
         public string? BankAccountNumber { get; set; }
 
         [Required(ErrorMessage = "Account Title is required")]
+        [StringLength(100, MinimumLength = 2, ErrorMessage = "Account Title is required")]
         public string? BankAccountTitle { get; set; }
 
         [Required(ErrorMessage = "Bank Name is required")]

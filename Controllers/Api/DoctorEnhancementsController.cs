@@ -277,6 +277,42 @@ namespace MedLinkPortal.Controllers.Api
             var appointment = await _db.Appointments.FindAsync(appointmentId);
             if (appointment == null) return NotFound(new { success = false, message = "Appointment not found" });
 
+            // ── Server-side slot time validation (15-min grace, matches clients) ──
+            var now = DateTime.Now;
+            if (appointment.AppointmentDate.Date != now.Date)
+                return BadRequest(new { success = false, message = "This appointment's slot is not active today." });
+
+            var status = appointment.Status ?? "";
+            if (status.Equals("Completed", StringComparison.OrdinalIgnoreCase) ||
+                status.Equals("Cancelled", StringComparison.OrdinalIgnoreCase))
+                return BadRequest(new { success = false, message = "This appointment has already been " + status.ToLowerInvariant() + "." });
+
+            if (string.Equals(appointment.ConsultationType, "Physical", StringComparison.OrdinalIgnoreCase))
+                return BadRequest(new { success = false, message = "Physical appointments cannot be joined online." });
+
+            // Verify this patient owns the appointment
+            if (!string.Equals(appointment.UserId, patientId, StringComparison.OrdinalIgnoreCase))
+                return Forbid();
+
+            // Parse the slot end time (e.g. "10:00 AM - 10:30 AM") and reject if past grace period
+            try
+            {
+                var slotParts = (appointment.TimeSlot ?? "").Split('-');
+                if (slotParts.Length >= 2)
+                {
+                    var endPart = slotParts.Last().Trim();
+                    var format = endPart.Contains("M", StringComparison.OrdinalIgnoreCase) ? "hh:mm tt" : "HH:mm";
+                    var parsed = DateTime.ParseExact(endPart, format, System.Globalization.CultureInfo.InvariantCulture);
+                    var slotEnd = appointment.AppointmentDate.Date.Add(parsed.TimeOfDay);
+                    if (now > slotEnd.AddMinutes(15))
+                        return BadRequest(new { success = false, message = "The appointment slot time has already passed." });
+                }
+            }
+            catch
+            {
+                // Unparsable time slot — don't block the join
+            }
+
             var doctor = await _db.Doctors.FirstOrDefaultAsync(d => d.Id == appointment.DoctorId);
             if (doctor == null) return NotFound(new { success = false, message = "Doctor not found" });
 

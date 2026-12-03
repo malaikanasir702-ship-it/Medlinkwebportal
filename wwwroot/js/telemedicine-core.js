@@ -22,6 +22,8 @@ const Telemed = {
     init: async function (ctx) {
         console.log('[Telemed] Initializing with Agora RTC...');
         this.context = ctx;
+        this._ended = false;        // reset end-call guards for a fresh session
+        this._redirecting = false;
         this.updateStatus('Initializing...');
 
         this.setupEvents();
@@ -191,16 +193,36 @@ const Telemed = {
     },
 
     endCall: async function () {
-        try {
-            // Leave Agora channel
-            if (this.localAudioTrack) { this.localAudioTrack.stop(); this.localAudioTrack.close(); }
-            if (this.localVideoTrack) { this.localVideoTrack.stop(); this.localVideoTrack.close(); }
-            if (this.agoraClient) await this.agoraClient.leave();
-        } catch (e) { console.warn('[Agora] Cleanup error:', e); }
+        if (this._ended) return;   // guard — EndCall broadcast echoes back to the caller
+        this._ended = true;
+
+        await this._cleanupMedia();
 
         try {
             if (this.connection) await this.connection.invoke('EndCall', this.context.roomId);
         } catch (_) {}
+
+        // Redirect to the role's overview page instead of staying/reloading the room
+        this._redirectToOverview();
+    },
+
+    // Stops/closes local tracks and leaves the Agora channel. Safe to call twice.
+    _cleanupMedia: async function () {
+        try {
+            if (this.localAudioTrack) { this.localAudioTrack.stop(); this.localAudioTrack.close(); this.localAudioTrack = null; }
+            if (this.localVideoTrack) { this.localVideoTrack.stop(); this.localVideoTrack.close(); this.localVideoTrack = null; }
+            if (this.agoraClient) { await this.agoraClient.leave(); this.agoraClient = null; }
+        } catch (e) { console.warn('[Agora] Cleanup error:', e); }
+    },
+
+    // Sends the user back to their dashboard overview after a call ends.
+    _redirectToOverview: function () {
+        if (this._redirecting) return;   // guard: end call + CallEnded can both fire
+        this._redirecting = true;
+
+        var url = this.context.endCallReturnUrl || (this.context.isDoctor ? '/Doctor/DoctorDashBoard' : '/Dashboard');
+        // Small delay so pending invokes/cleanup settle before navigation
+        setTimeout(function () { window.location.href = url; }, 400);
     },
 
     // ── SignalR handlers (chat, prescription, transcription — unchanged) ───────
@@ -230,12 +252,16 @@ const Telemed = {
         });
 
         // Session end
-        this.connection.on('CallEnded', async () => {
-            await self.endCall();
-            if (typeof PremiumModal !== 'undefined') {
+        this.connection.on('CallEnded', async (endedByConnectionId) => {
+            // Local cleanup only — do NOT invoke EndCall again, otherwise the
+            // broadcast echoes between clients in an endless reload loop.
+            await self._cleanupMedia();
+            // The initiator already knows the call ended — only alert the other side
+            if (!self._ended && typeof PremiumModal !== 'undefined') {
                 await PremiumModal.alert('The consultation session has ended.', 'Call Ended');
             }
-            window.location.reload();
+            // Redirect to overview — reloading would drop the user back into the room
+            self._redirectToOverview();
         });
 
         // Transcription

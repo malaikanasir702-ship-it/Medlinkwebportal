@@ -273,6 +273,7 @@
             roomId: "room_@appointmentId",
             userName: "@(User.Identity.Name?.Split('@')[0] ?? "User")",
             isDoctor: @((User.IsInRole("Doctor")).ToString().ToLower()),
+            endCallReturnUrl: "@(User.IsInRole("Doctor") ? "/Doctor/DoctorDashBoard" : "/Dashboard")",
             appointmentId: "@appointmentId",
             senderId: "@(ViewBag.CurrentUserId ?? "")",
             receiverId: "@(User.IsInRole("Doctor") ? (ViewBag.PatientUserId ?? "") : (ViewBag.DoctorUserId ?? ""))",

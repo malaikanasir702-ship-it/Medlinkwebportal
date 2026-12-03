@@ -95,10 +95,32 @@
                                     bool isPast = consult.RawDate.HasValue && consult.RawDate.Value.Date < today;
                                     bool isFuture = consult.RawDate.HasValue && consult.RawDate.Value.Date > today;
                                     bool isFinished = consult.Status == "Completed" || consult.Status == "Cancelled";
-                                    bool canJoin = isToday && !isFinished && consult.Type != "Physical";
+
+                                    // Parse slot end time (e.g. "10:00 AM - 10:30 AM") and check it hasn't passed
+                                    // (15-min grace period, same as mobile app).
+                                    bool slotStillActive = true;
+                                    if (isToday && consult.RawDate.HasValue)
+                                    {
+                                        try
+                                        {
+                                            var timeParts = (consult.Time ?? "").Split('-');
+                                            if (timeParts.Length >= 2)
+                                            {
+                                                var endPart = timeParts.Last().Trim();
+                                                var format = endPart.Contains("M", StringComparison.OrdinalIgnoreCase) ? "hh:mm tt" : "HH:mm";
+                                                var slotEnd = DateTime.ParseExact(endPart, format, System.Globalization.CultureInfo.InvariantCulture);
+                                                var slotEndToday = consult.RawDate.Value.Date.Add(slotEnd.TimeOfDay);
+                                                slotStillActive = DateTime.Now < slotEndToday.AddMinutes(15);
+                                            }
+                                        }
+                                        catch { /* unparsable time — don't block the join */ }
+                                    }
+
+                                    bool canJoin = isToday && !isFinished && consult.Type != "Physical" && slotStillActive;
 
                                     string clickHandler = "";
                                     if (isFinished || isPast) clickHandler = $"showRestrictedModal('completed', '{consult.Doctor}')";
+                                    else if (isToday && !slotStillActive) clickHandler = $"showRestrictedModal('completed', '{consult.Doctor}')";
                                     else if (isFuture) clickHandler = $"showRestrictedModal('upcoming', '{consult.Doctor}', '{consult.RawDate?.ToString("MMM dd")}')";
                                     else if (consult.Type == "Physical") clickHandler = $"showRestrictedModal('physical', '{consult.Doctor}')";
                                     else clickHandler = $"joinWaitingRoom({consult.Id}, '{consult.Doctor}', '{Url.Action("ConsultationRoom", "Dashboard", new { id = consult.Id })}')";
@@ -420,14 +442,43 @@
             if (res.ok) {
                 const data = await res.json();
                 showWaitingRoomModal(data.position, data.estimatedWaitMinutes, doctorName, redirectUrl);
+            } else if (res.status === 400 || res.status === 403 || res.status === 404) {
+                // Server explicitly rejected the join (slot expired, completed,
+                // cancelled, ownership mismatch) — show the reason, don't redirect.
+                let message = 'The appointment slot time has already passed.';
+                try {
+                    const err = await res.json();
+                    if (err && err.message) message = err.message;
+                } catch (_) { }
+                showServerRejectedModal(message);
             } else {
-                // Fallback — go directly to consultation room
+                // Server / network error — fallback to consultation room
                 window.location.href = redirectUrl;
             }
         } catch (e) {
             console.error('Waiting room join failed:', e);
             window.location.href = redirectUrl;
         }
+    }
+
+    function showServerRejectedModal(message) {
+        const modal = document.getElementById('restrictedModal');
+        const icon = document.getElementById('restrictedIcon');
+        const container = document.getElementById('restrictedIconContainer');
+        const title = document.getElementById('restrictedTitle');
+        const body = document.getElementById('restrictedMessage');
+        if (!modal) { alert(message); return; }
+
+        // Reset container styling to the red "rejected" state
+        container.className = 'w-24 h-24 mx-auto mb-8 rounded-[2rem] flex items-center justify-center shadow-inner relative group';
+        container.classList.add('bg-red-50', 'text-red-600');
+        icon.setAttribute('data-lucide', 'clock');
+
+        if (title) title.textContent = 'Session Unavailable';
+        if (body) body.textContent = message;
+
+        modal.classList.remove('hidden');
+        if (window.lucide) lucide.createIcons();
     }
 
     function showWaitingRoomModal(position, waitMinutes, doctorName, redirectUrl) {

@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using MedLinkPortal.Areas.Identity.Pages.Account;
+using MedLinkPortal.Models;
 using System.Security.Claims;
 
 namespace MedLinkPortal.Controllers.Api
@@ -18,11 +19,13 @@ namespace MedLinkPortal.Controllers.Api
     {
         private readonly AgoraTokenService _agora;
         private readonly IConfiguration _config;
+        private readonly ApplicationDbContext _db;
 
-        public AgoraController(AgoraTokenService agora, IConfiguration config)
+        public AgoraController(AgoraTokenService agora, IConfiguration config, ApplicationDbContext db)
         {
             _agora = agora;
             _config = config;
+            _db = db;
         }
 
         /// <summary>
@@ -31,10 +34,46 @@ namespace MedLinkPortal.Controllers.Api
         /// uid          — numeric UID (0 = let Agora assign)
         /// </summary>
         [HttpGet("token")]
-        public IActionResult GetToken([FromQuery] string channelName, [FromQuery] uint uid = 0)
+        public async Task<IActionResult> GetToken([FromQuery] string channelName, [FromQuery] uint uid = 0)
         {
             if (string.IsNullOrWhiteSpace(channelName))
                 return BadRequest(new { success = false, message = "channelName is required." });
+
+            // Only "room_{appointmentId}" channels are allowed, and the appointment must be active
+            if (!channelName.StartsWith("room_", StringComparison.OrdinalIgnoreCase))
+                return BadRequest(new { success = false, message = "Invalid channel name." });
+
+            if (!int.TryParse(channelName["room_".Length..], out var roomAppointmentId) || roomAppointmentId <= 0)
+                return BadRequest(new { success = false, message = "Invalid channel name." });
+
+            var appointment = await _db.Appointments.FindAsync(roomAppointmentId);
+            if (appointment == null)
+                return NotFound(new { success = false, message = "Appointment not found." });
+
+            var now = DateTime.Now;
+            if (appointment.AppointmentDate.Date != now.Date)
+                return BadRequest(new { success = false, message = "This appointment's slot is not active today." });
+
+            var status = appointment.Status ?? "";
+            if (status.Equals("Completed", StringComparison.OrdinalIgnoreCase) ||
+                status.Equals("Cancelled", StringComparison.OrdinalIgnoreCase))
+                return BadRequest(new { success = false, message = "This appointment has already been " + status.ToLowerInvariant() + "." });
+
+            // Slot end time check with 15-min grace
+            try
+            {
+                var slotParts = (appointment.TimeSlot ?? "").Split('-');
+                if (slotParts.Length >= 2)
+                {
+                    var endPart = slotParts.Last().Trim();
+                    var format = endPart.Contains("M", StringComparison.OrdinalIgnoreCase) ? "hh:mm tt" : "HH:mm";
+                    var parsed = DateTime.ParseExact(endPart, format, System.Globalization.CultureInfo.InvariantCulture);
+                    var slotEnd = appointment.AppointmentDate.Date.Add(parsed.TimeOfDay);
+                    if (now > slotEnd.AddMinutes(15))
+                        return BadRequest(new { success = false, message = "The appointment slot time has already passed." });
+                }
+            }
+            catch { /* unparsable slot — don't block */ }
 
             try
             {
@@ -68,18 +107,54 @@ namespace MedLinkPortal.Controllers.Api
         /// POST /api/agora/join { appointmentId: 42, callType: "video" }
         /// </summary>
         [HttpPost("join")]
-        public IActionResult JoinChannel([FromBody] AgoraJoinRequest req)
+        public async Task<IActionResult> JoinChannel([FromBody] AgoraJoinRequest req)
         {
             if (req == null || req.AppointmentId <= 0)
                 return BadRequest(new { success = false, message = "Invalid request." });
 
             try
             {
-                var channelName = $"room_{req.AppointmentId}";
-                // Derive a stable numeric UID from the user's claim hash (keeps it consistent per user)
+                // ── Validate the appointment slot before issuing a token ──
                 var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)
                           ?? User.FindFirstValue("sub")
                           ?? "0";
+
+                var appointment = await _db.Appointments.FindAsync(req.AppointmentId);
+                if (appointment == null)
+                    return NotFound(new { success = false, message = "Appointment not found." });
+
+                var now = DateTime.Now;
+                if (appointment.AppointmentDate.Date != now.Date)
+                    return BadRequest(new { success = false, message = "This appointment's slot is not active today." });
+
+                var status = appointment.Status ?? "";
+                if (status.Equals("Completed", StringComparison.OrdinalIgnoreCase) ||
+                    status.Equals("Cancelled", StringComparison.OrdinalIgnoreCase))
+                    return BadRequest(new { success = false, message = "This appointment has already been " + status.ToLowerInvariant() + "." });
+
+                // Patient must own the appointment; doctors bypass this check (they use their own area endpoints)
+                var isDoctor = User.IsInRole("Doctor");
+                if (!isDoctor && !string.Equals(appointment.UserId, userId, StringComparison.OrdinalIgnoreCase))
+                    return Forbid();
+
+                // Parse slot end time (e.g. "10:00 AM - 10:30 AM") — 15-min grace period
+                try
+                {
+                    var slotParts = (appointment.TimeSlot ?? "").Split('-');
+                    if (slotParts.Length >= 2)
+                    {
+                        var endPart = slotParts.Last().Trim();
+                        var format = endPart.Contains("M", StringComparison.OrdinalIgnoreCase) ? "hh:mm tt" : "HH:mm";
+                        var parsed = DateTime.ParseExact(endPart, format, System.Globalization.CultureInfo.InvariantCulture);
+                        var slotEnd = appointment.AppointmentDate.Date.Add(parsed.TimeOfDay);
+                        if (now > slotEnd.AddMinutes(15))
+                            return BadRequest(new { success = false, message = "The appointment slot time has already passed." });
+                    }
+                }
+                catch { /* unparsable slot — don't block */ }
+
+                var channelName = $"room_{req.AppointmentId}";
+                // Derive a stable numeric UID from the user's claim hash (keeps it consistent per user)
                 var uid = (uint)(Math.Abs(userId.GetHashCode()) % 100000 + 1);
 
                 var token = _agora.GenerateRtcToken(channelName, uid);

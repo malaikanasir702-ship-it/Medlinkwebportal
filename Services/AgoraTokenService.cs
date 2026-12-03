@@ -28,6 +28,8 @@ namespace MedLinkPortal.Services
                   ?? string.Empty;
 
             _appCertificate = Environment.GetEnvironmentVariable("AGORA_APP_CERTIFICATE")
+                           ?? Environment.GetEnvironmentVariable("AGORA_APP_CERFTFTCATF")
+                           ?? Environment.GetEnvironmentVariable("AGORA_APP_CERTIFTCATE")
                            ?? Environment.GetEnvironmentVariable("AGORA_APP_CERT")
                            ?? configuration["Agora:AppCertificate"]
                            ?? string.Empty;

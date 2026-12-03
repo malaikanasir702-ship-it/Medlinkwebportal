@@ -41,8 +41,8 @@ namespace MedLinkPortal.Controllers
 
         /// <summary>
         /// GET /sysgate/{key}
-        /// Returns 200 + {valid:true} if key matches, otherwise 404.
-        /// Timing-safe comparison to prevent timing attacks.
+        /// If key matches → show passcode login page (HTML)
+        /// If key is wrong → 404
         /// </summary>
         [HttpGet("sysgate/{key}")]
         public async Task<IActionResult> VerifyGate(string key)
@@ -65,7 +65,95 @@ namespace MedLinkPortal.Controllers
                 return NotFound();
             }
 
-            return Ok(new { valid = true });
+            // Return a sleek passcode login page
+            var html = $@"<!DOCTYPE html>
+<html lang=""en"">
+<head>
+<meta charset=""utf-8""/>
+<meta name=""viewport"" content=""width=device-width, initial-scale=1.0""/>
+<title>Secure Access</title>
+<script src=""https://cdn.tailwindcss.com""></script>
+<style>
+  body {{ font-family: system-ui, sans-serif; }}
+  .shake {{ animation: shake 0.4s ease-in-out; }}
+  @keyframes shake {{
+    0%,100% {{ transform: translateX(0); }}
+    20%,60% {{ transform: translateX(-8px); }}
+    40%,80% {{ transform: translateX(8px); }}
+  }}
+</style>
+</head>
+<body class=""min-h-screen bg-gray-950 flex items-center justify-center p-4"">
+  <div class=""w-full max-w-sm"">
+    <div class=""text-center mb-8"">
+      <div class=""w-16 h-16 bg-gray-900 border border-gray-800 rounded-2xl flex items-center justify-center mx-auto mb-4"">
+        <svg class=""w-8 h-8 text-amber-400"" fill=""none"" viewBox=""0 0 24 24"" stroke=""currentColor""><path stroke-linecap=""round"" stroke-linejoin=""round"" stroke-width=""1.5"" d=""M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z""/></svg>
+      </div>
+      <h1 class=""text-xl font-bold text-white"">Secure Access</h1>
+      <p class=""text-gray-500 text-sm mt-1"">Enter your admin passcode to continue</p>
+    </div>
+    <div class=""bg-gray-900 border border-gray-800 rounded-2xl p-6"">
+      <div id=""errorMsg"" class=""hidden mb-4 p-3 bg-red-900/30 border border-red-800 rounded-xl text-red-400 text-sm text-center""></div>
+      <div class=""space-y-4"">
+        <div>
+          <label class=""block text-xs font-semibold text-gray-400 uppercase tracking-widest mb-2"">Passcode</label>
+          <input type=""password"" id=""passcode"" placeholder=""Enter passcode...""
+                 class=""w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-3 text-white placeholder-gray-600 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition-all""
+                 onkeydown=""if(event.key==='Enter') submitPasscode()"" autofocus/>
+        </div>
+        <button onclick=""submitPasscode()""
+                id=""submitBtn""
+                class=""w-full py-3 bg-amber-500 hover:bg-amber-400 text-black font-bold rounded-xl transition-all active:scale-95"">
+          Access Panel →
+        </button>
+      </div>
+    </div>
+    <p class=""text-center text-gray-700 text-xs mt-6"">Unauthorized access is logged and monitored</p>
+  </div>
+  <script>
+    const KEY = '{key}';
+    async function submitPasscode() {{
+      const passcode = document.getElementById('passcode').value.trim();
+      if (!passcode) return;
+      const btn = document.getElementById('submitBtn');
+      btn.disabled = true;
+      btn.textContent = 'Verifying...';
+      try {{
+        const res = await fetch('/sysgate/' + KEY + '/auth', {{
+          method: 'POST',
+          headers: {{'Content-Type': 'application/json'}},
+          body: JSON.stringify({{passcode}})
+        }});
+        const data = await res.json();
+        if (data.success) {{
+          sessionStorage.setItem('__adm_st', data.token);
+          btn.textContent = '✓ Redirecting...';
+          btn.style.background = '#16a34a';
+          setTimeout(() => window.location.href = '/Admin/Admin/Index', 800);
+        }} else {{
+          showError(data.message || 'Invalid passcode.');
+          document.getElementById('passcode').value = '';
+          document.getElementById('passcode').focus();
+          btn.disabled = false;
+          btn.textContent = 'Access Panel →';
+        }}
+      }} catch(e) {{
+        showError('Connection error. Please try again.');
+        btn.disabled = false;
+        btn.textContent = 'Access Panel →';
+      }}
+    }}
+    function showError(msg) {{
+      const el = document.getElementById('errorMsg');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      el.classList.add('shake');
+      setTimeout(() => el.classList.remove('shake'), 500);
+    }}
+  </script>
+</body>
+</html>";
+            return Content(html, "text/html");
         }
 
         // ── Layer 2: Passcode Authentication ─────────────────────────────────

@@ -90,62 +90,19 @@
                                     </div>
                                 </div>
                                 @{
-                                    // Convert UTC appointment date to server local (or use ToLocalTime for Railway UTC server).
-                                    // Pakistan is UTC+5; using ToLocalTime handles whatever TZ the server runs in.
-                                    var rawLocal = consult.RawDate.HasValue
-                                        ? consult.RawDate.Value.ToLocalTime()
-                                        : (DateTime?)null;
-                                    var today = DateTime.Today;
-                                    bool isToday = rawLocal.HasValue && rawLocal.Value.Date == today;
-                                    bool isPast = rawLocal.HasValue && rawLocal.Value.Date < today;
-                                    bool isFuture = rawLocal.HasValue && rawLocal.Value.Date > today;
-                                    bool isFinished = consult.Status == "Completed" || consult.Status == "Cancelled";
+                                    var slotWindow = MedLinkPortal.Helpers.AppointmentTimeHelper.Evaluate(
+                                        consult.RawDate, consult.Time, consult.Status, consult.Type, consult.SlotDuration);
+                                    bool canJoin = slotWindow.CanJoin;
 
-                                    // Parse slot end time — supports range ("10:00 AM - 10:30 AM"),
-                                    // single time ("10:00 AM" → start + 30 min), or uses rawLocal time if set.
-                                    bool slotStillActive = true;
-                                    if (isToday && rawLocal.HasValue)
+                                    string clickHandler = slotWindow.State switch
                                     {
-                                        try
-                                        {
-                                            var timeParts = (consult.Time ?? "").Split('-');
-                                            DateTime slotEndToday;
-                                            if (timeParts.Length >= 2)
-                                            {
-                                                var endPart = timeParts.Last().Trim();
-                                                var format = endPart.Contains("M", StringComparison.OrdinalIgnoreCase) ? "hh:mm tt" : "HH:mm";
-                                                var slotEnd = DateTime.ParseExact(endPart, format, System.Globalization.CultureInfo.InvariantCulture);
-                                                slotEndToday = rawLocal.Value.Date.Add(slotEnd.TimeOfDay);
-                                            }
-                                            else
-                                            {
-                                                // Single time — use rawLocal time + 30-min slot duration
-                                                var singlePart = (consult.Time ?? "").Trim();
-                                                if (!string.IsNullOrEmpty(singlePart))
-                                                {
-                                                    var format = singlePart.ToUpperInvariant().Contains("M") ? "hh:mm tt" : "HH:mm";
-                                                    var slotStart = DateTime.ParseExact(singlePart, format, System.Globalization.CultureInfo.InvariantCulture);
-                                                    slotEndToday = rawLocal.Value.Date.Add(slotStart.TimeOfDay).AddMinutes(30);
-                                                }
-                                                else
-                                                {
-                                                    // Fallback: rawLocal has actual time from AppointmentDate
-                                                    slotEndToday = rawLocal.Value.AddMinutes(30);
-                                                }
-                                            }
-                                            slotStillActive = DateTime.Now < slotEndToday.AddMinutes(15);
-                                        }
-                                        catch { /* unparsable — don't block the join */ }
-                                    }
-
-                                    bool canJoin = isToday && !isFinished && consult.Type != "Physical" && slotStillActive;
-
-                                    string clickHandler = "";
-                                    if (isFinished || isPast) clickHandler = $"showRestrictedModal('completed', '{consult.Doctor}')";
-                                    else if (isToday && !slotStillActive) clickHandler = $"showRestrictedModal('completed', '{consult.Doctor}')";
-                                    else if (isFuture) clickHandler = $"showRestrictedModal('upcoming', '{consult.Doctor}', '{consult.RawDate?.ToString("MMM dd")}')";
-                                    else if (consult.Type == "Physical") clickHandler = $"showRestrictedModal('physical', '{consult.Doctor}')";
-                                    else clickHandler = $"joinWaitingRoom({consult.Id}, '{consult.Doctor}', '{Url.Action("ConsultationRoom", "Dashboard", new { id = consult.Id })}')";
+                                        MedLinkPortal.Helpers.AppointmentJoinState.Completed or
+                                        MedLinkPortal.Helpers.AppointmentJoinState.Cancelled or
+                                        MedLinkPortal.Helpers.AppointmentJoinState.Expired => $"showRestrictedModal('completed', '{consult.Doctor}')",
+                                        MedLinkPortal.Helpers.AppointmentJoinState.Upcoming => $"showRestrictedModal('upcoming', '{consult.Doctor}', '{(slotWindow.IsToday ? $"Today at {consult.Time}" : consult.RawDate?.ToString("MMM dd"))}')",
+                                        MedLinkPortal.Helpers.AppointmentJoinState.Physical => $"showRestrictedModal('physical', '{consult.Doctor}')",
+                                        _ => $"joinWaitingRoom({consult.Id}, '{consult.Doctor}', '{Url.Action("ConsultationRoom", "Dashboard", new { id = consult.Id })}')"
+                                    };
                                 }
                                 <div class="flex items-center gap-2 relative" @@click.away="open = false">
                                     <button onclick="@clickHandler" class="p-2.5 md:p-3 @(canJoin ? "bg-blue-600 text-white shadow-lg shadow-blue-500/20 hover:bg-blue-700" : "bg-gray-100 text-gray-400") rounded-xl transition-all">

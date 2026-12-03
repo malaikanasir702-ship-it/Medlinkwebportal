@@ -97,7 +97,8 @@ namespace MedLinkPortal.Controllers.Api
                     Date = a.AppointmentDate,
                     Time = a.TimeSlot,
                     Type = a.ConsultationType,
-                    Status = a.Status
+                    Status = a.Status,
+                    SlotDuration = a.Doctor != null && a.Doctor.SlotDuration > 0 ? a.Doctor.SlotDuration : 20
                 })
                 .ToListAsync();
 

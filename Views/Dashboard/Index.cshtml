@@ -61,22 +61,21 @@
                     </div>
                 }
                 
-                @{
-                    var today = DateTime.Today;
-                }
                 @foreach (var consult in Model.UpcomingConsultations.Take(4))
                 {
-                    bool isToday = consult.RawDate.HasValue && consult.RawDate.Value.Date == today;
-                    bool isPast = consult.RawDate.HasValue && consult.RawDate.Value.Date < today;
-                    bool isFuture = consult.RawDate.HasValue && consult.RawDate.Value.Date > today;
-                    bool isFinished = consult.Status == "Completed" || consult.Status == "Cancelled";
-                    bool canJoin = isToday && !isFinished && consult.Type != "Physical";
+                    var slotWindow = MedLinkPortal.Helpers.AppointmentTimeHelper.Evaluate(
+                        consult.RawDate, consult.Time, consult.Status, consult.Type, consult.SlotDuration);
+                    bool canJoin = slotWindow.CanJoin;
 
-                    string clickHandler = "";
-                    if (isFinished || isPast) clickHandler = $"showRestrictedModal('completed', '{consult.Doctor}')";
-                    else if (isFuture) clickHandler = $"showRestrictedModal('upcoming', '{consult.Doctor}', '{consult.RawDate?.ToString("MMM dd")}')";
-                    else if (consult.Type == "Physical") clickHandler = $"showRestrictedModal('physical', '{consult.Doctor}')";
-                    else clickHandler = $"joinWaitingRoomDash({consult.Id}, '{consult.Doctor}', '{Url.Action("ConsultationRoom", "Dashboard", new { id = consult.Id })}')";
+                    string clickHandler = slotWindow.State switch
+                    {
+                        MedLinkPortal.Helpers.AppointmentJoinState.Completed or
+                        MedLinkPortal.Helpers.AppointmentJoinState.Cancelled or
+                        MedLinkPortal.Helpers.AppointmentJoinState.Expired => $"showRestrictedModal('completed', '{consult.Doctor}')",
+                        MedLinkPortal.Helpers.AppointmentJoinState.Upcoming => $"showRestrictedModal('upcoming', '{consult.Doctor}', '{(slotWindow.IsToday ? $"Today at {consult.Time}" : consult.RawDate?.ToString("MMM dd"))}')",
+                        MedLinkPortal.Helpers.AppointmentJoinState.Physical => $"showRestrictedModal('physical', '{consult.Doctor}')",
+                        _ => $"joinWaitingRoomDash({consult.Id}, '{consult.Doctor}', '{Url.Action("ConsultationRoom", "Dashboard", new { id = consult.Id })}')"
+                    };
 
                     <div onclick="@clickHandler" class="page-content hidden cursor-pointer group p-3 md:p-4 rounded-xl md:rounded-2xl border border-gray-50 bg-gray-50/50 hover:bg-white hover:border-blue-100 hover:shadow-xl hover:shadow-blue-900/5 transition-all flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
                         <div class="flex items-center gap-3 md:gap-4">

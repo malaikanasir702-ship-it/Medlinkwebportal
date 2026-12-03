@@ -2,6 +2,7 @@ using MedLinkPortal.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using MedLinkPortal.Areas.Identity.Pages.Account;
 using MedLinkPortal.Models;
 using System.Security.Claims;
@@ -46,27 +47,31 @@ namespace MedLinkPortal.Controllers.Api
             if (!int.TryParse(channelName["room_".Length..], out var roomAppointmentId) || roomAppointmentId <= 0)
                 return BadRequest(new { success = false, message = "Invalid channel name." });
 
-            var appointment = await _db.Appointments.FindAsync(roomAppointmentId);
+            var appointment = await _db.Appointments
+                .Include(a => a.Doctor)
+                .FirstOrDefaultAsync(a => a.Id == roomAppointmentId);
             if (appointment == null)
                 return NotFound(new { success = false, message = "Appointment not found." });
 
-            var now = DateTime.Now;
-            if (appointment.AppointmentDate.Date != now.Date)
-                return BadRequest(new { success = false, message = "This appointment's slot is not active today." });
+            var slotWindow = MedLinkPortal.Helpers.AppointmentTimeHelper.Evaluate(
+                appointment.AppointmentDate,
+                appointment.TimeSlot,
+                appointment.Status,
+                appointment.ConsultationType,
+                appointment.Doctor?.SlotDuration ?? MedLinkPortal.Helpers.AppointmentTimeHelper.DefaultSlotDurationMinutes);
 
-            var status = appointment.Status ?? "";
-            if (status.Equals("Completed", StringComparison.OrdinalIgnoreCase) ||
-                status.Equals("Cancelled", StringComparison.OrdinalIgnoreCase))
-                return BadRequest(new { success = false, message = "This appointment has already been " + status.ToLowerInvariant() + "." });
+            if (slotWindow.State == MedLinkPortal.Helpers.AppointmentJoinState.Completed ||
+                slotWindow.State == MedLinkPortal.Helpers.AppointmentJoinState.Cancelled)
+                return BadRequest(new { success = false, message = "This appointment has already been " + (appointment.Status ?? "closed").ToLowerInvariant() + "." });
 
-            // Slot end time check with 15-min grace
-            try
-            {
-                var slotEnd = ParseSlotEnd(appointment.AppointmentDate, appointment.TimeSlot);
-                if (now > slotEnd.AddMinutes(15))
-                    return BadRequest(new { success = false, message = "The appointment slot time has already passed." });
-            }
-            catch { /* unparsable slot — don't block */ }
+            if (slotWindow.State == MedLinkPortal.Helpers.AppointmentJoinState.Expired)
+                return BadRequest(new { success = false, message = "The appointment slot time has already expired." });
+
+            if (slotWindow.State == MedLinkPortal.Helpers.AppointmentJoinState.Upcoming)
+                return BadRequest(new { success = false, message = "Your consultation room opens 10 minutes before the scheduled time." });
+
+            if (slotWindow.State == MedLinkPortal.Helpers.AppointmentJoinState.Physical)
+                return BadRequest(new { success = false, message = "This is an in-person clinic visit." });
 
             try
             {
@@ -112,32 +117,36 @@ namespace MedLinkPortal.Controllers.Api
                           ?? User.FindFirstValue("sub")
                           ?? "0";
 
-                var appointment = await _db.Appointments.FindAsync(req.AppointmentId);
+                var appointment = await _db.Appointments
+                    .Include(a => a.Doctor)
+                    .FirstOrDefaultAsync(a => a.Id == req.AppointmentId);
                 if (appointment == null)
                     return NotFound(new { success = false, message = "Appointment not found." });
-
-                var now = DateTime.Now;
-                if (appointment.AppointmentDate.Date != now.Date)
-                    return BadRequest(new { success = false, message = "This appointment's slot is not active today." });
-
-                var status = appointment.Status ?? "";
-                if (status.Equals("Completed", StringComparison.OrdinalIgnoreCase) ||
-                    status.Equals("Cancelled", StringComparison.OrdinalIgnoreCase))
-                    return BadRequest(new { success = false, message = "This appointment has already been " + status.ToLowerInvariant() + "." });
 
                 // Patient must own the appointment; doctors bypass this check (they use their own area endpoints)
                 var isDoctor = User.IsInRole("Doctor");
                 if (!isDoctor && !string.Equals(appointment.UserId, userId, StringComparison.OrdinalIgnoreCase))
                     return Forbid();
 
-                // Parse slot end time (e.g. "10:00 AM - 10:30 AM") — 15-min grace period
-                try
-                {
-                    var slotEnd = ParseSlotEnd(appointment.AppointmentDate, appointment.TimeSlot);
-                    if (now > slotEnd.AddMinutes(15))
-                        return BadRequest(new { success = false, message = "The appointment slot time has already passed." });
-                }
-                catch { /* unparsable slot — don't block */ }
+                var slotWindow = MedLinkPortal.Helpers.AppointmentTimeHelper.Evaluate(
+                    appointment.AppointmentDate,
+                    appointment.TimeSlot,
+                    appointment.Status,
+                    appointment.ConsultationType,
+                    appointment.Doctor?.SlotDuration ?? MedLinkPortal.Helpers.AppointmentTimeHelper.DefaultSlotDurationMinutes);
+
+                if (slotWindow.State == MedLinkPortal.Helpers.AppointmentJoinState.Completed ||
+                    slotWindow.State == MedLinkPortal.Helpers.AppointmentJoinState.Cancelled)
+                    return BadRequest(new { success = false, message = "This appointment has already been " + (appointment.Status ?? "closed").ToLowerInvariant() + "." });
+
+                if (slotWindow.State == MedLinkPortal.Helpers.AppointmentJoinState.Expired)
+                    return BadRequest(new { success = false, message = "The appointment slot time has already expired." });
+
+                if (slotWindow.State == MedLinkPortal.Helpers.AppointmentJoinState.Upcoming)
+                    return BadRequest(new { success = false, message = "Your consultation room opens 10 minutes before the scheduled time." });
+
+                if (slotWindow.State == MedLinkPortal.Helpers.AppointmentJoinState.Physical)
+                    return BadRequest(new { success = false, message = "This is an in-person clinic visit." });
 
                 var channelName = $"room_{req.AppointmentId}";
                 // Derive a stable numeric UID from the user's claim hash (keeps it consistent per user)
@@ -165,33 +174,6 @@ namespace MedLinkPortal.Controllers.Api
             }
         }
 
-        /// <summary>
-        /// Returns the slot end time, handling both range ("10:00 AM - 10:30 AM")
-        /// and single-time ("10:00 AM") formats. Falls back to AppointmentDate + 30 min.
-        /// </summary>
-        private static DateTime ParseSlotEnd(DateTime appointmentDate, string? timeSlot)
-        {
-            var slot = timeSlot ?? "";
-            var parts = slot.Split('-');
-            if (parts.Length >= 2)
-            {
-                var endPart = parts.Last().Trim();
-                var fmt = endPart.Contains("M", StringComparison.OrdinalIgnoreCase) ? "hh:mm tt" : "HH:mm";
-                var parsed = DateTime.ParseExact(endPart, fmt, System.Globalization.CultureInfo.InvariantCulture);
-                return appointmentDate.Date.Add(parsed.TimeOfDay);
-            }
-
-            var singlePart = slot.Trim();
-            if (!string.IsNullOrEmpty(singlePart))
-            {
-                var fmt = singlePart.ToUpperInvariant().Contains("M") ? "hh:mm tt" : "HH:mm";
-                var parsed = DateTime.ParseExact(singlePart, fmt, System.Globalization.CultureInfo.InvariantCulture);
-                return appointmentDate.Date.Add(parsed.TimeOfDay).AddMinutes(30);
-            }
-
-            // AppointmentDate itself carries the time — use it + 30 min
-            return appointmentDate.AddMinutes(30);
-        }
     }
 
     public class AgoraJoinRequest

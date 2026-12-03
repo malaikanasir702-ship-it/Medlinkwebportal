@@ -2,12 +2,20 @@
 @{
     Layout = "_DashboardLayout";
     ViewData["Title"] = "Consultation History";
-    var today = DateTime.Today;
+    var today = MedLinkPortal.Helpers.AppointmentTimeHelper.ClinicNow.Date;
     
     // Calculate stats
     var totalSessions = Model.UpcomingConsultations.Count();
-    var completedSessions = Model.UpcomingConsultations.Count(c => c.Status == "Completed" || (c.RawDate.HasValue && c.RawDate.Value.Date < today));
-    var scheduledToday = Model.UpcomingConsultations.Count(c => c.RawDate.HasValue && c.RawDate.Value.Date == today && c.Status != "Cancelled");
+    var completedSessions = Model.UpcomingConsultations.Count(c =>
+    {
+        var w = MedLinkPortal.Helpers.AppointmentTimeHelper.Evaluate(c.RawDate, c.Time, c.Status, c.Type, c.SlotDuration);
+        return w.State == MedLinkPortal.Helpers.AppointmentJoinState.Completed || w.State == MedLinkPortal.Helpers.AppointmentJoinState.Expired;
+    });
+    var scheduledToday = Model.UpcomingConsultations.Count(c =>
+    {
+        var w = MedLinkPortal.Helpers.AppointmentTimeHelper.Evaluate(c.RawDate, c.Time, c.Status, c.Type, c.SlotDuration);
+        return w.IsToday && !w.IsFinished && w.State != MedLinkPortal.Helpers.AppointmentJoinState.Expired;
+    });
 }
 
 <div class="max-w-6xl mx-auto py-4 space-y-6 pb-12">
@@ -82,13 +90,14 @@
             {
                 @foreach (var consult in Model.UpcomingConsultations.OrderByDescending(c => c.RawDate))
                 {
-                    bool isToday = consult.RawDate.HasValue && consult.RawDate.Value.Date == today;
-                    bool isPast = consult.RawDate.HasValue && consult.RawDate.Value.Date < today;
-                    bool isFuture = consult.RawDate.HasValue && consult.RawDate.Value.Date > today;
-                    bool isFinished = consult.Status == "Completed" || consult.Status == "Cancelled";
-                    bool canJoin = isToday && !isFinished;
+                    var slotWindow = MedLinkPortal.Helpers.AppointmentTimeHelper.Evaluate(
+                        consult.RawDate, consult.Time, consult.Status, consult.Type, consult.SlotDuration);
+                    bool isToday = slotWindow.IsToday;
+                    bool isFinished = slotWindow.IsFinished;
+                    bool isExpired = slotWindow.State == MedLinkPortal.Helpers.AppointmentJoinState.Expired;
+                    bool canJoin = slotWindow.CanJoin;
 
-                    var rowFilterState = isPast || isFinished ? "past" : "upcoming";
+                    var rowFilterState = (isFinished || isExpired) ? "past" : "upcoming";
 
                     <div id="consultation-row-@consult.Id"
                          x-show="filter === 'all' || (filter === 'past' && '@rowFilterState' === 'past')"
@@ -134,25 +143,22 @@
                             <div class="flex items-center gap-4 relative" x-data="{ open: false }" @@click.away="open = false">
                                  @if (canJoin)
                                  {
-                                     if (consult.Type == "Physical")
-                                     {
-                                         <div class="flex flex-col items-end gap-2">
-                                             <a href="@Url.Action("ClinicVisitDetails", "Dashboard", new { id = consult.Id })" 
-                                                class="px-6 py-3 bg-emerald-50 text-emerald-600 rounded-xl text-[10px] font-semibold uppercase tracking-wider border border-emerald-100 flex items-center gap-2 hover:bg-emerald-600 hover:text-white transition-all shadow-sm">
-                                                 <i data-lucide="building-2" class="w-4 h-4"></i>
-                                                 <span>Visit Clinic Today</span>
-                                             </a>
-                                             <p class="text-[10px] font-bold text-gray-400 italic">@(consult.Specialty) Clinic</p>
-                                         </div>
-                                     }
-                                     else
-                                     {
-                                         <a href="javascript:void(0)" onclick="joinWaitingRoomConsult(@consult.Id, '@consult.Doctor', '@Url.Action("ConsultationRoom", "Dashboard", new { id = consult.Id })')" 
-                                            class="group/btn px-10 py-4 bg-blue-600 text-white rounded-[1.5rem] text-[11px] font-semibold uppercase tracking-[0.15em] hover:bg-blue-700 hover:scale-[1.03] active:scale-95 transition-all shadow-2xl shadow-blue-500/20 flex items-center gap-3">
-                                             <span>Join Room</span>
-                                             <i data-lucide="arrow-right" class="w-4 h-4 group-hover/btn:translate-x-1 transition-transform"></i>
+                                     <a href="javascript:void(0)" onclick="joinWaitingRoomConsult(@consult.Id, '@consult.Doctor', '@Url.Action("ConsultationRoom", "Dashboard", new { id = consult.Id })')" 
+                                        class="group/btn px-10 py-4 bg-blue-600 text-white rounded-[1.5rem] text-[11px] font-semibold uppercase tracking-[0.15em] hover:bg-blue-700 hover:scale-[1.03] active:scale-95 transition-all shadow-2xl shadow-blue-500/20 flex items-center gap-3">
+                                         <span>Join Room</span>
+                                         <i data-lucide="arrow-right" class="w-4 h-4 group-hover/btn:translate-x-1 transition-transform"></i>
+                                     </a>
+                                 }
+                                 else if (consult.Type == "Physical" && isToday && !isFinished)
+                                 {
+                                     <div class="flex flex-col items-end gap-2">
+                                         <a href="@Url.Action("ClinicVisitDetails", "Dashboard", new { id = consult.Id })" 
+                                            class="px-6 py-3 bg-emerald-50 text-emerald-600 rounded-xl text-[10px] font-semibold uppercase tracking-wider border border-emerald-100 flex items-center gap-2 hover:bg-emerald-600 hover:text-white transition-all shadow-sm">
+                                             <i data-lucide="building-2" class="w-4 h-4"></i>
+                                             <span>Visit Clinic Today</span>
                                          </a>
-                                     }
+                                         <p class="text-[10px] font-bold text-gray-400 italic">@(consult.Specialty) Clinic</p>
+                                     </div>
                                  }
                                  else if (consult.Status == "Cancelled")
                                  {
@@ -161,11 +167,18 @@
                                          <span>Cancelled</span>
                                      </div>
                                  }
-                                 else if (isFinished || isPast)
+                                 else if (isFinished)
                                  {
                                      <div onclick="showRestrictedModal('completed', '@consult.Doctor')" class="px-10 py-4 bg-emerald-50 text-emerald-600 rounded-[1.5rem] text-[11px] font-semibold uppercase tracking-[0.15em] border border-emerald-100 flex items-center gap-3 shadow-sm shadow-emerald-900/5 cursor-pointer hover:bg-emerald-600 hover:text-white transition-all">
                                          <i data-lucide="check-circle-2" class="w-4 h-4"></i>
                                          <span>Completed</span>
+                                     </div>
+                                 }
+                                 else if (isExpired)
+                                 {
+                                     <div onclick="showRestrictedModal('completed', '@consult.Doctor')" class="px-10 py-4 bg-slate-100 text-slate-500 rounded-[1.5rem] text-[11px] font-semibold uppercase tracking-[0.15em] border border-slate-200 flex items-center gap-3 cursor-pointer hover:bg-slate-200 transition-all">
+                                         <i data-lucide="clock" class="w-4 h-4"></i>
+                                         <span>Expired</span>
                                      </div>
                                  }
                                  else
@@ -179,7 +192,7 @@
                                      }
                                      else
                                      {
-                                         <div onclick="showRestrictedModal('upcoming', '@consult.Doctor', '@(consult.RawDate?.ToString("MMM dd"))')" class="px-10 py-4 bg-gray-50 text-gray-400 rounded-[1.5rem] text-[11px] font-semibold uppercase tracking-[0.15em] border border-gray-100 flex items-center gap-3 shadow-sm cursor-pointer hover:bg-amber-50 hover:text-amber-600 transition-all">
+                                         <div onclick="showRestrictedModal('upcoming', '@consult.Doctor', '@(isToday ? $"Today at {consult.Time}" : consult.RawDate?.ToString("MMM dd"))')" class="px-10 py-4 bg-gray-50 text-gray-400 rounded-[1.5rem] text-[11px] font-semibold uppercase tracking-[0.15em] border border-gray-100 flex items-center gap-3 shadow-sm cursor-pointer hover:bg-amber-50 hover:text-amber-600 transition-all">
                                              <i data-lucide="hourglass" class="w-4 h-4"></i>
                                              <span>Upcoming</span>
                                          </div>
@@ -228,7 +241,7 @@
                                          <i data-lucide="chevron-right" class="w-4 h-4 text-gray-300 group-hover/item:text-blue-600"></i>
                                      </a>
                                      
-                                     @if (!isFinished && !isPast)
+                                     @if (!isFinished && !isExpired)
                                      {
                                          <div class="bg-rose-50/30 p-2 m-2 rounded-[1.5rem]">
                                              <button onclick="cancelAppointment(@consult.Id)" class="w-full flex items-center gap-4 px-4 py-3 text-[12px] font-semibold text-rose-500 hover:bg-rose-500 hover:text-white rounded-xl transition-all">

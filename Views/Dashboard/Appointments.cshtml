@@ -90,30 +90,52 @@
                                     </div>
                                 </div>
                                 @{
+                                    // Convert UTC appointment date to server local (or use ToLocalTime for Railway UTC server).
+                                    // Pakistan is UTC+5; using ToLocalTime handles whatever TZ the server runs in.
+                                    var rawLocal = consult.RawDate.HasValue
+                                        ? consult.RawDate.Value.ToLocalTime()
+                                        : (DateTime?)null;
                                     var today = DateTime.Today;
-                                    bool isToday = consult.RawDate.HasValue && consult.RawDate.Value.Date == today;
-                                    bool isPast = consult.RawDate.HasValue && consult.RawDate.Value.Date < today;
-                                    bool isFuture = consult.RawDate.HasValue && consult.RawDate.Value.Date > today;
+                                    bool isToday = rawLocal.HasValue && rawLocal.Value.Date == today;
+                                    bool isPast = rawLocal.HasValue && rawLocal.Value.Date < today;
+                                    bool isFuture = rawLocal.HasValue && rawLocal.Value.Date > today;
                                     bool isFinished = consult.Status == "Completed" || consult.Status == "Cancelled";
 
-                                    // Parse slot end time (e.g. "10:00 AM - 10:30 AM") and check it hasn't passed
-                                    // (15-min grace period, same as mobile app).
+                                    // Parse slot end time — supports range ("10:00 AM - 10:30 AM"),
+                                    // single time ("10:00 AM" → start + 30 min), or uses rawLocal time if set.
                                     bool slotStillActive = true;
-                                    if (isToday && consult.RawDate.HasValue)
+                                    if (isToday && rawLocal.HasValue)
                                     {
                                         try
                                         {
                                             var timeParts = (consult.Time ?? "").Split('-');
+                                            DateTime slotEndToday;
                                             if (timeParts.Length >= 2)
                                             {
                                                 var endPart = timeParts.Last().Trim();
                                                 var format = endPart.Contains("M", StringComparison.OrdinalIgnoreCase) ? "hh:mm tt" : "HH:mm";
                                                 var slotEnd = DateTime.ParseExact(endPart, format, System.Globalization.CultureInfo.InvariantCulture);
-                                                var slotEndToday = consult.RawDate.Value.Date.Add(slotEnd.TimeOfDay);
-                                                slotStillActive = DateTime.Now < slotEndToday.AddMinutes(15);
+                                                slotEndToday = rawLocal.Value.Date.Add(slotEnd.TimeOfDay);
                                             }
+                                            else
+                                            {
+                                                // Single time — use rawLocal time + 30-min slot duration
+                                                var singlePart = (consult.Time ?? "").Trim();
+                                                if (!string.IsNullOrEmpty(singlePart))
+                                                {
+                                                    var format = singlePart.ToUpperInvariant().Contains("M") ? "hh:mm tt" : "HH:mm";
+                                                    var slotStart = DateTime.ParseExact(singlePart, format, System.Globalization.CultureInfo.InvariantCulture);
+                                                    slotEndToday = rawLocal.Value.Date.Add(slotStart.TimeOfDay).AddMinutes(30);
+                                                }
+                                                else
+                                                {
+                                                    // Fallback: rawLocal has actual time from AppointmentDate
+                                                    slotEndToday = rawLocal.Value.AddMinutes(30);
+                                                }
+                                            }
+                                            slotStillActive = DateTime.Now < slotEndToday.AddMinutes(15);
                                         }
-                                        catch { /* unparsable time — don't block the join */ }
+                                        catch { /* unparsable — don't block the join */ }
                                     }
 
                                     bool canJoin = isToday && !isFinished && consult.Type != "Physical" && slotStillActive;

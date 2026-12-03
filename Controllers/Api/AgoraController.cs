@@ -62,16 +62,9 @@ namespace MedLinkPortal.Controllers.Api
             // Slot end time check with 15-min grace
             try
             {
-                var slotParts = (appointment.TimeSlot ?? "").Split('-');
-                if (slotParts.Length >= 2)
-                {
-                    var endPart = slotParts.Last().Trim();
-                    var format = endPart.Contains("M", StringComparison.OrdinalIgnoreCase) ? "hh:mm tt" : "HH:mm";
-                    var parsed = DateTime.ParseExact(endPart, format, System.Globalization.CultureInfo.InvariantCulture);
-                    var slotEnd = appointment.AppointmentDate.Date.Add(parsed.TimeOfDay);
-                    if (now > slotEnd.AddMinutes(15))
-                        return BadRequest(new { success = false, message = "The appointment slot time has already passed." });
-                }
+                var slotEnd = ParseSlotEnd(appointment.AppointmentDate, appointment.TimeSlot);
+                if (now > slotEnd.AddMinutes(15))
+                    return BadRequest(new { success = false, message = "The appointment slot time has already passed." });
             }
             catch { /* unparsable slot — don't block */ }
 
@@ -140,16 +133,9 @@ namespace MedLinkPortal.Controllers.Api
                 // Parse slot end time (e.g. "10:00 AM - 10:30 AM") — 15-min grace period
                 try
                 {
-                    var slotParts = (appointment.TimeSlot ?? "").Split('-');
-                    if (slotParts.Length >= 2)
-                    {
-                        var endPart = slotParts.Last().Trim();
-                        var format = endPart.Contains("M", StringComparison.OrdinalIgnoreCase) ? "hh:mm tt" : "HH:mm";
-                        var parsed = DateTime.ParseExact(endPart, format, System.Globalization.CultureInfo.InvariantCulture);
-                        var slotEnd = appointment.AppointmentDate.Date.Add(parsed.TimeOfDay);
-                        if (now > slotEnd.AddMinutes(15))
-                            return BadRequest(new { success = false, message = "The appointment slot time has already passed." });
-                    }
+                    var slotEnd = ParseSlotEnd(appointment.AppointmentDate, appointment.TimeSlot);
+                    if (now > slotEnd.AddMinutes(15))
+                        return BadRequest(new { success = false, message = "The appointment slot time has already passed." });
                 }
                 catch { /* unparsable slot — don't block */ }
 
@@ -177,6 +163,34 @@ namespace MedLinkPortal.Controllers.Api
             {
                 return StatusCode(503, new { success = false, message = ex.Message });
             }
+        }
+
+        /// <summary>
+        /// Returns the slot end time, handling both range ("10:00 AM - 10:30 AM")
+        /// and single-time ("10:00 AM") formats. Falls back to AppointmentDate + 30 min.
+        /// </summary>
+        private static DateTime ParseSlotEnd(DateTime appointmentDate, string? timeSlot)
+        {
+            var slot = timeSlot ?? "";
+            var parts = slot.Split('-');
+            if (parts.Length >= 2)
+            {
+                var endPart = parts.Last().Trim();
+                var fmt = endPart.Contains("M", StringComparison.OrdinalIgnoreCase) ? "hh:mm tt" : "HH:mm";
+                var parsed = DateTime.ParseExact(endPart, fmt, System.Globalization.CultureInfo.InvariantCulture);
+                return appointmentDate.Date.Add(parsed.TimeOfDay);
+            }
+
+            var singlePart = slot.Trim();
+            if (!string.IsNullOrEmpty(singlePart))
+            {
+                var fmt = singlePart.ToUpperInvariant().Contains("M") ? "hh:mm tt" : "HH:mm";
+                var parsed = DateTime.ParseExact(singlePart, fmt, System.Globalization.CultureInfo.InvariantCulture);
+                return appointmentDate.Date.Add(parsed.TimeOfDay).AddMinutes(30);
+            }
+
+            // AppointmentDate itself carries the time — use it + 30 min
+            return appointmentDate.AddMinutes(30);
         }
     }
 

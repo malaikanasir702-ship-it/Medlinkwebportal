@@ -294,19 +294,35 @@ namespace MedLinkPortal.Controllers.Api
             if (!string.Equals(appointment.UserId, patientId, StringComparison.OrdinalIgnoreCase))
                 return Forbid();
 
-            // Parse the slot end time (e.g. "10:00 AM - 10:30 AM") and reject if past grace period
+            // Parse the slot end time — supports range ("10:00 AM - 10:30 AM") and
+            // single time ("10:00 AM" → start + 30 min). Falls back to AppointmentDate + 30 min.
             try
             {
                 var slotParts = (appointment.TimeSlot ?? "").Split('-');
+                DateTime slotEnd;
                 if (slotParts.Length >= 2)
                 {
                     var endPart = slotParts.Last().Trim();
                     var format = endPart.Contains("M", StringComparison.OrdinalIgnoreCase) ? "hh:mm tt" : "HH:mm";
                     var parsed = DateTime.ParseExact(endPart, format, System.Globalization.CultureInfo.InvariantCulture);
-                    var slotEnd = appointment.AppointmentDate.Date.Add(parsed.TimeOfDay);
-                    if (now > slotEnd.AddMinutes(15))
-                        return BadRequest(new { success = false, message = "The appointment slot time has already passed." });
+                    slotEnd = appointment.AppointmentDate.Date.Add(parsed.TimeOfDay);
                 }
+                else
+                {
+                    var singlePart = (appointment.TimeSlot ?? "").Trim();
+                    if (!string.IsNullOrEmpty(singlePart))
+                    {
+                        var format = singlePart.ToUpperInvariant().Contains("M") ? "hh:mm tt" : "HH:mm";
+                        var parsed = DateTime.ParseExact(singlePart, format, System.Globalization.CultureInfo.InvariantCulture);
+                        slotEnd = appointment.AppointmentDate.Date.Add(parsed.TimeOfDay).AddMinutes(30);
+                    }
+                    else
+                    {
+                        slotEnd = appointment.AppointmentDate.AddMinutes(30);
+                    }
+                }
+                if (now > slotEnd.AddMinutes(15))
+                    return BadRequest(new { success = false, message = "The appointment slot time has already passed." });
             }
             catch
             {

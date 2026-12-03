@@ -3,32 +3,32 @@
     Layout = "~/Areas/Doctor/Views/Shared/_DocDash.cshtml";
 }
 
-<div class="space-y-8 pb-20">
-    <div class="py-6">
-        <h1 class="text-5xl font-bold text-slate-900 tracking-tight">Peak Hours <span class="text-blue-600">Analytics</span></h1>
-        <p class="text-slate-500 mt-2 font-medium">Understand when your patients book most — optimise your availability and income.</p>
+<div class="space-y-6 lg:space-y-8 pb-16 reveal">
+    <div class="pb-3 border-b border-slate-100 dark:border-white/5">
+        <h1 class="text-2xl md:text-3xl font-semibold text-slate-900 dark:text-white tracking-tight">Peak Hours Analytics</h1>
+        <p class="text-xs md:text-sm text-slate-500 dark:text-slate-400 mt-1 font-medium">Understand when your patients book most — optimise your availability and income.</p>
     </div>
 
     <!-- Summary Cards -->
-    <div class="grid grid-cols-2 md:grid-cols-4 gap-4" id="summaryCards">
-        <div class="bg-white rounded-2xl p-5 border border-slate-100">
-            <p class="text-xs font-bold text-slate-400 uppercase tracking-wider">Last 90 Days</p>
-            <p id="cardTotal" class="text-3xl font-black text-slate-800 mt-1">—</p>
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 lg:gap-6" id="summaryCards">
+        <div class="premium-card p-6">
+            <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Last 90 Days</p>
+            <p id="cardTotal" class="text-3xl font-semibold text-slate-900 dark:text-white mt-2 font-mono">—</p>
             <p class="text-xs text-slate-400 mt-1">Total bookings</p>
         </div>
-        <div class="bg-white rounded-2xl p-5 border border-slate-100">
-            <p class="text-xs font-bold text-slate-400 uppercase tracking-wider">Daily Average</p>
-            <p id="cardAvg" class="text-3xl font-black text-blue-600 mt-1">—</p>
+        <div class="premium-card p-6">
+            <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Daily Average</p>
+            <p id="cardAvg" class="text-3xl font-semibold text-blue-600 dark:text-blue-400 mt-2 font-mono">—</p>
             <p class="text-xs text-slate-400 mt-1">Patients per day</p>
         </div>
-        <div class="bg-gradient-to-br from-blue-600 to-indigo-700 rounded-2xl p-5 text-white">
-            <p class="text-xs font-bold text-blue-200 uppercase tracking-wider">Peak Hour</p>
-            <p id="cardPeakHour" class="text-3xl font-black mt-1">—</p>
+        <div class="bg-gradient-to-br from-blue-600 to-indigo-700 rounded-2xl p-6 text-white shadow-lg shadow-blue-500/20">
+            <p class="text-[10px] font-bold text-blue-200 uppercase tracking-widest">Peak Hour</p>
+            <p id="cardPeakHour" class="text-3xl font-semibold mt-2 font-mono">—</p>
             <p class="text-xs text-blue-200 mt-1">Most bookings at this time</p>
         </div>
-        <div class="bg-gradient-to-br from-emerald-500 to-teal-600 rounded-2xl p-5 text-white">
-            <p class="text-xs font-bold text-emerald-100 uppercase tracking-wider">Busiest Day</p>
-            <p id="cardPeakDay" class="text-3xl font-black mt-1">—</p>
+        <div class="bg-gradient-to-br from-emerald-500 to-teal-600 rounded-2xl p-6 text-white shadow-lg shadow-emerald-500/20">
+            <p class="text-[10px] font-bold text-emerald-100 uppercase tracking-widest">Busiest Day</p>
+            <p id="cardPeakDay" class="text-3xl font-semibold mt-2 font-mono">—</p>
             <p class="text-xs text-emerald-100 mt-1">Most bookings this weekday</p>
         </div>
     </div>
@@ -36,31 +36,31 @@
     <!-- Charts -->
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <!-- Hourly Distribution -->
-        <div class="bg-white rounded-2xl border border-slate-100 p-6">
-            <h3 class="font-bold text-slate-900 text-lg mb-1">Hourly Booking Distribution</h3>
-            <p class="text-slate-400 text-sm mb-6">Bookings per hour of day</p>
+        <div class="premium-card p-6">
+            <h3 class="font-semibold text-slate-900 dark:text-white text-base mb-1">Hourly Booking Distribution</h3>
+            <p class="text-slate-400 text-xs mb-6">Bookings per hour of day</p>
             <canvas id="hourChart" height="200"></canvas>
         </div>
 
         <!-- Day of Week -->
-        <div class="bg-white rounded-2xl border border-slate-100 p-6">
-            <h3 class="font-bold text-slate-900 text-lg mb-1">Day of Week Distribution</h3>
-            <p class="text-slate-400 text-sm mb-6">Bookings by weekday</p>
+        <div class="premium-card p-6">
+            <h3 class="font-semibold text-slate-900 dark:text-white text-base mb-1">Day of Week Distribution</h3>
+            <p class="text-slate-400 text-xs mb-6">Bookings by weekday</p>
             <canvas id="dayChart" height="200"></canvas>
         </div>
     </div>
 
     <!-- Monthly Trend -->
-    <div class="bg-white rounded-2xl border border-slate-100 p-6">
-        <h3 class="font-bold text-slate-900 text-lg mb-1">6-Month Booking Trend</h3>
-        <p class="text-slate-400 text-sm mb-6">Monthly patient volume</p>
+    <div class="premium-card p-6">
+        <h3 class="font-semibold text-slate-900 dark:text-white text-base mb-1">6-Month Booking Trend</h3>
+        <p class="text-slate-400 text-xs mb-6">Monthly patient volume</p>
         <canvas id="monthChart" height="100"></canvas>
     </div>
 
     <!-- Actionable Insights -->
-    <div id="insights" class="bg-gradient-to-br from-slate-900 to-slate-800 rounded-2xl p-8 text-white hidden">
-        <h3 class="font-bold text-lg mb-4 flex items-center gap-3">
-            <span class="w-8 h-8 bg-blue-500 rounded-xl flex items-center justify-center"><i class="fas fa-lightbulb text-sm"></i></span>
+    <div id="insights" class="bg-gradient-to-br from-slate-900 to-slate-800 rounded-2xl p-6 lg:p-8 text-white hidden border border-slate-800 shadow-xl">
+        <h3 class="font-semibold text-base mb-4 flex items-center gap-3">
+            <span class="w-8 h-8 bg-blue-600 rounded-xl flex items-center justify-center"><i class="fas fa-lightbulb text-xs"></i></span>
             AI Recommendations
         </h3>
         <ul id="insightsList" class="space-y-3"></ul>

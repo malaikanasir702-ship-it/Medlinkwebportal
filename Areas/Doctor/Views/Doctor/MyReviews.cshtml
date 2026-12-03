@@ -3,57 +3,57 @@
     Layout = "~/Areas/Doctor/Views/Shared/_DocDash.cshtml";
 }
 
-<div class="space-y-8 pb-20">
-    <div class="py-6">
-        <h1 class="text-5xl font-bold text-slate-900 tracking-tight">Patient <span class="text-blue-600">Reviews</span></h1>
-        <p class="text-slate-500 mt-2 font-medium">Read what your patients say and reply publicly to build trust.</p>
+<div class="space-y-6 lg:space-y-8 pb-16 reveal">
+    <div class="pb-3 border-b border-slate-100 dark:border-white/5">
+        <h1 class="text-2xl md:text-3xl font-semibold text-slate-900 dark:text-white tracking-tight">Patient Reviews</h1>
+        <p class="text-xs md:text-sm text-slate-500 dark:text-slate-400 mt-1 font-medium">Read what your patients say and reply publicly to build trust.</p>
     </div>
 
     <!-- Stats -->
-    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div class="bg-white rounded-2xl p-5 border border-slate-100 text-center">
-            <p class="text-xs font-bold text-slate-400 uppercase tracking-wider">Total Reviews</p>
-            <p id="statTotal" class="text-3xl font-black text-slate-800 mt-1">—</p>
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 lg:gap-6">
+        <div class="premium-card p-6 text-center">
+            <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Total Reviews</p>
+            <p id="statTotal" class="text-3xl font-semibold text-slate-900 dark:text-white mt-2 font-mono">—</p>
         </div>
-        <div class="bg-white rounded-2xl p-5 border border-slate-100 text-center">
-            <p class="text-xs font-bold text-slate-400 uppercase tracking-wider">Avg Rating</p>
-            <p id="statAvg" class="text-3xl font-black text-amber-500 mt-1">—</p>
+        <div class="premium-card p-6 text-center">
+            <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Avg Rating</p>
+            <p id="statAvg" class="text-3xl font-semibold text-amber-500 mt-2 font-mono">—</p>
         </div>
-        <div class="bg-white rounded-2xl p-5 border border-slate-100 text-center">
-            <p class="text-xs font-bold text-slate-400 uppercase tracking-wider">Replied</p>
-            <p id="statReplied" class="text-3xl font-black text-green-500 mt-1">—</p>
+        <div class="premium-card p-6 text-center">
+            <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Replied</p>
+            <p id="statReplied" class="text-3xl font-semibold text-emerald-500 mt-2 font-mono">—</p>
         </div>
-        <div class="bg-white rounded-2xl p-5 border border-slate-100 text-center">
-            <p class="text-xs font-bold text-slate-400 uppercase tracking-wider">Pending Reply</p>
-            <p id="statPending" class="text-3xl font-black text-blue-600 mt-1">—</p>
+        <div class="premium-card p-6 text-center">
+            <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Pending Reply</p>
+            <p id="statPending" class="text-3xl font-semibold text-blue-600 dark:text-blue-400 mt-2 font-mono">—</p>
         </div>
     </div>
 
     <!-- Reviews List -->
-    <div id="reviewsList" class="space-y-5"></div>
+    <div id="reviewsList" class="space-y-4"></div>
 </div>
 
 <!-- Reply Modal -->
-<div id="replyModal" class="fixed inset-0 hidden items-center justify-center modal-overlay p-4 z-[100]">
-    <div class="bg-white rounded-3xl shadow-2xl w-full max-w-lg">
-        <div class="p-6 border-b border-slate-100 flex justify-between items-center">
-            <h3 class="text-xl font-bold text-slate-900">Reply to Review</h3>
-            <button onclick="closeReplyModal()" class="w-9 h-9 flex items-center justify-center rounded-xl bg-slate-100 hover:bg-slate-200">
-                <i class="fas fa-times text-slate-500"></i>
+<div id="replyModal" class="fixed inset-0 hidden items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4 z-[100]">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl w-full max-w-lg">
+        <div class="p-6 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center">
+            <h3 class="text-lg font-semibold text-slate-900 dark:text-white">Reply to Review</h3>
+            <button onclick="closeReplyModal()" class="w-9 h-9 flex items-center justify-center rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700">
+                <i class="fas fa-times text-slate-500 dark:text-slate-400"></i>
             </button>
         </div>
-        <div id="reviewPreview" class="p-6 bg-slate-50 border-b border-slate-100"></div>
+        <div id="reviewPreview" class="p-6 bg-slate-50 dark:bg-slate-800/50 border-b border-slate-100 dark:border-slate-800"></div>
         <form id="replyForm" class="p-6 space-y-4">
             <input type="hidden" id="replyReviewId">
             <div>
-                <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Your Reply</label>
+                <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2">Your Reply</label>
                 <textarea id="replyText" rows="4" required placeholder="Thank you for your feedback. We're glad..."
-                          class="w-full px-4 py-3 bg-slate-50 rounded-xl border border-slate-200 focus:outline-none font-semibold text-slate-800 resize-none"></textarea>
-                <p class="text-xs text-slate-400 mt-1">This reply will be visible to all patients who see this review.</p>
+                          class="premium-input w-full text-sm resize-none"></textarea>
+                <p class="text-xs text-slate-400 mt-1.5">This reply will be visible to all patients who see this review.</p>
             </div>
             <div class="flex gap-3">
-                <button type="button" onclick="closeReplyModal()" class="flex-1 py-3 bg-slate-100 text-slate-600 rounded-xl text-sm font-bold">Cancel</button>
-                <button type="submit" class="flex-1 py-3 bg-slate-900 text-white rounded-xl text-sm font-bold hover:bg-black">Publish Reply</button>
+                <button type="button" onclick="closeReplyModal()" class="flex-1 py-3 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 rounded-xl text-xs font-semibold">Cancel</button>
+                <button type="submit" class="flex-1 py-3 bg-blue-600 text-white rounded-xl text-xs font-semibold hover:bg-blue-700 shadow-lg shadow-blue-500/20">Publish Reply</button>
             </div>
         </form>
     </div>

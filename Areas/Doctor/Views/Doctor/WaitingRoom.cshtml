@@ -3,26 +3,26 @@
     Layout = "~/Areas/Doctor/Views/Shared/_DocDash.cshtml";
 }
 
-<div class="space-y-8 pb-20">
-    <!-- Header -->
-    <div class="flex flex-col md:flex-row md:items-center justify-between gap-6 py-6">
+<div class="space-y-6 lg:space-y-8 pb-16 reveal">
+    <!-- Corporate Header -->
+    <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-3 border-b border-slate-100 dark:border-white/5">
         <div>
-            <h1 class="text-5xl font-bold text-slate-900 tracking-tight">Waiting <span class="text-blue-600">Room</span></h1>
-            <p class="text-slate-500 mt-2 font-medium">Patients waiting for today's session — call them in order.</p>
+            <h1 class="text-2xl md:text-3xl font-semibold text-slate-900 dark:text-white tracking-tight">Waiting Room</h1>
+            <p class="text-xs md:text-sm text-slate-500 dark:text-slate-400 mt-1 font-medium">Patients waiting for today's session — call them in order.</p>
         </div>
         <div class="flex items-center gap-3">
-            <span id="totalBadge" class="px-4 py-2 bg-blue-50 text-blue-700 rounded-full text-sm font-bold">0 Waiting</span>
-            <button onclick="loadQueue()" class="flex items-center gap-2 px-6 py-3 bg-slate-100 text-slate-700 rounded-xl text-sm font-bold hover:bg-slate-200 transition-all">
-                <i class="fas fa-sync-alt"></i> Refresh
+            <span id="totalBadge" class="px-4 py-2 bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 border border-blue-100 dark:border-blue-800/50 rounded-xl text-xs font-semibold uppercase tracking-wider">0 Waiting</span>
+            <button onclick="loadQueue()" class="flex items-center gap-2 px-5 py-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 rounded-xl text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800 transition-all shadow-sm">
+                <i class="fas fa-sync-alt text-blue-600 dark:text-blue-400"></i> Refresh
             </button>
         </div>
     </div>
 
     <!-- Live Queue -->
     <div id="queueList" class="space-y-4">
-        <div class="flex flex-col items-center justify-center py-20 text-slate-400">
-            <i class="fas fa-spinner fa-spin text-4xl mb-4"></i>
-            <p class="font-semibold">Loading queue...</p>
+        <div class="premium-card flex flex-col items-center justify-center py-16 text-slate-400">
+            <i class="fas fa-spinner fa-spin text-3xl mb-3 text-blue-600"></i>
+            <p class="text-sm font-semibold">Loading queue...</p>
         </div>
     </div>
 </div>

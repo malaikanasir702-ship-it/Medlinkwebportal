@@ -3,47 +3,47 @@
     Layout = "~/Areas/Doctor/Views/Shared/_DocDash.cshtml";
 }
 
-<div class="space-y-8 pb-20">
-    <div class="flex flex-col md:flex-row md:items-center justify-between gap-6 py-6">
+<div class="space-y-6 lg:space-y-8 pb-16 reveal">
+    <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-3 border-b border-slate-100 dark:border-white/5">
         <div>
-            <h1 class="text-5xl font-bold text-slate-900 tracking-tight">CPD / CME <span class="text-blue-600">Tracker</span></h1>
-            <p class="text-slate-500 mt-2 font-medium">Log continuing medical education activities. PMDC requires 20 CPD points per year.</p>
+            <h1 class="text-2xl md:text-3xl font-semibold text-slate-900 dark:text-white tracking-tight">CPD / CME Tracker</h1>
+            <p class="text-xs md:text-sm text-slate-500 dark:text-slate-400 mt-1 font-medium">Log continuing medical education activities. PMDC requires 20 CPD points per year.</p>
         </div>
         <div class="flex gap-3">
-            <select id="yearFilter" onchange="loadCpd()" class="px-4 py-3 bg-white border border-slate-200 rounded-xl font-bold text-slate-700 focus:outline-none">
+            <select id="yearFilter" onchange="loadCpd()" class="px-4 py-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 focus:outline-none">
             </select>
-            <button onclick="openCpdModal()" class="flex items-center gap-3 px-8 py-4 bg-slate-900 text-white rounded-2xl text-sm font-bold hover:bg-black transition-all shadow-lg">
+            <button onclick="openCpdModal()" class="flex items-center gap-2.5 px-6 py-3 bg-blue-600 text-white rounded-2xl text-xs font-semibold uppercase tracking-widest hover:bg-blue-700 transition-all shadow-lg shadow-blue-500/20">
                 <i class="fas fa-plus"></i> Log Activity
             </button>
         </div>
     </div>
 
     <!-- Progress Card -->
-    <div class="bg-gradient-to-br from-blue-600 to-indigo-700 rounded-3xl p-8 text-white">
+    <div class="bg-gradient-to-br from-blue-600 to-indigo-700 rounded-2xl p-6 lg:p-8 text-white shadow-xl shadow-blue-500/20">
         <div class="flex flex-col md:flex-row md:items-center gap-8">
             <div class="flex-1">
-                <p class="text-blue-200 text-sm font-semibold uppercase tracking-wider">Annual CPD Progress</p>
-                <div class="flex items-end gap-4 mt-3">
-                    <span id="totalPoints" class="text-6xl font-black">0</span>
-                    <span class="text-blue-200 text-xl mb-2">/ 20 points</span>
+                <p class="text-blue-200 text-[10px] font-bold uppercase tracking-widest">Annual CPD Progress</p>
+                <div class="flex items-end gap-4 mt-2">
+                    <span id="totalPoints" class="text-5xl font-semibold font-mono">0</span>
+                    <span class="text-blue-200 text-base mb-1.5">/ 20 points</span>
                 </div>
-                <div class="mt-4 bg-white/20 rounded-full h-3 overflow-hidden">
+                <div class="mt-4 bg-white/20 rounded-full h-2.5 overflow-hidden">
                     <div id="progressBar" class="h-full bg-white rounded-full transition-all duration-700" style="width:0%"></div>
                 </div>
-                <p id="progressLabel" class="text-blue-200 text-sm mt-2">0% of annual requirement</p>
+                <p id="progressLabel" class="text-blue-100 text-xs mt-2">0% of annual requirement</p>
             </div>
-            <div class="grid grid-cols-3 gap-4">
-                <div class="bg-white/10 rounded-2xl p-4 text-center">
-                    <p id="statWebinar" class="text-2xl font-black">0</p>
-                    <p class="text-blue-200 text-xs mt-1">Webinars</p>
+            <div class="grid grid-cols-3 gap-3">
+                <div class="bg-white/10 rounded-xl p-4 text-center backdrop-blur-sm">
+                    <p id="statWebinar" class="text-2xl font-semibold font-mono">0</p>
+                    <p class="text-blue-200 text-[11px] mt-1">Webinars</p>
                 </div>
-                <div class="bg-white/10 rounded-2xl p-4 text-center">
-                    <p id="statConf" class="text-2xl font-black">0</p>
-                    <p class="text-blue-200 text-xs mt-1">Conferences</p>
+                <div class="bg-white/10 rounded-xl p-4 text-center backdrop-blur-sm">
+                    <p id="statConf" class="text-2xl font-semibold font-mono">0</p>
+                    <p class="text-blue-200 text-[11px] mt-1">Conferences</p>
                 </div>
-                <div class="bg-white/10 rounded-2xl p-4 text-center">
-                    <p id="statCourse" class="text-2xl font-black">0</p>
-                    <p class="text-blue-200 text-xs mt-1">Courses</p>
+                <div class="bg-white/10 rounded-xl p-4 text-center backdrop-blur-sm">
+                    <p id="statCourse" class="text-2xl font-semibold font-mono">0</p>
+                    <p class="text-blue-200 text-[11px] mt-1">Courses</p>
                 </div>
             </div>
         </div>
@@ -54,20 +54,20 @@
 </div>
 
 <!-- Log Activity Modal -->
-<div id="cpdModal" class="fixed inset-0 hidden items-center justify-center modal-overlay p-4 z-[100]">
-    <div class="bg-white rounded-3xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
-        <div class="p-6 border-b border-slate-100 flex justify-between items-center">
-            <h3 class="text-xl font-bold text-slate-900" id="cpdModalTitle">Log CPD Activity</h3>
-            <button onclick="closeCpdModal()" class="w-9 h-9 flex items-center justify-center rounded-xl bg-slate-100 hover:bg-slate-200">
-                <i class="fas fa-times text-slate-500"></i>
+<div id="cpdModal" class="fixed inset-0 hidden items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4 z-[100]">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
+        <div class="p-6 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center">
+            <h3 class="text-lg font-semibold text-slate-900 dark:text-white" id="cpdModalTitle">Log CPD Activity</h3>
+            <button onclick="closeCpdModal()" class="w-9 h-9 flex items-center justify-center rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700">
+                <i class="fas fa-times text-slate-500 dark:text-slate-400"></i>
             </button>
         </div>
         <form id="cpdForm" class="p-6 space-y-5">
             <input type="hidden" id="cpdId" value="0">
             <div>
-                <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Activity Title *</label>
+                <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2">Activity Title *</label>
                 <input type="text" id="cpdTitle" required placeholder="e.g. Cardiology Update 2026 Webinar"
-                       class="w-full px-4 py-3 bg-slate-50 rounded-xl border border-slate-200 focus:outline-none font-semibold text-slate-800">
+                       class="premium-input w-full text-sm">
             </div>
             <div class="grid grid-cols-2 gap-4">
                 <div>

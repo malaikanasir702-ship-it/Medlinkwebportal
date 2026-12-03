@@ -762,5 +762,156 @@
             });
         });
     </script>
+
+    <!-- ── Admin Secret Link Manager ──────────────────────────────────────── -->
+    <div id="adminLinkManager" class="fixed bottom-6 right-6 z-[99998]">
+        <!-- Collapsed pill -->
+        <button id="adminLinkToggle"
+                onclick="adminLinkWidget.toggle()"
+                class="flex items-center gap-2 px-4 py-2.5 bg-slate-900 text-white text-xs font-semibold rounded-2xl shadow-2xl hover:bg-slate-800 transition-all border border-slate-700"
+                title="Admin Secret Link Manager">
+            <i class="fas fa-shield-alt text-amber-400"></i>
+            <span class="hidden sm:inline">Secret Link</span>
+        </button>
+
+        <!-- Expanded panel -->
+        <div id="adminLinkPanel"
+             class="hidden absolute bottom-12 right-0 w-80 bg-slate-900 border border-slate-700 rounded-3xl shadow-2xl p-5 text-white">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-2">
+                    <i class="fas fa-shield-alt text-amber-400"></i>
+                    <span class="text-sm font-bold">Secret Link Manager</span>
+                </div>
+                <button onclick="adminLinkWidget.toggle()" class="text-slate-400 hover:text-white transition-colors">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+
+            <!-- Current Link Display -->
+            <div class="bg-slate-800 rounded-2xl p-3 mb-4 border border-slate-700">
+                <p class="text-[9px] text-slate-400 uppercase tracking-widest mb-1.5">Current Access URL</p>
+                <div class="flex items-center gap-2">
+                    <code id="adminSecretUrl" class="text-xs text-amber-300 font-mono flex-1 truncate">Loading...</code>
+                    <button onclick="adminLinkWidget.copyLink()" class="text-slate-400 hover:text-white transition-colors p-1" title="Copy URL">
+                        <i class="fas fa-copy text-xs"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Rotation Info -->
+            <p id="adminLinkRotatedAt" class="text-[9px] text-slate-500 mb-4"></p>
+
+            <!-- Rotate Button -->
+            <button onclick="adminLinkWidget.rotateLink()"
+                    id="adminRotateBtn"
+                    class="w-full py-2.5 bg-amber-500 hover:bg-amber-400 text-black font-bold text-xs rounded-xl transition-all flex items-center justify-center gap-2 active:scale-95">
+                <i class="fas fa-sync-alt"></i> Rotate Link (Invalidates Old URL)
+            </button>
+
+            <p class="text-[9px] text-slate-500 mt-3 leading-relaxed">
+                Rotating generates a new 32-byte secret URL. The old link stops working immediately.
+            </p>
+
+            <div id="adminLinkStatus" class="hidden mt-3 p-2.5 rounded-xl text-xs font-semibold text-center"></div>
+        </div>
+    </div>
+
+    <script>
+    const adminLinkWidget = {
+        // Session token from auth — stored only in memory (never localStorage)
+        _token: null,
+
+        init: async function() {
+            // Check if we have a token in sessionStorage (tab-scoped, cleared on close)
+            this._token = sessionStorage.getItem('__adm_st') || null;
+            if (this._token) await this.loadCurrentKey();
+        },
+
+        toggle: function() {
+            const panel = document.getElementById('adminLinkPanel');
+            panel.classList.toggle('hidden');
+            if (!panel.classList.contains('hidden') && this._token) {
+                this.loadCurrentKey();
+            }
+        },
+
+        loadCurrentKey: async function() {
+            if (!this._token) return;
+            try {
+                const res = await fetch('/sysgate/current-key', {
+                    headers: { 'X-Admin-Token': this._token }
+                });
+                if (!res.ok) { this._token = null; return; }
+                const data = await res.json();
+                const url = window.location.origin + '/sysgate/' + data.key;
+                document.getElementById('adminSecretUrl').textContent = url;
+                if (data.rotatedAt) {
+                    document.getElementById('adminLinkRotatedAt').textContent =
+                        'Last rotated: ' + new Date(data.rotatedAt).toLocaleString();
+                }
+            } catch(e) {}
+        },
+
+        copyLink: function() {
+            const text = document.getElementById('adminSecretUrl').textContent;
+            navigator.clipboard.writeText(text).then(() => {
+                this.showStatus('URL copied to clipboard!', 'success');
+            }).catch(() => {
+                this.showStatus('Copy failed — select manually', 'error');
+            });
+        },
+
+        rotateLink: async function() {
+            if (!this._token) {
+                this.showStatus('Not authenticated', 'error');
+                return;
+            }
+            const btn = document.getElementById('adminRotateBtn');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Rotating...';
+
+            try {
+                const res = await fetch('/sysgate/rotate', {
+                    method: 'POST',
+                    headers: { 'X-Admin-Token': this._token }
+                });
+                const data = await res.json();
+                if (data.success) {
+                    const newUrl = window.location.origin + '/sysgate/' + data.newKey;
+                    document.getElementById('adminSecretUrl').textContent = newUrl;
+                    document.getElementById('adminLinkRotatedAt').textContent =
+                        'Rotated just now — old URL is now invalid';
+                    this.showStatus('✓ Link rotated! Old URL immediately blocked.', 'success');
+                } else {
+                    this.showStatus('Rotation failed: ' + (data.message || 'Unknown error'), 'error');
+                }
+            } catch(e) {
+                this.showStatus('Network error', 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fas fa-sync-alt mr-2"></i>Rotate Link (Invalidates Old URL)';
+            }
+        },
+
+        showStatus: function(msg, type) {
+            const el = document.getElementById('adminLinkStatus');
+            el.textContent = msg;
+            el.className = 'mt-3 p-2.5 rounded-xl text-xs font-semibold text-center ' +
+                (type === 'success' ? 'bg-emerald-900/50 text-emerald-300 border border-emerald-700' : 'bg-red-900/50 text-red-300 border border-red-700');
+            el.classList.remove('hidden');
+            setTimeout(() => el.classList.add('hidden'), 4000);
+        }
+    };
+
+    // Store token from auth (called after passcode login via /sysgate/{key}/auth)
+    function setAdminGateToken(token) {
+        sessionStorage.setItem('__adm_st', token);
+        adminLinkWidget._token = token;
+        adminLinkWidget.loadCurrentKey();
+    }
+
+    // Init on load
+    document.addEventListener('DOMContentLoaded', () => adminLinkWidget.init());
+    </script>
 </body>
 </html>

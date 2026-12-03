@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Identity;
 using MedLinkPortal.Models;
@@ -11,6 +12,7 @@ using System;
 namespace MedLinkPortal.Areas.Admin.Controllers
 {
     [Area("Admin")]
+    [Authorize(Roles = "Admin")]
     public class LaboratoriesController : Controller
     {
         private readonly ApplicationDbContext _context;

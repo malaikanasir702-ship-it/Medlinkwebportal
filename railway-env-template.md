@@ -37,7 +37,11 @@ Set these in Railway → Project → Variables before deploying.
 | `GEMINI_API_KEY` | Google Gemini API key |
 | `GROQ_API_KEY` | Groq API key |
 | `AGORA_APP_ID` | Agora video app ID |
-| `AGORA_APP_CERTIFICATE` | Agora app certificate |
+| `AGORA_APP_CERT` | Agora app certificate (note: also check AGORA_APP_CERTIFICATE) |
+| `AGORA_APP_CERTIFICATE` | Agora app certificate (alternative name) |
+| `ADMIN_PASSCODE_HASH` | Hashed admin passcode — generate via `GET /sysgate/setup/hash?passcode=YourPasscode` (requires ADMIN_GATE_SETUP=true) |
+| `ADMIN_GATE_HMAC_SECRET` | 32+ char secret for signing admin session tokens. Generate: `openssl rand -base64 48` |
+| `ADMIN_GATE_SETUP` | Set `true` ONCE to enable the hash-generation endpoint. Remove after generating your passcode hash. |
 | `FIREBASE_SERVICE_ACCOUNT` | Full Firebase service account JSON (as a single-line string) |
 | `SENTRY_DSN` | Sentry DSN for error tracking |
 | `REDIS_CONNECTION_STRING` | Redis connection string for distributed cache & SignalR backplane |

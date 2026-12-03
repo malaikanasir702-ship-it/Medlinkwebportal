@@ -425,6 +425,26 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.UseRateLimiter();
 
+// ── Block direct /Admin URL access — return 404 to hide admin existence ───
+app.Use(async (context, next) =>
+{
+    var path = context.Request.Path.Value ?? "";
+    // Block anyone hitting /Admin or /Admin/... directly without being authenticated as Admin
+    if (path.StartsWith("/Admin", StringComparison.OrdinalIgnoreCase))
+    {
+        var user = context.User;
+        if (!user.Identity!.IsAuthenticated || !user.IsInRole("Admin"))
+        {
+            // Return neutral 404 — do NOT redirect to login, do NOT mention admin
+            context.Response.StatusCode = 404;
+            context.Response.ContentType = "text/html; charset=utf-8";
+            await context.Response.WriteAsync("<!DOCTYPE html><html><head><title>404 - Page Not Found</title><style>body{font-family:sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;background:#f8fafc}div{text-align:center;color:#64748b}.code{font-size:6rem;font-weight:800;color:#e2e8f0;line-height:1}.msg{font-size:1.1rem;margin-top:1rem}</style></head><body><div><div class=\"code\">404</div><div class=\"msg\">Page not found</div><div style=\"margin-top:1.5rem\"><a href=\"/\" style=\"color:#3b82f6;text-decoration:none;font-size:.9rem\">← Go home</a></div></div></body></html>");
+            return;
+        }
+    }
+    await next(context);
+});
+
 app.UseDataGovernance(); // Phase 7: Log access to sensitive endpoints
 app.UseSessionTracking();
 app.UseSession();
@@ -473,6 +493,16 @@ using (var scope = app.Services.CreateScope())
         // Ensure Database Schema is up to date
         var dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
         dbContext.Database.Migrate();
+
+        // Auto-create AdminRouteKeys table if it doesn't exist (no EF migration needed)
+        dbContext.Database.ExecuteSqlRaw(@"
+            CREATE TABLE IF NOT EXISTS ""AdminRouteKeys"" (
+                ""Id""            SERIAL PRIMARY KEY,
+                ""Key""           VARCHAR(64) NOT NULL,
+                ""CreatedAt""     TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT NOW(),
+                ""LastRotatedAt"" TIMESTAMP WITHOUT TIME ZONE
+            );
+        ");
 
         var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
         var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();

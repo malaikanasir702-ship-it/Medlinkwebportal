@@ -102,6 +102,9 @@ namespace MedLinkPortal.Models
         public DbSet<AdminModels.MedicalRecord> AdminMedicalRecords { get; set; }
         public DbSet<AdminModels.Billing> AdminBillings { get; set; }
 
+        // --- Admin Route Key (Secret URL Protection) ---
+        public DbSet<AdminRouteKey> AdminRouteKeys { get; set; }
+
         // --- Doctor Area Entities ---
         public DbSet<DoctorModels.Message> DoctorMessages { get; set; }
         public DbSet<DoctorModels.PatientRecord> DoctorPatientRecords { get; set; }

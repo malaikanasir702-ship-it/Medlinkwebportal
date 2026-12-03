@@ -71,7 +71,7 @@
                 <div class="absolute bottom-6 left-1/2 -translate-x-1/2 flex items-center gap-3 md:gap-4 px-4 py-3 md:px-6 md:py-4 bg-black/20 backdrop-blur-2xl rounded-2xl md:rounded-3xl border border-white/10 shadow-2xl z-20 hover:bg-black/40 w-max max-w-[90%] justify-center">
                     <button id="btnMute" class="w-10 h-10 md:w-12 md:h-12 flex shrink-0 items-center justify-center bg-white/5 hover:bg-white/20 text-white rounded-xl transition-all"><i class="fas fa-microphone"></i></button>
                     <button id="btnVideo" class="w-10 h-10 md:w-12 md:h-12 flex shrink-0 items-center justify-center bg-white/5 hover:bg-white/20 text-white rounded-xl transition-all"><i class="fas fa-video"></i></button>
-                    <button id="btnSync" onclick="Telemed.initiateCall()" class="w-10 h-10 md:w-12 md:h-12 flex shrink-0 items-center justify-center bg-blue-600/20 hover:bg-blue-600 text-blue-400 hover:text-white rounded-xl transition-all border border-blue-500/30" title="Sync Video Connection"><i class="fas fa-sync-alt"></i></button>
+                    <button id="btnSync" onclick="Telemed.joinAgoraChannel()" class="w-10 h-10 md:w-12 md:h-12 flex shrink-0 items-center justify-center bg-blue-600/20 hover:bg-blue-600 text-blue-400 hover:text-white rounded-xl transition-all border border-blue-500/30" title="Sync Video Connection"><i class="fas fa-sync-alt"></i></button>
                     <div class="w-px h-6 md:h-8 bg-white/10 mx-1 md:mx-2"></div>
                     <button id="btnEndCall" class="w-10 h-10 md:w-12 md:h-12 flex shrink-0 items-center justify-center bg-rose-600 hover:bg-rose-700 text-white rounded-xl shadow-lg shadow-rose-600/20 transition-all"><i class="fas fa-phone-slash"></i></button>
                 </div>
@@ -197,8 +197,8 @@
 </div>
 
 @section Scripts {
-@* SignalR is in layout *@
-
+@* SignalR is in layout. Agora Web SDK must load before telemedicine-core.js *@
+    <script src="https://download.agora.io/sdk/release/AgoraRTC_N-4.22.0.js"></script>
     <script src="~/js/telemedicine-core.js"></script>
     <script>
         const roomContext = {

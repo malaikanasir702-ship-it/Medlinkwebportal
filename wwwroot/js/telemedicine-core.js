@@ -69,10 +69,10 @@ const Telemed = {
             `/api/agora/token?channelName=${encodeURIComponent(channelName)}&uid=0`,
             { credentials: 'include' }
         );
-        if (!tokenRes.ok) throw new Error('Failed to get Agora token');
-        const tokenData = await tokenRes.json();
-
-        if (!tokenData.success) throw new Error(tokenData.message || 'Token error');
+        const tokenData = await tokenRes.json().catch(() => ({}));
+        if (!tokenRes.ok || !tokenData.success) {
+            throw new Error(tokenData.message || `Failed to get Agora token (${tokenRes.status})`);
+        }
 
         const { token, appId, uid } = tokenData;
 

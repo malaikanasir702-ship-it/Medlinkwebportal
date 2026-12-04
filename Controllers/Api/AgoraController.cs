@@ -76,9 +76,7 @@ namespace MedLinkPortal.Controllers.Api
             try
             {
                 var token = _agora.GenerateRtcToken(channelName, uid);
-                var appId = Environment.GetEnvironmentVariable("AGORA_APP_ID")
-                         ?? _config["Agora:AppId"]
-                         ?? string.Empty;
+                var appId = _agora.AppId;
 
                 return Ok(new
                 {
@@ -153,9 +151,7 @@ namespace MedLinkPortal.Controllers.Api
                 var uid = (uint)(Math.Abs(userId.GetHashCode()) % 100000 + 1);
 
                 var token = _agora.GenerateRtcToken(channelName, uid);
-                var appId = Environment.GetEnvironmentVariable("AGORA_APP_ID")
-                         ?? _config["Agora:AppId"]
-                         ?? string.Empty;
+                var appId = _agora.AppId;
 
                 return Ok(new
                 {

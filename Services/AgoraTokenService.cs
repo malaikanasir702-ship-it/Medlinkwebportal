@@ -21,18 +21,20 @@ namespace MedLinkPortal.Services
         private readonly string _appId;
         private readonly string _appCertificate;
 
+        public string AppId => _appId;
+
         public AgoraTokenService(IConfiguration configuration)
         {
-            _appId = Environment.GetEnvironmentVariable("AGORA_APP_ID")
+            _appId = (Environment.GetEnvironmentVariable("AGORA_APP_ID")
                   ?? configuration["Agora:AppId"]
-                  ?? string.Empty;
+                  ?? string.Empty).Trim().Trim('"');
 
-            _appCertificate = Environment.GetEnvironmentVariable("AGORA_APP_CERTIFICATE")
+            _appCertificate = (Environment.GetEnvironmentVariable("AGORA_APP_CERTIFICATE")
                            ?? Environment.GetEnvironmentVariable("AGORA_APP_CERFTFTCATF")
                            ?? Environment.GetEnvironmentVariable("AGORA_APP_CERTIFTCATE")
                            ?? Environment.GetEnvironmentVariable("AGORA_APP_CERT")
                            ?? configuration["Agora:AppCertificate"]
-                           ?? string.Empty;
+                           ?? string.Empty).Trim().Trim('"');
         }
 
         /// <summary>
@@ -42,8 +44,11 @@ namespace MedLinkPortal.Services
         /// </summary>
         public string GenerateRtcToken(string channelName, uint uid = 0)
         {
-            if (string.IsNullOrEmpty(_appId) || string.IsNullOrEmpty(_appCertificate))
-                throw new InvalidOperationException("Agora App ID or Certificate not configured.");
+            if (string.IsNullOrEmpty(_appId) ||
+                _appId.StartsWith("YOUR_", StringComparison.OrdinalIgnoreCase) ||
+                string.IsNullOrEmpty(_appCertificate) ||
+                _appCertificate.StartsWith("YOUR_", StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException("Agora App ID or Certificate is not configured. Set AGORA_APP_ID and AGORA_APP_CERTIFICATE environment variables.");
 
             var expireTs = (uint)(DateTimeOffset.UtcNow.ToUnixTimeSeconds() + TokenExpirationSeconds);
             var salt = (uint)new Random().Next(1, 99999999);

@@ -324,6 +324,28 @@ namespace MedLinkPortal.Areas.Doctor.Controllers
                 return Unauthorized();
             }
 
+            // Enforce telemedicine slot window on doctor side as well
+            var slotWindow = MedLinkPortal.Helpers.AppointmentTimeHelper.Evaluate(
+                appointment.AppointmentDate,
+                appointment.TimeSlot,
+                appointment.Status,
+                appointment.ConsultationType,
+                appointment.Doctor.SlotDuration);
+
+            if (!slotWindow.CanJoin)
+            {
+                TempData["Error"] = slotWindow.State switch
+                {
+                    MedLinkPortal.Helpers.AppointmentJoinState.Expired => "This appointment slot has expired and can no longer be started.",
+                    MedLinkPortal.Helpers.AppointmentJoinState.Completed => "This consultation has already been completed.",
+                    MedLinkPortal.Helpers.AppointmentJoinState.Cancelled => "This appointment was cancelled.",
+                    MedLinkPortal.Helpers.AppointmentJoinState.Physical => "This is an in-person clinic visit.",
+                    MedLinkPortal.Helpers.AppointmentJoinState.Upcoming => $"Consultation room opens 10 minutes before the scheduled slot ({appointment.TimeSlot}).",
+                    _ => "This consultation slot is not active."
+                };
+                return RedirectToAction("Schedule");
+            }
+
             var patientUser = await _context.Users.FindAsync(appointment.UserId);
 
             // Fetch existing prescription if any
@@ -716,23 +738,23 @@ namespace MedLinkPortal.Areas.Doctor.Controllers
                 .ToListAsync();
 
             var viewModel = new List<PatientRecordListViewModel>();
-            var today = DateTime.Today;
-            var utcToday = DateTime.UtcNow.Date;
+            var docSlotMinutes = coreDoctor != null && coreDoctor.SlotDuration > 0
+                ? coreDoctor.SlotDuration
+                : MedLinkPortal.Helpers.AppointmentTimeHelper.DefaultSlotDurationMinutes;
+
             foreach (var patient in patients)
             {
                 var appts = await _context.Appointments
                     .Where(a => a.UserId == patient.Id && a.DoctorId == coreDocId && a.Status != "Cancelled" && a.Status != "Rejected")
                     .ToListAsync();
 
-                var activeAppt = appts.FirstOrDefault(a => a.AppointmentDate.Date == today || a.AppointmentDate.Date == utcToday)
-                                ?? appts.Where(a => a.AppointmentDate.Date > today).OrderBy(a => a.AppointmentDate).FirstOrDefault()
-                                ?? appts.OrderByDescending(a => a.AppointmentDate).FirstOrDefault();
+                var selected = SelectActiveAppointment(appts, docSlotMinutes);
 
                 viewModel.Add(new PatientRecordListViewModel
                 {
                     Patient = patient,
-                    NextAppointmentTime = activeAppt?.AppointmentDate,
-                    AppointmentId = activeAppt?.Id
+                    NextAppointmentTime = selected?.Window.Start ?? selected?.Appt.AppointmentDate,
+                    AppointmentId = selected?.Appt.Id
                 });
             }
 
@@ -740,9 +762,34 @@ namespace MedLinkPortal.Areas.Doctor.Controllers
             return View(viewModel);
         }
 
+        private static (MedLinkPortal.Models.Appointment Appt, MedLinkPortal.Helpers.AppointmentSlotWindow Window)? SelectActiveAppointment(
+            IEnumerable<MedLinkPortal.Models.Appointment> appts,
+            int slotDurationMinutes)
+        {
+            var evaluated = appts.Select(a => (
+                Appt: a,
+                Window: MedLinkPortal.Helpers.AppointmentTimeHelper.Evaluate(
+                    a.AppointmentDate, a.TimeSlot, a.Status, a.ConsultationType, slotDurationMinutes)
+            )).ToList();
+
+            var joinable = evaluated
+                .Where(x => x.Window.CanJoin)
+                .OrderBy(x => x.Window.Start ?? x.Appt.AppointmentDate)
+                .FirstOrDefault();
+            if (joinable.Appt != null) return joinable;
+
+            var upcoming = evaluated
+                .Where(x => x.Window.State == MedLinkPortal.Helpers.AppointmentJoinState.Upcoming)
+                .OrderBy(x => x.Window.Start ?? x.Appt.AppointmentDate)
+                .FirstOrDefault();
+            if (upcoming.Appt != null) return upcoming;
+
+            return null;
+        }
+
         public async Task<IActionResult> Schedule(string period = "Week", DateTime? date = null)
         {
-            var currentDate = date ?? DateTime.Today;
+            var currentDate = date ?? MedLinkPortal.Helpers.AppointmentTimeHelper.ClinicNow.Date;
             var userId = _userManager.GetUserId(User);
             var coreDoctor = await _context.Doctors.FirstOrDefaultAsync(d => d.UserId == userId);
             var coreDocId = coreDoctor?.Id;
@@ -773,19 +820,20 @@ namespace MedLinkPortal.Areas.Doctor.Controllers
                 .OrderByDescending(a => a.AppointmentDate)
                 .ToListAsync();
 
+            var slotDuration = coreDoctor != null && coreDoctor.SlotDuration > 0
+                ? coreDoctor.SlotDuration
+                : MedLinkPortal.Helpers.AppointmentTimeHelper.DefaultSlotDurationMinutes;
+
             // Map to View Model and Parse TimeSlot for accurate sorting
             var mapped = appointments.Select(a => 
             {
-                var scheduledDateTime = a.AppointmentDate.Date;
-                if (!string.IsNullOrEmpty(a.TimeSlot))
-                {
-                    // Extract start time from slot like "10:00 AM - 11:00 AM"
-                    var timePart = a.TimeSlot.Split('-')[0].Trim();
-                    if (DateTime.TryParse(timePart, out var parsedTime))
-                    {
-                        scheduledDateTime = a.AppointmentDate.Date.Add(parsedTime.TimeOfDay);
-                    }
-                }
+                var clinicDate = MedLinkPortal.Helpers.AppointmentTimeHelper.ToClinicDate(a.AppointmentDate);
+                var (start, end) = MedLinkPortal.Helpers.AppointmentTimeHelper.ParseSlotWindow(
+                    clinicDate, a.AppointmentDate, a.TimeSlot, slotDuration);
+                var scheduledDateTime = start ?? clinicDate;
+                var duration = (start.HasValue && end.HasValue && end > start)
+                    ? (int)Math.Round((end.Value - start.Value).TotalMinutes)
+                    : slotDuration;
 
                 return new Appointment
                 {
@@ -794,7 +842,7 @@ namespace MedLinkPortal.Areas.Doctor.Controllers
                     PatientId = a.UserId ?? string.Empty,
                     Patient = _userManager.Users.FirstOrDefault(u => u.Id == a.UserId) ?? new ApplicationUser { UserName = "Unknown" },
                     ScheduledTime = scheduledDateTime,
-                    DurationMinutes = 30, // Default for mapping
+                    DurationMinutes = duration,
                     ConsultationType = a.ConsultationType,
                     Status = a.Status
                 };

@@ -228,13 +228,28 @@ namespace MedLinkPortal.Controllers.Api
             var doctor = await _db.Doctors.FirstOrDefaultAsync(d => d.UserId == userId);
             if (doctor == null) return NotFound();
 
-            var entries = await _db.WaitingRoomEntries
+            var clinicToday = MedLinkPortal.Helpers.AppointmentTimeHelper.ClinicNow.Date;
+            var rawEntries = await _db.WaitingRoomEntries
                 .Include(e => e.Patient)
                 .Include(e => e.Appointment)
-                .Where(e => e.DoctorDbId == doctor.Id
-                         && e.Status == "Waiting"
-                         && e.JoinedAt.Date == DateTime.UtcNow.Date)
+                .Where(e => e.DoctorDbId == doctor.Id && e.Status == "Waiting")
                 .OrderBy(e => e.QueuePosition)
+                .ToListAsync();
+
+            var entries = rawEntries
+                .Where(e =>
+                {
+                    if (e.Appointment == null)
+                        return MedLinkPortal.Helpers.AppointmentTimeHelper.ToClinicDate(e.JoinedAt) == clinicToday;
+
+                    var w = MedLinkPortal.Helpers.AppointmentTimeHelper.Evaluate(
+                        e.Appointment.AppointmentDate,
+                        e.Appointment.TimeSlot,
+                        e.Appointment.Status,
+                        e.Appointment.ConsultationType,
+                        doctor.SlotDuration);
+                    return w.IsToday && !w.IsFinished && w.State != MedLinkPortal.Helpers.AppointmentJoinState.Expired;
+                })
                 .Select(e => new
                 {
                     e.Id,
@@ -250,9 +265,10 @@ namespace MedLinkPortal.Controllers.Api
                         ? (e.Patient.ProfileImage ?? "https://ui-avatars.com/api/?name=" + e.PatientId)
                         : "",
                     AppointmentType = e.Appointment != null ? e.Appointment.ConsultationType : "Consultation",
-                    AppointmentId = e.AppointmentId
+                    TimeSlot        = e.Appointment != null ? e.Appointment.TimeSlot : "",
+                    AppointmentId   = e.AppointmentId
                 })
-                .ToListAsync();
+                .ToList();
 
             return Ok(new
             {

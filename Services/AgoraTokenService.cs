@@ -1,4 +1,8 @@
 using System;
+using System.Collections.Generic;
+using System.IO;
+using System.IO.Compression;
+using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
 
@@ -13,10 +17,12 @@ namespace MedLinkPortal.Services
         private const int TokenExpirationSeconds = 3600; // 1 hour
         private const int PrivilegeExpirationSeconds = 3600;
 
-        // Privilege types
-        private const int PrivilegeJoinChannel = 1;
-        private const int PrivilegePublishAudioStream = 2;
-        private const int PrivilegePublishVideoStream = 3;
+        // Service & Privilege types (Agora AccessToken2 / 007)
+        private const ushort ServiceTypeRtc = 1;
+        private const ushort PrivilegeJoinChannel = 1;
+        private const ushort PrivilegePublishAudioStream = 2;
+        private const ushort PrivilegePublishVideoStream = 3;
+        private const ushort PrivilegePublishDataStream = 4;
 
         private readonly string _appId;
         private readonly string _appCertificate;
@@ -50,48 +56,73 @@ namespace MedLinkPortal.Services
                 _appCertificate.StartsWith("YOUR_", StringComparison.OrdinalIgnoreCase))
                 throw new InvalidOperationException("Agora App ID or Certificate is not configured. Set AGORA_APP_ID and AGORA_APP_CERTIFICATE environment variables.");
 
-            var expireTs = (uint)(DateTimeOffset.UtcNow.ToUnixTimeSeconds() + TokenExpirationSeconds);
-            var salt = (uint)new Random().Next(1, 99999999);
+            var issueTs = (uint)DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+            var expire = (uint)TokenExpirationSeconds;
+            var salt = (uint)RandomNumberGenerator.GetInt32(1, 99999999);
 
-            // Build message
-            var message = new ByteBuffer();
-            message.Put((ushort)1);    // version
-            message.Put(salt);
-            message.Put(expireTs);
+            // Derive signing key: HMAC(salt, HMAC(issueTs, appCertificate))
+            var appCertBytes = Encoding.UTF8.GetBytes(_appCertificate);
+            byte[] signingKey;
+            using (var hmac1 = new HMACSHA256(GetLittleEndianBytes(issueTs)))
+            {
+                var step1 = hmac1.ComputeHash(appCertBytes);
+                using var hmac2 = new HMACSHA256(GetLittleEndianBytes(salt));
+                signingKey = hmac2.ComputeHash(step1);
+            }
 
-            // Privileges
-            var privileges = new ByteBuffer();
-            privileges.Put((ushort)3); // count
+            // Pack signing_info: appId, issueTs, expire, salt, serviceCount, ServiceRtc
+            var signingInfo = new ByteBuffer();
+            signingInfo.Put(Encoding.UTF8.GetBytes(_appId));
+            signingInfo.Put(issueTs);
+            signingInfo.Put(expire);
+            signingInfo.Put(salt);
+            signingInfo.Put((ushort)1); // 1 service
 
-            privileges.Put((ushort)PrivilegeJoinChannel);
-            privileges.Put(expireTs);
-            privileges.Put((ushort)PrivilegePublishAudioStream);
-            privileges.Put(expireTs);
-            privileges.Put((ushort)PrivilegePublishVideoStream);
-            privileges.Put(expireTs);
+            // ServiceRtc
+            signingInfo.Put(ServiceTypeRtc);
+            signingInfo.Put((ushort)4); // privilege count (sorted ascending by key)
+            signingInfo.Put(PrivilegeJoinChannel);
+            signingInfo.Put(expire);
+            signingInfo.Put(PrivilegePublishAudioStream);
+            signingInfo.Put(expire);
+            signingInfo.Put(PrivilegePublishVideoStream);
+            signingInfo.Put(expire);
+            signingInfo.Put(PrivilegePublishDataStream);
+            signingInfo.Put(expire);
+            signingInfo.Put(Encoding.UTF8.GetBytes(channelName));
+            signingInfo.Put(uid == 0 ? Array.Empty<byte>() : Encoding.UTF8.GetBytes(uid.ToString()));
 
-            message.Put(privileges.ToArray());
+            var signingInfoBytes = signingInfo.ToArray();
 
-            // Sign
-            var toSign = Encoding.UTF8.GetBytes(_appId)
-                .Concat(Encoding.UTF8.GetBytes(channelName))
-                .Concat(BitConverter.GetBytes(uid))
-                .Concat(message.ToArray())
-                .ToArray();
+            byte[] signature;
+            using (var hmacSig = new HMACSHA256(signingKey))
+            {
+                signature = hmacSig.ComputeHash(signingInfoBytes);
+            }
 
-            using var hmac = new HMACSHA256(Encoding.UTF8.GetBytes(_appCertificate));
-            var signature = hmac.ComputeHash(toSign);
+            // Combine pack_string(signature) + signing_info, then zlib-compress
+            var payload = new ByteBuffer();
+            payload.Put(signature);
+            payload.PutRaw(signingInfoBytes);
 
-            // Build token
-            var token = new ByteBuffer();
-            token.Put(signature);
-            token.Put(message.ToArray());
+            using var ms = new MemoryStream();
+            using (var zlib = new ZLibStream(ms, CompressionLevel.Optimal, leaveOpen: true))
+            {
+                var raw = payload.ToArray();
+                zlib.Write(raw, 0, raw.Length);
+            }
 
-            var tokenBytes = token.ToArray();
-            var base64 = Convert.ToBase64String(tokenBytes);
-
-            return $"007{base64}";
+            return $"007{Convert.ToBase64String(ms.ToArray())}";
         }
+
+        private static byte[] GetLittleEndianBytes(uint v) =>
+            new[]
+            {
+                (byte)(v & 0xFF),
+                (byte)((v >> 8) & 0xFF),
+                (byte)((v >> 16) & 0xFF),
+                (byte)((v >> 24) & 0xFF)
+            };
 
         // ── Minimal ByteBuffer helper ─────────────────────────────────────────
         private class ByteBuffer
@@ -115,6 +146,11 @@ namespace MedLinkPortal.Services
             public void Put(byte[] data)
             {
                 Put((ushort)data.Length);
+                _buf.AddRange(data);
+            }
+
+            public void PutRaw(byte[] data)
+            {
                 _buf.AddRange(data);
             }
 

@@ -115,6 +115,7 @@ const Telemed = {
         });
 
         // Join the channel
+        console.log('[Agora] Joining channel:', channelName, 'appId:', appId ? `${appId.slice(0, 6)}...${appId.slice(-4)} (len=${appId.length})` : 'MISSING');
         await this.agoraClient.join(appId, channelName, token, uid || null);
         console.log('[Agora] Joined channel:', channelName);
 

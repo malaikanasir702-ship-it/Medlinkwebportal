@@ -119,21 +119,48 @@ const Telemed = {
         await this.agoraClient.join(appId, channelName, token, uid || null);
         console.log('[Agora] Joined channel:', channelName);
 
-        // Create and publish local tracks
-        [this.localAudioTrack, this.localVideoTrack] = await AgoraRTC.createMicrophoneAndCameraTracks(
-            { encoderConfig: 'speech_low_quality' },
-            { encoderConfig: { width: 640, height: 480, frameRate: 24, bitrateMax: 800 } }
-        );
+        // Create and publish local tracks independently so a busy/denied camera doesn't block audio or remote video
+        const tracksToPublish = [];
 
-        // Show local video
-        const localContainer = document.getElementById('localVideoContainer');
-        if (localContainer) {
-            localContainer.innerHTML = '';
-            this.localVideoTrack.play(localContainer);
+        try {
+            this.localAudioTrack = await AgoraRTC.createMicrophoneAudioTrack({
+                encoderConfig: 'speech_low_quality'
+            });
+            tracksToPublish.push(this.localAudioTrack);
+        } catch (audioErr) {
+            console.warn('[Agora] Microphone unavailable:', audioErr?.code || audioErr?.message || audioErr);
         }
 
-        await this.agoraClient.publish([this.localAudioTrack, this.localVideoTrack]);
-        console.log('[Agora] Local tracks published');
+        try {
+            this.localVideoTrack = await AgoraRTC.createCameraVideoTrack({
+                encoderConfig: { width: 640, height: 480, frameRate: 24, bitrateMax: 800 }
+            });
+            tracksToPublish.push(this.localVideoTrack);
+
+            const localContainer = document.getElementById('localVideoContainer');
+            if (localContainer) {
+                localContainer.innerHTML = '';
+                this.localVideoTrack.play(localContainer);
+            }
+        } catch (videoErr) {
+            console.warn('[Agora] Camera unavailable:', videoErr?.code || videoErr?.message || videoErr);
+            const localContainer = document.getElementById('localVideoContainer');
+            if (localContainer) {
+                const reason = (videoErr?.code === 'PERMISSION_DENIED' || videoErr?.name === 'NotAllowedError')
+                    ? 'Camera permission denied'
+                    : 'Camera unavailable / in use';
+                localContainer.innerHTML = `
+                    <div class="w-full h-full bg-slate-900 flex flex-col items-center justify-center p-2 text-center">
+                        <i class="fas fa-video-slash text-white/40 text-lg mb-1"></i>
+                        <span class="text-[10px] text-white/60 font-medium leading-tight">${reason}</span>
+                    </div>`;
+            }
+        }
+
+        if (tracksToPublish.length > 0) {
+            await this.agoraClient.publish(tracksToPublish);
+            console.log('[Agora] Local tracks published:', tracksToPublish.length);
+        }
         this.updateStatus('Live');
     },
 

@@ -199,7 +199,7 @@
 @section Scripts {
 @* SignalR is in layout. Agora Web SDK must load before telemedicine-core.js *@
     <script src="https://download.agora.io/sdk/release/AgoraRTC_N-4.22.0.js"></script>
-    <script src="~/js/telemedicine-core.js"></script>
+    <script src="~/js/telemedicine-core.js" asp-append-version="true"></script>
     <script>
         const roomContext = {
             roomId: "room_@appointmentId",

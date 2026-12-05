@@ -8,6 +8,7 @@ using MedLinkPortal.Models;
 using MedLinkPortal.Areas.Admin.Models;
 using Microsoft.AspNetCore.Identity;
 using MedLinkPortal.Areas.Identity.Pages.Account;
+using MedLinkPortal.Services;
 
 namespace MedLinkPortal.Areas.Admin.Controllers
 {
@@ -18,12 +19,18 @@ namespace MedLinkPortal.Areas.Admin.Controllers
         private readonly ApplicationDbContext _context;
         private readonly IDbContextFactory<ApplicationDbContext> _contextFactory;
         private readonly UserManager<ApplicationUser> _userManager;
+        private readonly INotificationService _notificationService;
 
-        public AdminController(ApplicationDbContext context, IDbContextFactory<ApplicationDbContext> contextFactory, UserManager<ApplicationUser> userManager)
+        public AdminController(
+            ApplicationDbContext context,
+            IDbContextFactory<ApplicationDbContext> contextFactory,
+            UserManager<ApplicationUser> userManager,
+            INotificationService notificationService)
         {
             _context = context;
             _contextFactory = contextFactory;
             _userManager = userManager;
+            _notificationService = notificationService;
         }
         public async Task<IActionResult> Index()
         {
@@ -217,13 +224,13 @@ namespace MedLinkPortal.Areas.Admin.Controllers
         {
             var allCount = await _context.WalletTransactions.CountAsync();
             var pendingWithdrawCount = await _context.WalletTransactions
-                .CountAsync(t => t.TransactionType == "WITHDRAWAL" && (t.Status == "Pending" || t.Status == "pending" || t.Status == "Approved"));
+                .CountAsync(t => t.TransactionType == "WITHDRAWAL" && (t.Status == "Pending" || t.Status == "pending" || t.Status == "Approved" || t.Status == "Refunded"));
             
             Console.WriteLine($"[DEBUG] Total Transactions: {allCount}");
-            Console.WriteLine($"[DEBUG] Pending/Approved Withdrawals: {pendingWithdrawCount}");
+            Console.WriteLine($"[DEBUG] Pending/Approved/Refunded Withdrawals: {pendingWithdrawCount}");
 
             var requests = await _context.WalletTransactions
-                .Where(t => t.TransactionType == "WITHDRAWAL" && (t.Status == "Pending" || t.Status == "pending" || t.Status == "Approved"))
+                .Where(t => t.TransactionType == "WITHDRAWAL" && (t.Status == "Pending" || t.Status == "pending" || t.Status == "Approved" || t.Status == "Refunded"))
                 .Include(t => t.Doctor)
                 .OrderByDescending(t => t.TransactionDate)
                 .ToListAsync();
@@ -292,7 +299,101 @@ namespace MedLinkPortal.Areas.Admin.Controllers
                     await _context.SaveChangesAsync();
                     await transaction.CommitAsync();
 
+                    if (!string.IsNullOrEmpty(walletTx.DoctorId))
+                    {
+                        var netTransferred = walletTx.NetAmount > 0 ? walletTx.NetAmount : walletTx.Amount;
+                        var refNote = string.IsNullOrWhiteSpace(paymentReference) ? "" : $" (Ref: {paymentReference.Trim()})";
+                        await _notificationService.CreateAndSendNotificationAsync(
+                            walletTx.DoctorId,
+                            "Withdrawal Transferred",
+                            $"PKR {netTransferred:N0} has been transferred to your bank account{refNote}.",
+                            "check-circle",
+                            "emerald");
+                    }
+
                     return Json(new { success = true, message = "Withdrawal approved and payment recorded successfully." });
+                }
+                catch (Exception ex)
+                {
+                    if (transaction != null) await transaction.RollbackAsync();
+                    return Json(new { success = false, message = "Error: " + (ex.InnerException?.Message ?? ex.Message) });
+                }
+            });
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> RefundWithdrawal(int id, string reason)
+        {
+            if (string.IsNullOrWhiteSpace(reason))
+                return BadRequest(new { success = false, message = "A refund reason is required for audit compliance." });
+
+            var trimmedReason = reason.Trim();
+            var strategy = _context.Database.CreateExecutionStrategy();
+
+            return await strategy.ExecuteAsync<IActionResult>(async () =>
+            {
+                using var transaction = await _context.Database.BeginTransactionAsync();
+                try
+                {
+                    var walletTx = await _context.WalletTransactions
+                        .Include(t => t.Doctor)
+                        .FirstOrDefaultAsync(t => t.Id == id);
+
+                    if (walletTx == null)
+                        return NotFound(new { success = false, message = "Withdrawal request not found." });
+
+                    if (walletTx.TransactionType != "WITHDRAWAL")
+                        return BadRequest(new { success = false, message = "Only withdrawal requests can be refunded." });
+
+                    if (walletTx.Status != "Pending" && walletTx.Status != "pending")
+                        return BadRequest(new { success = false, message = $"Request cannot be refunded because its status is '{walletTx.Status}'." });
+
+                    var adminName = User.Identity?.Name ?? "Admin";
+                    var now = DateTime.Now;
+
+                    // 1. Mark original withdrawal as Refunded (immutable audit trail)
+                    walletTx.Status = "Refunded";
+                    walletTx.ProcessedDate = now;
+                    walletTx.ProcessedBy = adminName;
+                    walletTx.Description = (walletTx.Description ?? "Withdrawal Request") + $" | Refunded: {trimmedReason}";
+
+                    // 2. Credit full gross amount (including platform fee) back to doctor's wallet
+                    if (walletTx.Doctor != null)
+                    {
+                        walletTx.Doctor.WalletBalance += walletTx.Amount;
+                    }
+
+                    // 3. Record reversal credit entry in WalletTransactions ledger
+                    var refundLedgerTx = new WalletTransaction
+                    {
+                        DoctorId = walletTx.DoctorId,
+                        Amount = walletTx.Amount,
+                        PlatformFee = 0,
+                        NetAmount = walletTx.Amount,
+                        TransactionType = "REFUND",
+                        Status = "Completed",
+                        Description = $"Withdrawal Refund (Req #{walletTx.Id}): {trimmedReason}",
+                        TransactionDate = now,
+                        ProcessedBy = adminName,
+                        ProcessedDate = now
+                    };
+                    _context.WalletTransactions.Add(refundLedgerTx);
+
+                    await _context.SaveChangesAsync();
+                    await transaction.CommitAsync();
+
+                    // 4. Notify doctor in real time + persistent notification
+                    if (!string.IsNullOrEmpty(walletTx.DoctorId))
+                    {
+                        await _notificationService.CreateAndSendNotificationAsync(
+                            walletTx.DoctorId,
+                            "Withdrawal Refunded to Wallet",
+                            $"PKR {walletTx.Amount:N0} has been returned to your wallet. Reason: {trimmedReason}",
+                            "rotate-ccw",
+                            "amber");
+                    }
+
+                    return Json(new { success = true, message = $"PKR {walletTx.Amount:N0} refunded to doctor's wallet." });
                 }
                 catch (Exception ex)
                 {

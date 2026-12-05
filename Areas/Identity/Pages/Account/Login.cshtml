@@ -498,8 +498,9 @@
 
 <script>
     function togglePassword() {
-        const passwordInput = document.querySelector('input[type="password"]');
+        const passwordInput = document.getElementById('Input_Password') || document.querySelector('input[name="Input.Password"]');
         const eyeIcon = document.getElementById('eye-icon');
+        if (!passwordInput) return;
 
         if (passwordInput.type === 'password') {
             passwordInput.type = 'text';
@@ -521,11 +522,23 @@
     document.addEventListener('DOMContentLoaded', function() {
         const form = document.getElementById('account');
         const submitBtn = document.getElementById('login-submit');
-        const submitText = document.getElementById('submit-text');
+        const originalHtml = submitBtn.innerHTML;
 
-        form.addEventListener('submit', function() {
+        form.addEventListener('submit', function(e) {
+            if (e.defaultPrevented) return;
+            if (window.jQuery && typeof $(form).valid === 'function' && !$(form).valid()) {
+                return;
+            }
+            if (typeof form.checkValidity === 'function' && !form.checkValidity()) {
+                return;
+            }
             submitBtn.disabled = true;
             submitBtn.innerHTML = '<div class="spinner"></div>';
+        });
+
+        window.addEventListener('pageshow', function() {
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = originalHtml;
         });
     });
 </script>

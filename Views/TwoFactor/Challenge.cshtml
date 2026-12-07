@@ -108,7 +108,7 @@
     </div>
 
     <script>
-        const RETURN_URL = '@Html.Raw(System.Text.Json.JsonSerializer.Serialize(returnUrl))';
+        const RETURN_URL = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(returnUrl));
         let isRecoveryMode = false;
 
         // Auto-submit when 6 digits entered

@@ -1,5 +1,6 @@
 using MedLinkPortal.Areas.Identity.Pages.Account;
 using MedLinkPortal.Services;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -83,10 +84,14 @@ namespace MedLinkPortal.Controllers
             var plainCodes = _totp.GenerateRecoveryCodes();
             user.TwoFactorRecoveryCodes = _totp.HashAndSerializeRecoveryCodes(plainCodes);
             user.TwoFactorSetupComplete = true;
+            await _userManager.UpdateAsync(user);
 
             // Enable 2FA via ASP.NET Identity
-            await _userManager.SetTwoFactorEnabledAsync(user, true);
-            await _userManager.UpdateAsync(user);
+            var enableResult = await _userManager.SetTwoFactorEnabledAsync(user, true);
+            if (!enableResult.Succeeded)
+            {
+                return StatusCode(500, new { success = false, message = "Failed to enable two-factor authentication." });
+            }
 
             _logger.LogInformation("[2FA] Enabled for user {Email}", user.Email);
 
@@ -160,10 +165,15 @@ namespace MedLinkPortal.Controllers
             // Try TOTP code
             if (!string.IsNullOrEmpty(req.Code) && req.Code.Length == 6 && long.TryParse(req.Code, out _))
             {
-                if (_totp.Verify(user.TwoFactorSecretKey ?? "", req.Code))
+                var signInResult = await _signInManager.TwoFactorSignInAsync("TOTP", req.Code, req.RememberMe, false);
+                if (signInResult.Succeeded)
                 {
-                    await _signInManager.TwoFactorSignInAsync("TOTP", req.Code, req.RememberMe, false);
-                    return Ok(new { success = true, redirectUrl = req.ReturnUrl ?? "/Dashboard/Index" });
+                    var redirectUrl = await GetPostLoginRedirectUrlAsync(user, req.ReturnUrl);
+                    return Ok(new { success = true, redirectUrl });
+                }
+                if (signInResult.IsLockedOut)
+                {
+                    return BadRequest(new { success = false, message = "Account locked out. Please try again later." });
                 }
                 return BadRequest(new { success = false, message = "Invalid authenticator code." });
             }
@@ -176,14 +186,34 @@ namespace MedLinkPortal.Controllers
                 {
                     user.TwoFactorRecoveryCodes = updatedJson;
                     await _userManager.UpdateAsync(user);
-                    await _signInManager.TwoFactorRecoveryCodeSignInAsync(req.RecoveryCode);
+                    await _signInManager.SignInAsync(user, req.RememberMe);
+                    await HttpContext.SignOutAsync(IdentityConstants.TwoFactorUserIdScheme);
                     _logger.LogWarning("[2FA] Recovery code used for {Email}", user.Email);
-                    return Ok(new { success = true, redirectUrl = req.ReturnUrl ?? "/Dashboard/Index" });
+                    var redirectUrl = await GetPostLoginRedirectUrlAsync(user, req.ReturnUrl);
+                    return Ok(new { success = true, redirectUrl });
                 }
                 return BadRequest(new { success = false, message = "Invalid recovery code." });
             }
 
             return BadRequest(new { success = false, message = "Please enter a code." });
+        }
+
+        private async Task<string> GetPostLoginRedirectUrlAsync(ApplicationUser user, string? returnUrl)
+        {
+            if (!string.IsNullOrWhiteSpace(returnUrl) &&
+                Url.IsLocalUrl(returnUrl) &&
+                returnUrl != "/" &&
+                !returnUrl.StartsWith("/Identity/Account/Login", StringComparison.OrdinalIgnoreCase))
+            {
+                return returnUrl;
+            }
+
+            var roles = await _userManager.GetRolesAsync(user);
+            if (roles.Contains("Admin")) return "/Admin/Admin/Index";
+            if (roles.Contains("Doctor")) return "/Doctor/Doctor/DoctorDashBoard";
+            if (roles.Contains("Pharmacist")) return "/Pharmacy/Dashboard";
+            if (roles.Contains("LabAdmin")) return "/Lab/Dashboard";
+            return "/Dashboard/Index";
         }
 
         // ── Helpers ───────────────────────────────────────────────────────────

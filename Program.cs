@@ -195,6 +195,7 @@ builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
 })
 .AddEntityFrameworkStores<ApplicationDbContext>()
 .AddDefaultTokenProviders()
+.AddTokenProvider<MedLinkPortal.Services.CustomTotpTokenProvider>("TOTP")
 .AddDefaultUI();
 
 builder.Services.AddAuthentication(options =>

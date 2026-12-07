@@ -86,13 +86,18 @@ namespace MedLinkPortal.Areas.Identity.Pages.Account
 
             // Try sign-in with existing external login
             var result = await _signInManager.ExternalLoginSignInAsync(
-                info.LoginProvider, info.ProviderKey, isPersistent: false, bypassTwoFactor: true);
+                info.LoginProvider, info.ProviderKey, isPersistent: false, bypassTwoFactor: false);
 
             if (result.Succeeded)
             {
                 _logger.LogInformation("{Name} logged in with {LoginProvider}.",
                     info.Principal.Identity.Name, info.LoginProvider);
                 return await RedirectToLoginDestinationAsync(returnUrl);
+            }
+
+            if (result.RequiresTwoFactor)
+            {
+                return RedirectToAction("Challenge", "TwoFactor", new { returnUrl });
             }
 
             if (result.IsLockedOut)

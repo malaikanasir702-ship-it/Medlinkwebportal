@@ -328,28 +328,27 @@
     </main>
     <script src="~/js/pharmacy-cart.js"></script>
 
-    <!-- Mobile Bottom Navigation Bar -->
-    <nav id="mobileBottomNav" class="lg:hidden fixed bottom-4 left-4 right-4 bg-white/70 backdrop-blur-2xl backdrop-saturate-150 border border-white/40 shadow-2xl rounded-[2.5rem] px-6 py-3 flex items-center justify-between z-50 transition-all duration-300 @(Model.ActiveTab == "messages" || Model.ActiveTab == "ai-doctor" ? "translate-y-[150%] opacity-0 pointer-events-none" : "")">
-        <a href="@Url.Action("Index", "Dashboard")" class="flex flex-col items-center gap-1 @(Model.ActiveTab == "overview" ? "text-blue-600" : "text-gray-400")">
-            <i data-lucide="layout-grid" class="w-6 h-6"></i>
-            <span class="text-[10px] font-bold">Launch</span>
+    <!-- Mobile Bottom Navigation Bar (iPhone Pill Style) -->
+    <nav id="mobileBottomNav" class="lg:hidden fixed bottom-3 left-3 right-3 max-w-md mx-auto bg-white/85 backdrop-blur-2xl backdrop-saturate-150 border border-slate-200/80 shadow-[0_8px_28px_rgba(15,23,42,0.12)] rounded-full p-1.5 grid grid-cols-5 items-center z-50 transition-all duration-300 @(Model.ActiveTab == "messages" || Model.ActiveTab == "ai-doctor" ? "translate-y-[150%] opacity-0 pointer-events-none" : "")">
+        <a href="@Url.Action("Index", "Dashboard")" class="flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-full transition-colors @(Model.ActiveTab == "overview" ? "bg-slate-900/[0.07] text-blue-600" : "text-slate-500 hover:text-slate-900")">
+            <i data-lucide="layout-grid" class="w-[18px] h-[18px]"></i>
+            <span class="text-[10px] font-semibold leading-tight">Launch</span>
         </a>
-        <a href="@Url.Action("Appointments", "Dashboard")" class="flex flex-col items-center gap-1 @(Model.ActiveTab == "appointments" ? "text-blue-600" : "text-gray-400")">
-            <i data-lucide="calendar" class="w-6 h-6"></i>
-            <span class="text-[10px] font-bold">Bookings</span>
+        <a href="@Url.Action("Appointments", "Dashboard")" class="flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-full transition-colors @(Model.ActiveTab == "appointments" ? "bg-slate-900/[0.07] text-blue-600" : "text-slate-500 hover:text-slate-900")">
+            <i data-lucide="calendar" class="w-[18px] h-[18px]"></i>
+            <span class="text-[10px] font-semibold leading-tight">Bookings</span>
         </a>
-        <div class="relative -top-6">
-            <a href="@Url.Action("LiveTriage", "Dashboard")" class="w-14 h-14 bg-blue-600 rounded-full flex items-center justify-center text-white shadow-lg shadow-blue-500/40 border-4 border-[#F8FAFC]">
-                <i data-lucide="activity" class="w-6 h-6"></i>
-            </a>
-        </div>
-        <a href="@Url.Action("Messages", "Dashboard")" class="flex flex-col items-center gap-1 @(Model.ActiveTab == "messages" ? "text-blue-600" : "text-gray-400")">
-            <i data-lucide="message-circle" class="w-6 h-6"></i>
-            <span class="text-[10px] font-bold">Talk</span>
+        <a href="@Url.Action("LiveTriage", "Dashboard")" class="flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-full transition-colors @(Model.ActiveTab == "triage" ? "bg-blue-600 text-white" : "bg-blue-50 text-blue-600 hover:bg-blue-100")">
+            <i data-lucide="activity" class="w-[18px] h-[18px]"></i>
+            <span class="text-[10px] font-semibold leading-tight">Triage</span>
         </a>
-        <a href="@Url.Action("Settings", "Dashboard")" class="flex flex-col items-center gap-1 @(Model.ActiveTab == "settings" ? "text-blue-600" : "text-gray-400")">
-            <i data-lucide="settings" class="w-6 h-6"></i>
-            <span class="text-[10px] font-bold">Profile</span>
+        <a href="@Url.Action("Messages", "Dashboard")" class="flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-full transition-colors @(Model.ActiveTab == "messages" ? "bg-slate-900/[0.07] text-blue-600" : "text-slate-500 hover:text-slate-900")">
+            <i data-lucide="message-circle" class="w-[18px] h-[18px]"></i>
+            <span class="text-[10px] font-semibold leading-tight">Talk</span>
+        </a>
+        <a href="@Url.Action("Settings", "Dashboard")" class="flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-full transition-colors @(Model.ActiveTab == "settings" ? "bg-slate-900/[0.07] text-blue-600" : "text-slate-500 hover:text-slate-900")">
+            <i data-lucide="settings" class="w-[18px] h-[18px]"></i>
+            <span class="text-[10px] font-semibold leading-tight">Profile</span>
         </a>
     </nav>
 

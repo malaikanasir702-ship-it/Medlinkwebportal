@@ -324,12 +324,12 @@
         @RenderBody()
         @RenderSection("Scripts", required: false)
         <script src="~/js/premium-modals.js"></script>
-        <div id="mobileSpacer" class="h-20 lg:hidden @(Model.ActiveTab == "messages" ? "hidden" : "")"></div> <!-- Spacer for mobile bottom nav -->
+        <div id="mobileSpacer" class="h-20 lg:hidden @(Model.ActiveTab == "messages" || Model.ActiveTab == "ai-doctor" ? "hidden" : "")"></div> <!-- Spacer for mobile bottom nav -->
     </main>
     <script src="~/js/pharmacy-cart.js"></script>
 
     <!-- Mobile Bottom Navigation Bar -->
-    <nav id="mobileBottomNav" class="lg:hidden fixed bottom-4 left-4 right-4 bg-white/70 backdrop-blur-2xl backdrop-saturate-150 border border-white/40 shadow-2xl rounded-[2.5rem] px-6 py-3 flex items-center justify-between z-50 transition-all duration-300 @(Model.ActiveTab == "messages" ? "translate-y-[150%] opacity-0 pointer-events-none" : "")">
+    <nav id="mobileBottomNav" class="lg:hidden fixed bottom-4 left-4 right-4 bg-white/70 backdrop-blur-2xl backdrop-saturate-150 border border-white/40 shadow-2xl rounded-[2.5rem] px-6 py-3 flex items-center justify-between z-50 transition-all duration-300 @(Model.ActiveTab == "messages" || Model.ActiveTab == "ai-doctor" ? "translate-y-[150%] opacity-0 pointer-events-none" : "")">
         <a href="@Url.Action("Index", "Dashboard")" class="flex flex-col items-center gap-1 @(Model.ActiveTab == "overview" ? "text-blue-600" : "text-gray-400")">
             <i data-lucide="layout-grid" class="w-6 h-6"></i>
             <span class="text-[10px] font-bold">Launch</span>
@@ -435,26 +435,27 @@
         }
 
         function updateBottomNavVisibility(url) {
-            const path = new URL(url, window.location.origin).pathname;
+            const path = new URL(url, window.location.origin).pathname.toLowerCase();
             const bottomNav = document.getElementById('mobileBottomNav');
             if (bottomNav) {
-                if (path.toLowerCase().includes('/messages')) {
-                    bottomNav.classList.add('translate-y-full', 'opacity-0', 'pointer-events-none');
+                if (path.includes('/messages') || path.includes('/aidoctor')) {
+                    bottomNav.classList.add('translate-y-[150%]', 'opacity-0', 'pointer-events-none');
                 } else {
-                    bottomNav.classList.remove('translate-y-full', 'opacity-0', 'pointer-events-none');
+                    bottomNav.classList.remove('translate-y-[150%]', 'translate-y-full', 'opacity-0', 'pointer-events-none');
                 }
             }
         }
 
         function updateMessagesLayout(url) {
-            const path = new URL(url, window.location.origin).pathname;
+            const path = new URL(url, window.location.origin).pathname.toLowerCase();
             const spacer = document.getElementById('mobileSpacer');
             const main = document.getElementById('dashboard-main');
             const header = document.getElementById('dashboardHeader');
-            const isMessages = path.toLowerCase().includes('/messages');
+            const isMessages = path.includes('/messages');
+            const hideSpacer = isMessages || path.includes('/aidoctor');
 
             if (spacer) {
-                if (isMessages) spacer.classList.add('hidden');
+                if (hideSpacer) spacer.classList.add('hidden');
                 else spacer.classList.remove('hidden');
             }
 

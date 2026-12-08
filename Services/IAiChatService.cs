@@ -22,6 +22,12 @@ namespace MedLinkPortal.Services
 
         // AI Diagnostic Lab
         Task<DiagnosticLabResult> AnalyzeDiagnosticFileAsync(string fileName, string contentType, byte[] fileBytes);
+
+        // Live Consultation Transcription Translation
+        Task<(string English, string Urdu, string DetectedLanguage)> TranslateMedicalSpeechAsync(string text);
+
+        // Full-Call Audio Transcription (Groq Whisper)
+        Task<(string Transcript, string English, string Urdu, string DetectedLanguage)> TranscribeAndTranslateAudioAsync(byte[] audioBytes, string fileName);
     }
 
     public class AiChatResponse

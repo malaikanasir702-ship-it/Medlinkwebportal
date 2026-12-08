@@ -515,6 +515,98 @@ ABSOLUTE NON-NEGOTIABLE RULES:
             return result;
         }
 
+        public async Task<(string English, string Urdu, string DetectedLanguage)> TranslateMedicalSpeechAsync(string text)
+        {
+            if (string.IsNullOrWhiteSpace(text) || string.IsNullOrWhiteSpace(_groqApiKey))
+                return (text, text, "auto");
+
+            var systemPrompt = @"You are a medical consultation translator (English <-> Urdu / Roman Urdu).
+Translate the spoken clinical utterance into BOTH clean English and Urdu (Nastaliq/Arabic script).
+Return STRICT valid JSON only (no markdown fences):
+{
+  ""detectedLanguage"": ""en|ur|roman-ur"",
+  ""english"": ""English translation"",
+  ""urdu"": ""Urdu script translation""
+}";
+
+            try
+            {
+                var json = await CallLlmJsonAsync(systemPrompt, $"Spoken text: {text}");
+                if (!string.IsNullOrWhiteSpace(json))
+                {
+                    var cleaned = json.Trim();
+                    var start = cleaned.IndexOf('{');
+                    var end = cleaned.LastIndexOf('}');
+                    if (start >= 0 && end > start)
+                    {
+                        using var doc = JsonDocument.Parse(cleaned[start..(end + 1)]);
+                        var r = doc.RootElement;
+                        var en = r.TryGetProperty("english", out var eProp) && !string.IsNullOrWhiteSpace(eProp.GetString())
+                            ? eProp.GetString()!.Trim() : text;
+                        var ur = r.TryGetProperty("urdu", out var uProp) && !string.IsNullOrWhiteSpace(uProp.GetString())
+                            ? uProp.GetString()!.Trim() : text;
+                        var lang = r.TryGetProperty("detectedLanguage", out var lProp) && !string.IsNullOrWhiteSpace(lProp.GetString())
+                            ? lProp.GetString()!.Trim() : "auto";
+                        return (en, ur, lang);
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "TranslateMedicalSpeechAsync failed");
+            }
+
+            return (text, text, "auto");
+        }
+
+        public async Task<(string Transcript, string English, string Urdu, string DetectedLanguage)> TranscribeAndTranslateAudioAsync(byte[] audioBytes, string fileName)
+        {
+            if (audioBytes == null || audioBytes.Length == 0 || string.IsNullOrWhiteSpace(_groqApiKey))
+                return (string.Empty, string.Empty, string.Empty, "auto");
+
+            string transcript = string.Empty;
+            try
+            {
+                var client = _httpClientFactory.CreateClient();
+                using var form = new MultipartFormDataContent();
+                var fileContent = new ByteArrayContent(audioBytes);
+                fileContent.Headers.ContentType = new MediaTypeHeaderValue("audio/webm");
+                form.Add(fileContent, "file", string.IsNullOrWhiteSpace(fileName) ? "consultation.webm" : fileName);
+                form.Add(new StringContent("whisper-large-v3-turbo"), "model");
+                form.Add(new StringContent("json"), "response_format");
+
+                using var req = new HttpRequestMessage(HttpMethod.Post, "https://api.groq.com/openai/v1/audio/transcriptions");
+                req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _groqApiKey);
+                req.Content = form;
+
+                var res = await client.SendAsync(req);
+                if (res.IsSuccessStatusCode)
+                {
+                    var body = await res.Content.ReadAsStringAsync();
+                    using var doc = JsonDocument.Parse(body);
+                    if (doc.RootElement.TryGetProperty("text", out var txt))
+                    {
+                        transcript = txt.GetString()?.Trim() ?? string.Empty;
+                    }
+                }
+                else
+                {
+                    var err = await res.Content.ReadAsStringAsync();
+                    _logger.LogWarning("Groq Whisper transcription failed: {Status} {Body}", res.StatusCode, err);
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "TranscribeAndTranslateAudioAsync error");
+            }
+
+            if (string.IsNullOrWhiteSpace(transcript))
+                return (string.Empty, string.Empty, string.Empty, "auto");
+
+            var (en, ur, lang) = await TranslateMedicalSpeechAsync(transcript);
+            return (transcript, en, ur, lang);
+        }
+
         private static string ExtractReadableTextSnippet(byte[] bytes, int maxChars)
         {
             if (bytes == null || bytes.Length == 0) return string.Empty;

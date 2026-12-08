@@ -2233,10 +2233,10 @@ namespace MedLinkPortal.Controllers
             if (string.IsNullOrEmpty(text)) return Json(new { success = false });
             
             var userId = _userManager.GetUserId(User);
-            var userName = User.Identity.Name?.Split('@')[0] ?? "User";
-            
-            var result = text; // Translation removed (Gemini service replaced)
-            
+            var userName = User.Identity?.Name?.Split('@')[0] ?? "User";
+
+            var (englishText, urduText, detectedLang) = await _aiChatService.TranslateMedicalSpeechAsync(text);
+
             // Save to database if appointmentId is provided
             if (appointmentId > 0 && !string.IsNullOrEmpty(speakerRole))
             {
@@ -2249,9 +2249,9 @@ namespace MedLinkPortal.Controllers
                         SpeakerName = userName,
                         SpeakerRole = speakerRole,
                         OriginalText = text,
-                        EnglishTranslation = text,
-                        UrduTranslation = text,
-                        DetectedLanguage = "auto",
+                        EnglishTranslation = englishText,
+                        UrduTranslation = urduText,
+                        DetectedLanguage = detectedLang,
                         Timestamp = DateTime.UtcNow
                     };
                     
@@ -2268,10 +2268,75 @@ namespace MedLinkPortal.Controllers
             return Json(new { 
                 success = true, 
                 original = text,
-                english = text,
-                urdu = text,
-                detectedLanguage = "auto"
+                english = englishText,
+                urdu = urduText,
+                detectedLanguage = detectedLang
             });
+        }
+
+        [HttpPost]
+        [RequestSizeLimit(50 * 1024 * 1024)]
+        public async Task<IActionResult> UploadConsultationAudio(IFormFile audio, int appointmentId = 0, string speakerRole = "Doctor")
+        {
+            if (audio == null || audio.Length == 0)
+                return Json(new { success = false, message = "No audio recorded." });
+
+            var userId = _userManager.GetUserId(User);
+            if (string.IsNullOrEmpty(userId)) return Unauthorized();
+            var userName = User.Identity?.Name?.Split('@')[0] ?? "User";
+
+            try
+            {
+                byte[] audioBytes;
+                using (var ms = new MemoryStream())
+                {
+                    await audio.CopyToAsync(ms);
+                    audioBytes = ms.ToArray();
+                }
+
+                // 1. Archive full consultation audio on Cloudinary
+                var audioUrl = await _cloudinaryService.UploadRawFileAsync(audio, "consultation_audio");
+
+                // 2. Transcribe with Groq Whisper + translate to EN/UR
+                var (transcript, englishText, urduText, detectedLang) =
+                    await _aiChatService.TranscribeAndTranslateAudioAsync(audioBytes, audio.FileName);
+
+                if (string.IsNullOrWhiteSpace(transcript))
+                {
+                    return Json(new { success = true, audioUrl, transcript = "", message = "Audio archived; no speech detected." });
+                }
+
+                if (appointmentId > 0)
+                {
+                    _context.ConsultationTranscripts.Add(new ConsultationTranscript
+                    {
+                        AppointmentId = appointmentId,
+                        SpeakerId = userId,
+                        SpeakerName = userName,
+                        SpeakerRole = string.IsNullOrWhiteSpace(speakerRole) ? "Consultation" : speakerRole,
+                        OriginalText = transcript,
+                        EnglishTranslation = englishText,
+                        UrduTranslation = urduText,
+                        DetectedLanguage = detectedLang,
+                        Timestamp = DateTime.UtcNow
+                    });
+                    await _context.SaveChangesAsync();
+                }
+
+                return Json(new
+                {
+                    success = true,
+                    audioUrl,
+                    transcript,
+                    english = englishText,
+                    urdu = urduText,
+                    detectedLanguage = detectedLang
+                });
+            }
+            catch (Exception ex)
+            {
+                return Json(new { success = false, message = ex.Message });
+            }
         }
 
         [HttpGet]

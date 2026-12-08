@@ -18,12 +18,21 @@ const Telemed = {
     _agoraMuted: false,
     _agoraVideoOff: false,
 
+    // Full-call Audio Recording (Option 2: Post-Call Whisper Transcript)
+    _audioCtx: null,
+    _audioDest: null,
+    _mediaRecorder: null,
+    _recordedChunks: [],
+    _recordingUploaded: false,
+
     // ── Init ─────────────────────────────────────────────────────────────────
     init: async function (ctx) {
         console.log('[Telemed] Initializing with Agora RTC...');
         this.context = ctx;
         this._ended = false;        // reset end-call guards for a fresh session
         this._redirecting = false;
+        this._recordingUploaded = false;
+        this._recordedChunks = [];
         this.updateStatus('Initializing...');
 
         this.setupEvents();
@@ -90,6 +99,7 @@ const Telemed = {
             }
             if (mediaType === 'audio') {
                 user.audioTrack?.play();
+                this._attachAudioTrackToRecorder(user.audioTrack);
             }
         });
 
@@ -127,6 +137,7 @@ const Telemed = {
                 encoderConfig: 'speech_low_quality'
             });
             tracksToPublish.push(this.localAudioTrack);
+            this._startCallAudioRecording(this.localAudioTrack);
         } catch (audioErr) {
             console.warn('[Agora] Microphone unavailable:', audioErr?.code || audioErr?.message || audioErr);
         }
@@ -234,13 +245,122 @@ const Telemed = {
         this._redirectToOverview();
     },
 
-    // Stops/closes local tracks and leaves the Agora channel. Safe to call twice.
+    // Stops/closes local tracks, uploads recorded audio for Whisper transcript, and leaves Agora channel.
     _cleanupMedia: async function () {
+        try {
+            await this._stopAndUploadRecording();
+        } catch (e) { console.warn('[AudioRecord] Upload error:', e); }
+
         try {
             if (this.localAudioTrack) { this.localAudioTrack.stop(); this.localAudioTrack.close(); this.localAudioTrack = null; }
             if (this.localVideoTrack) { this.localVideoTrack.stop(); this.localVideoTrack.close(); this.localVideoTrack = null; }
             if (this.agoraClient) { await this.agoraClient.leave(); this.agoraClient = null; }
         } catch (e) { console.warn('[Agora] Cleanup error:', e); }
+    },
+
+    _startCallAudioRecording: function (localAudioTrack) {
+        try {
+            if (!window.MediaRecorder) return;
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return;
+
+            this._audioCtx = new AudioCtx();
+            this._audioDest = this._audioCtx.createMediaStreamDestination();
+            this._recordedChunks = [];
+
+            this._attachAudioTrackToRecorder(localAudioTrack);
+
+            const mimeType = MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
+                ? 'audio/webm;codecs=opus'
+                : (MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : '');
+
+            this._mediaRecorder = mimeType
+                ? new MediaRecorder(this._audioDest.stream, { mimeType })
+                : new MediaRecorder(this._audioDest.stream);
+
+            this._mediaRecorder.ondataavailable = (e) => {
+                if (e.data && e.data.size > 0) this._recordedChunks.push(e.data);
+            };
+            this._mediaRecorder.start(5000); // flush chunks every 5s
+
+            // Update status indicator so both Doctor & Patient see recording is active
+            const dot = document.getElementById('listen-status-dot');
+            const text = document.getElementById('listen-status-text');
+            if (dot) dot.className = 'w-2 h-2 rounded-full bg-rose-500 animate-pulse';
+            if (text) {
+                text.innerText = 'Recording Audio';
+                text.className = 'text-[9px] font-semibold text-rose-400 uppercase tracking-widest';
+            }
+            console.log('[AudioRecord] Full-call audio recording started');
+        } catch (err) {
+            console.warn('[AudioRecord] Could not start recorder:', err);
+        }
+    },
+
+    _attachAudioTrackToRecorder: function (agoraAudioTrack) {
+        try {
+            if (!this._audioCtx || !this._audioDest || !agoraAudioTrack) return;
+            const mediaTrack = agoraAudioTrack.getMediaStreamTrack?.();
+            if (!mediaTrack) return;
+            const stream = new MediaStream([mediaTrack]);
+            const source = this._audioCtx.createMediaStreamSource(stream);
+            source.connect(this._audioDest);
+        } catch (err) {
+            console.warn('[AudioRecord] Could not attach audio track:', err);
+        }
+    },
+
+    _stopAndUploadRecording: function () {
+        const self = this;
+        if (this._recordingUploaded) return Promise.resolve();
+        this._recordingUploaded = true;
+
+        if (!this._mediaRecorder || this._mediaRecorder.state === 'inactive') {
+            return Promise.resolve();
+        }
+
+        return new Promise((resolve) => {
+            const timeout = setTimeout(resolve, 6000); // never block redirect > 6s
+            this._mediaRecorder.onstop = async () => {
+                try {
+                    if (self._recordedChunks.length > 0 && self.context?.appointmentId) {
+                        const blob = new Blob(self._recordedChunks, { type: 'audio/webm' });
+                        if (blob.size > 2000) {
+                            const fd = new FormData();
+                            fd.append('audio', blob, `consultation_${self.context.appointmentId}.webm`);
+                            fd.append('appointmentId', self.context.appointmentId);
+                            fd.append('speakerRole', self.context.isDoctor ? 'Doctor' : 'Patient');
+
+                            const res = await fetch('/Dashboard/UploadConsultationAudio', {
+                                method: 'POST',
+                                credentials: 'include',
+                                body: fd
+                            });
+                            const data = await res.json().catch(() => ({}));
+                            if (data.success && data.transcript) {
+                                self.addTranscriptionLog(
+                                    'Full Call Transcript',
+                                    data.transcript,
+                                    data.english || data.transcript,
+                                    data.urdu || data.transcript,
+                                    new Date().toTimeString().slice(0, 8)
+                                );
+                            }
+                        }
+                    }
+                } catch (err) {
+                    console.warn('[AudioRecord] Upload/transcribe failed:', err);
+                } finally {
+                    try { self._audioCtx?.close(); } catch (_) {}
+                    self._audioCtx = null;
+                    self._audioDest = null;
+                    self._mediaRecorder = null;
+                    clearTimeout(timeout);
+                    resolve();
+                }
+            };
+            try { this._mediaRecorder.stop(); } catch (_) { clearTimeout(timeout); resolve(); }
+        });
     },
 
     // Sends the user back to their dashboard overview after a call ends.
@@ -368,12 +488,13 @@ const Telemed = {
                 try {
                     const res = await fetch('/Dashboard/TranslateTranscription', {
                         method: 'POST',
+                        credentials: 'include',
                         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
                         body: `text=${encodeURIComponent(transcript)}&appointmentId=${self.context.appointmentId}&speakerRole=${speakerRole}`
                     });
                     const data = await res.json();
-                    if (data.success) {
-                        self.connection.invoke('SendTranscription', self.context.roomId,
+                    if (data.success && self.connection) {
+                        await self.connection.invoke('SendTranscription', self.context.roomId,
                             self.context.userName, data.original, data.english, data.urdu);
                     }
                 } catch (_) {}
@@ -385,7 +506,9 @@ const Telemed = {
             this.updateTranscriptionUI(true);
         };
         this.recognition.onend = () => {
-            if (this.isListening) this.recognition.start();
+            if (this.isListening) {
+                try { this.recognition.start(); } catch (_) {}
+            }
         };
         this.recognition.onerror = (event) => {
             if (event.error === 'not-allowed') {
@@ -424,21 +547,22 @@ const Telemed = {
     addTranscriptionLog: function (speaker, original, english, urdu, time) {
         const container = document.getElementById('transcriptionLog');
         if (!container) return;
-        const placeholder = container.querySelector('.opacity-20');
+        const placeholder = container.querySelector('.opacity-20, .opacity-40');
         if (placeholder) placeholder.remove();
 
+        const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
         const isMe = speaker === this.context.userName;
         const div = document.createElement('div');
         div.className = 'space-y-2 group';
         div.innerHTML = `
             <div class="flex items-center justify-between">
-                <span class="text-[8px] font-black ${isMe ? 'text-blue-400' : 'text-emerald-400'} uppercase tracking-widest">${speaker} <span class="text-white/20 ml-2">${time}</span></span>
+                <span class="text-[8px] font-black ${isMe ? 'text-blue-400' : 'text-emerald-400'} uppercase tracking-widest">${esc(speaker)} <span class="text-white/20 ml-2">${esc(time)}</span></span>
             </div>
             <div class="bg-white/5 border border-white/5 p-3 rounded-2xl space-y-2">
-                <p class="text-[11px] text-white font-bold leading-relaxed">${original}</p>
+                <p class="text-[11px] text-white font-bold leading-relaxed">${esc(original)}</p>
                 <div class="border-t border-white/5 pt-2 space-y-1">
-                    <p class="text-[10px] text-white/40 italic"><span class="text-blue-500/50 font-black mr-1">EN</span>${english}</p>
-                    <p class="text-[10px] text-white/40 text-right" dir="rtl"><span class="text-emerald-500/50 font-black ml-1">UR</span>${urdu}</p>
+                    <p class="text-[10px] text-white/40 italic"><span class="text-blue-500/50 font-black mr-1">EN</span>${esc(english)}</p>
+                    <p class="text-[10px] text-white/40 text-right" dir="rtl"><span class="text-emerald-500/50 font-black ml-1">UR</span>${esc(urdu)}</p>
                 </div>
             </div>`;
         container.appendChild(div);

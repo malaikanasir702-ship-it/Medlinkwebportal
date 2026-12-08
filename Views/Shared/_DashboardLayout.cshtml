@@ -433,17 +433,54 @@
             }
         }
 
-        function updateBottomNavVisibility(url) {
-            const path = new URL(url, window.location.origin).pathname.toLowerCase();
+        let _bottomNavHiddenByRoute = @(Model.ActiveTab == "messages" || Model.ActiveTab == "ai-doctor" ? "true" : "false");
+        let _lastScrollTop = 0;
+
+        function setBottomNavHidden(hidden) {
             const bottomNav = document.getElementById('mobileBottomNav');
-            if (bottomNav) {
-                if (path.includes('/messages') || path.includes('/aidoctor')) {
-                    bottomNav.classList.add('translate-y-[150%]', 'opacity-0', 'pointer-events-none');
-                } else {
-                    bottomNav.classList.remove('translate-y-[150%]', 'translate-y-full', 'opacity-0', 'pointer-events-none');
-                }
+            if (!bottomNav) return;
+            if (hidden) {
+                bottomNav.classList.add('translate-y-[150%]', 'opacity-0', 'pointer-events-none');
+            } else {
+                bottomNav.classList.remove('translate-y-[150%]', 'translate-y-full', 'opacity-0', 'pointer-events-none');
             }
         }
+
+        function updateBottomNavVisibility(url) {
+            const path = new URL(url, window.location.origin).pathname.toLowerCase();
+            _bottomNavHiddenByRoute = path.includes('/messages') || path.includes('/aidoctor');
+            _lastScrollTop = 0;
+            setBottomNavHidden(_bottomNavHiddenByRoute);
+        }
+
+        (function initHideOnScrollBottomNav() {
+            const threshold = 10;
+            function onScroll(e) {
+                if (_bottomNavHiddenByRoute) return;
+                const target = e.target === document ? (document.scrollingElement || document.documentElement) : e.target;
+                const currentTop = Math.max(0, target.scrollTop ?? window.scrollY ?? 0);
+
+                if (currentTop <= 20) {
+                    setBottomNavHidden(false);
+                    _lastScrollTop = currentTop;
+                    return;
+                }
+
+                const delta = currentTop - _lastScrollTop;
+                if (Math.abs(delta) < threshold) return;
+
+                if (delta > 0) {
+                    setBottomNavHidden(true);   // Scrolling down -> hide
+                } else {
+                    setBottomNavHidden(false);  // Scrolling up -> show
+                }
+                _lastScrollTop = currentTop;
+            }
+
+            window.addEventListener('scroll', onScroll, { passive: true });
+            const mainEl = document.getElementById('dashboard-main');
+            if (mainEl) mainEl.addEventListener('scroll', onScroll, { passive: true });
+        })();
 
         function updateMessagesLayout(url) {
             const path = new URL(url, window.location.origin).pathname.toLowerCase();

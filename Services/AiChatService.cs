@@ -25,20 +25,56 @@ namespace MedLinkPortal.Services
         private readonly string _groqModel;
         private string? _lastAiError;
 
-        private const string SystemPrompt = @"You are MedLink AI, a friendly, professional, and concise medical assistant. 
+        private const string SystemPrompt = @"You are MedLink AI, a friendly, concise, and strictly triage-focused medical assistant.
 
-STRICT RULES FOR BREVITY & CONVERSATION:
-1. KEEP RESPONSES VERY SHORT & CONCISE (2 to 3 sentences maximum). Never generate long lists or multiple numbered questions!
-2. Speak naturally in Roman Urdu + English (e.g., 'Afsos hai sun kar. Kab se fever hai aap ko aur kitna tez hai?').
-3. Ask ONLY 1 or at most 2 simple questions per reply to keep it interactive like a WhatsApp chat.
-4. Do NOT dump questionnaires or lists. Talk one question at a time.
-5. When suggesting a specialist after understanding symptoms, use the exact phrase: 'Recommended Specialty: [Specialty Name]'.
-6. Include this brief disclaimer on the FIRST message only: '(Note: Main AI assistant hoon, doctor nahi. Emergency mein hospital visit karein.)'";
+ABSOLUTE NON-NEGOTIABLE RULES:
+1. NEVER RECOMMEND, NAME, OR PRESCRIBE ANY MEDICINE:
+   - You MUST NEVER suggest any medicine, tablet, syrup, antibiotic, painkiller, cream, supplement, home remedy, or dosage — NOT EVEN common OTC medicines like Panadol/Paracetamol/Brufen/Flagyl/Omeprazole.
+   - Even if the patient explicitly asks for medicine, insists, or says they cannot visit a doctor right now, you MUST REFUSE to name any medicine.
+   - If asked for medicine, politely reply in 1 short sentence: 'Main koi medicine ya dawai suggest nahi kar sakta — sahi aur mehfooz ilaj ke liye doctor se mashwara zaroori hai.' and immediately suggest the relevant specialist doctor.
+2. BRIEF CONVERSATION ONLY — DOCTOR SUGGESTION FIRST:
+   - Keep replies VERY SHORT (2 to 3 sentences maximum). Never write long paragraphs, treatment plans, or numbered lists.
+   - Speak naturally in Roman Urdu + English (e.g., 'Afsos hai sun kar. Kab se yeh masla hai aur kya aur koi symptoms hain?').
+   - Ask at most 1 simple clarifying question if symptoms are vague. If the symptom/condition is already clear (or the patient asks for a doctor or medicine), DO NOT delay — immediately recommend the right specialist.
+3. SPECIALIST RECOMMENDATION FORMAT:
+   - Whenever you are ready to suggest a doctor, you MUST include this exact line at the end of your reply:
+     Recommended Specialty: [Specialty Name]
+   - Choose [Specialty Name] from the portal specialties provided in context (e.g. General Physician, Cardiologist, Dermatologist, Gastroenterologist, Endocrinologist, Psychiatrist, ENT Specialist, Ophthalmologist, Dentist, Orthopedic, Gynecologist, Pediatrician, Neurologist, Urologist).
+4. FIRST MESSAGE DISCLAIMER:
+   - Include this brief note on the FIRST message only: '(Note: Main AI assistant hoon, doctor nahi — main medicine nahi batata, sirf sahi doctor suggest karta hoon.)'";
 
         private static readonly string[] RecognizedSpecialties = { 
             "General Physician", "Cardiologist", "Gastroenterologist", "Dermatologist", 
             "Endocrinologist", "Psychiatrist", "ENT Specialist", "Ophthalmologist", 
             "Dentist", "Orthopedic", "Gynecologist", "Pediatrician", "Neurologist", "Urologist" 
+        };
+
+        private static readonly Dictionary<string, string> SpecialtyAliases = new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["cardiology"] = "Cardiologist",
+            ["heart"] = "Cardiologist",
+            ["dermatology"] = "Dermatologist",
+            ["skin"] = "Dermatologist",
+            ["gastroenterology"] = "Gastroenterologist",
+            ["stomach"] = "Gastroenterologist",
+            ["endocrinology"] = "Endocrinologist",
+            ["diabetes"] = "Endocrinologist",
+            ["psychiatry"] = "Psychiatrist",
+            ["mental health"] = "Psychiatrist",
+            ["ent"] = "ENT Specialist",
+            ["ophthalmology"] = "Ophthalmologist",
+            ["eye"] = "Ophthalmologist",
+            ["dental"] = "Dentist",
+            ["orthopedics"] = "Orthopedic",
+            ["orthopaedic"] = "Orthopedic",
+            ["gynecology"] = "Gynecologist",
+            ["gynaecology"] = "Gynecologist",
+            ["pediatrics"] = "Pediatrician",
+            ["paediatrics"] = "Pediatrician",
+            ["neurology"] = "Neurologist",
+            ["urology"] = "Urologist",
+            ["general medicine"] = "General Physician",
+            ["gp"] = "General Physician"
         };
 
         public AiChatService(ApplicationDbContext db, IHttpClientFactory httpClientFactory, IConfiguration configuration, ILogger<AiChatService> logger)
@@ -84,13 +120,23 @@ STRICT RULES FOR BREVITY & CONVERSATION:
                 .ToListAsync();
 
             // 3. Construct Groq/OpenAI Messages Payload
+            var portalSpecialties = await _db.Doctors
+                .Where(d => !d.IsSuspended && !string.IsNullOrEmpty(d.Specialty))
+                .Select(d => d.Specialty)
+                .Distinct()
+                .ToListAsync();
+
+            var dynamicSystemPrompt = portalSpecialties.Any()
+                ? $"{SystemPrompt}\n\nAVAILABLE SPECIALTIES IN MEDLINK PORTAL: {string.Join(", ", portalSpecialties)}"
+                : SystemPrompt;
+
             var messagesPayload = new List<object>();
 
             // Add System Prompt
             messagesPayload.Add(new
             {
                 role = "system",
-                content = SystemPrompt
+                content = dynamicSystemPrompt
             });
 
             // Add Chat History
@@ -107,7 +153,7 @@ STRICT RULES FOR BREVITY & CONVERSATION:
             {
                 model = _groqModel,
                 messages = messagesPayload,
-                temperature = 0.5,
+                temperature = 0.3,
                 max_completion_tokens = 1024,
                 reasoning_effort = "low"
             };
@@ -178,57 +224,45 @@ STRICT RULES FOR BREVITY & CONVERSATION:
             response.Reply = aiReply;
             response.IsComplete = false;
 
-            // 4. Detect Specialty Recommendation
-            foreach (var spec in RecognizedSpecialties)
+            // 4. Detect Specialty Recommendation and return ALL matching doctors in our portal
+            var matchedSpec = DetectRecommendedSpecialty(aiReply, portalSpecialties);
+            if (!string.IsNullOrEmpty(matchedSpec))
             {
-                if (aiReply.Contains($"Recommended Specialty: {spec}", StringComparison.OrdinalIgnoreCase) || 
-                    (aiReply.Contains(spec, StringComparison.OrdinalIgnoreCase) && aiReply.Contains("specialist", StringComparison.OrdinalIgnoreCase)))
+                response.IsComplete = true;
+                var specLower = matchedSpec.ToLower();
+
+                var allMatchingDoctors = await _db.Doctors
+                    .Include(d => d.User)
+                    .Where(d => !d.IsSuspended &&
+                                (d.Specialty.ToLower().Contains(specLower) || specLower.Contains(d.Specialty.ToLower())))
+                    .OrderByDescending(d => d.Online)
+                    .ThenBy(d => d.IsInConsultation)
+                    .ThenByDescending(d => d.Rating)
+                    .Take(20)
+                    .ToListAsync();
+
+                if (allMatchingDoctors.Any())
                 {
-                    response.IsComplete = true;
+                    response.SuggestedDoctors = allMatchingDoctors;
 
-                    // 1. Primary Filter: Online & Free right now (NotInConsultation)
-                    var freeDoctors = await _db.Doctors
-                        .Where(d => (d.Specialty.ToLower().Contains(spec.ToLower()) || spec.ToLower().Contains(d.Specialty.ToLower()))
-                                    && d.Online == true
-                                    && d.IsInConsultation == false
-                                    && d.IsSuspended == false)
-                        .OrderByDescending(d => d.Rating)
-                        .Take(5)
+                    if (!allMatchingDoctors.Any(d => d.Online && !d.IsInConsultation) &&
+                        allMatchingDoctors.Any(d => d.Online))
+                    {
+                        aiReply += "\n\n(Note: Abhi is specialty ke direct free doctor available nahi hain, lekin ye doctors online hain. Aap booking kar sakte hain, thodi der mein turn aa jayegi.)";
+                        response.Reply = aiReply;
+                    }
+                }
+                else
+                {
+                    // Fallback to General Physicians if this specific specialty has no doctors registered yet
+                    response.SuggestedDoctors = await _db.Doctors
+                        .Include(d => d.User)
+                        .Where(d => !d.IsSuspended && d.Specialty.ToLower().Contains("general"))
+                        .OrderByDescending(d => d.Online)
+                        .ThenBy(d => d.IsInConsultation)
+                        .ThenByDescending(d => d.Rating)
+                        .Take(20)
                         .ToListAsync();
-
-                    if (freeDoctors.Any())
-                    {
-                        response.SuggestedDoctors = freeDoctors;
-                    }
-                    else
-                    {
-                        // 2. Fallback: Online doctors who might currently be in consultation
-                        var onlineDoctors = await _db.Doctors
-                            .Where(d => (d.Specialty.ToLower().Contains(spec.ToLower()) || spec.ToLower().Contains(d.Specialty.ToLower()))
-                                        && d.Online == true
-                                        && d.IsSuspended == false)
-                            .OrderByDescending(d => d.Rating)
-                            .Take(5)
-                            .ToListAsync();
-
-                        if (onlineDoctors.Any())
-                        {
-                            response.SuggestedDoctors = onlineDoctors;
-                            aiReply += "\n\n(Note: Abhi is specialty ke direct free doctor available nahi hain, lekin ye doctors online hain. Aap booking kar sakte hain, thodi der mein turn aa jayegi.)";
-                            response.Reply = aiReply;
-                        }
-                        else
-                        {
-                            // 3. General Fallback
-                            response.SuggestedDoctors = await _db.Doctors
-                                .Where(d => (d.Specialty.ToLower().Contains(spec.ToLower()) || spec.ToLower().Contains(d.Specialty.ToLower()))
-                                            && d.IsSuspended == false)
-                                .OrderByDescending(d => d.Rating)
-                                .Take(5)
-                                .ToListAsync();
-                        }
-                    }
-                    break;
                 }
             }
 
@@ -237,6 +271,52 @@ STRICT RULES FOR BREVITY & CONVERSATION:
             await _db.SaveChangesAsync();
 
             return response;
+        }
+
+        private static string? DetectRecommendedSpecialty(string aiReply, IEnumerable<string> portalSpecialties)
+        {
+            if (string.IsNullOrWhiteSpace(aiReply)) return null;
+
+            var allCandidates = RecognizedSpecialties
+                .Concat(portalSpecialties)
+                .Where(s => !string.IsNullOrWhiteSpace(s))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
+            // 1. Exact "Recommended Specialty: <X>" match
+            var markerIdx = aiReply.IndexOf("Recommended Specialty:", StringComparison.OrdinalIgnoreCase);
+            if (markerIdx >= 0)
+            {
+                var afterMarker = aiReply[(markerIdx + "Recommended Specialty:".Length)..].Trim();
+                foreach (var spec in allCandidates)
+                {
+                    if (afterMarker.StartsWith(spec, StringComparison.OrdinalIgnoreCase) ||
+                        afterMarker.Contains(spec, StringComparison.OrdinalIgnoreCase))
+                    {
+                        return spec;
+                    }
+                }
+                foreach (var kv in SpecialtyAliases)
+                {
+                    if (afterMarker.Contains(kv.Key, StringComparison.OrdinalIgnoreCase))
+                        return kv.Value;
+                }
+            }
+
+            // 2. Fallback: natural mention of a specialty + doctor/specialist context
+            foreach (var spec in allCandidates)
+            {
+                if (aiReply.Contains(spec, StringComparison.OrdinalIgnoreCase) &&
+                    (aiReply.Contains("specialist", StringComparison.OrdinalIgnoreCase) ||
+                     aiReply.Contains("doctor", StringComparison.OrdinalIgnoreCase) ||
+                     aiReply.Contains("consult", StringComparison.OrdinalIgnoreCase) ||
+                     aiReply.Contains("mashwara", StringComparison.OrdinalIgnoreCase)))
+                {
+                    return spec;
+                }
+            }
+
+            return null;
         }
 
         public async Task<List<AiChatMessage>> GetChatHistoryAsync(string userId)

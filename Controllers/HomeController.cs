@@ -397,6 +397,16 @@ namespace MedLinkPortal.Controllers
         }
 
         [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
+        public new IActionResult StatusCode(int code = 404)
+        {
+            var feature = HttpContext.Features.Get<Microsoft.AspNetCore.Diagnostics.IStatusCodeReExecuteFeature>();
+            ViewBag.StatusCode = code;
+            ViewBag.OriginalPath = feature?.OriginalPath ?? HttpContext.Request.Path.Value;
+            Response.StatusCode = code;
+            return View("NotFound");
+        }
+
+        [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
         public IActionResult Error()
         {
             return View(new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier });

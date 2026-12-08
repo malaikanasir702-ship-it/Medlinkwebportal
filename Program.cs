@@ -373,6 +373,12 @@ if (!app.Environment.IsDevelopment())
     app.UseHsts();
 }
 
+// Render premium 404 / status code pages for web routes (keep /api/* JSON/status untouched)
+app.UseWhen(
+    ctx => !ctx.Request.Path.StartsWithSegments("/api"),
+    branch => branch.UseStatusCodePagesWithReExecute("/Home/StatusCode", "?code={0}")
+);
+
 // Global JSON exception handler for all API routes (prevents raw 500 HTML on crashes)
 app.Use(async (context, next) =>
 {

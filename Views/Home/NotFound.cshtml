@@ -1,8 +1,7 @@
 @{
     Layout = null;
     int statusCode = ViewBag.StatusCode is int c ? c : 404;
-    string originalPath = ViewBag.OriginalPath as string ?? "";
-    ViewData["Title"] = $"{statusCode} — Page Not Found";
+    ViewData["Title"] = $"{statusCode} — Oops, I think we're lost";
 }
 
 <!DOCTYPE html>
@@ -10,75 +9,92 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@statusCode — Page Not Found | MedLink</title>
+    <title>@statusCode — MedLink</title>
     <link rel="icon" type="image/png" href="~/images/medlink-logo.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,200..800&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&display=swap" rel="stylesheet" />
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
         body {
             font-family: 'Bricolage Grotesque', system-ui, -apple-system, sans-serif;
-            background-color: #F8FAFC;
+            background: linear-gradient(180deg, #7BB2E8 0%, #B2D3F2 38%, #E5EFFB 72%, #EEF4FC 100%);
+        }
+        .cloud-puff {
+            background: radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.55) 0%, rgba(255, 255, 255, 0) 70%);
+            filter: blur(22px);
+        }
+        .num-404 {
+            font-size: clamp(7.5rem, 24vw, 17.5rem);
+            line-height: 0.88;
+            letter-spacing: -0.04em;
+        }
+        .mascot-img {
+            height: clamp(190px, 34vw, 350px);
+            filter: drop-shadow(0 18px 24px rgba(15, 23, 42, 0.16));
         }
     </style>
 </head>
-<body class="min-h-screen bg-[#F8FAFC] text-slate-900 flex flex-col items-center justify-center p-4 relative">
+<body class="min-h-screen flex flex-col justify-between overflow-x-hidden relative text-slate-900">
 
-    <!-- Back Button -->
-    <button type="button" onclick="if (history.length > 1) history.back(); else window.location.href='/';"
-            class="absolute top-6 left-6 inline-flex items-center gap-2 text-sm font-semibold text-slate-500 hover:text-slate-900 transition-colors cursor-pointer">
-        <span class="w-8 h-8 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-slate-600">
-            <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="m15 18-6-6 6-6" />
-            </svg>
-        </span>
-        <span>Go Back</span>
-    </button>
+    <!-- Subtle Soft Clouds Behind Hero -->
+    <div class="pointer-events-none fixed inset-0 overflow-hidden -z-0">
+        <div class="cloud-puff absolute top-[18%] left-[8%] w-72 h-44 rounded-full"></div>
+        <div class="cloud-puff absolute top-[12%] right-[10%] w-80 h-48 rounded-full"></div>
+        <div class="cloud-puff absolute top-[32%] left-[35%] w-96 h-52 rounded-full"></div>
+    </div>
 
-    <div class="w-full max-w-md">
-        <!-- Brand -->
-        <div class="text-center mb-6">
-            <a href="/" class="inline-flex items-center justify-center p-2 rounded-2xl bg-white border border-slate-200 mb-3">
-                <img src="~/images/medlink-logo.png" alt="MedLink Logo" class="w-11 h-11 rounded-xl object-cover" />
+    <!-- Top Navigation -->
+    <header class="relative z-10 w-full max-w-7xl mx-auto px-6 sm:px-10 pt-6 flex items-center justify-between">
+        <a href="/" class="inline-flex items-center gap-2.5 text-white hover:opacity-90 transition-opacity">
+            <img src="~/images/medlink-logo.png" alt="MedLink" class="w-8 h-8 rounded-lg object-cover bg-white p-0.5" />
+            <span class="text-lg font-bold tracking-tight">MedLink</span>
+        </a>
+        <a href="/Identity/Account/Login"
+           class="px-4 py-2 bg-white hover:bg-slate-50 text-slate-900 text-xs sm:text-sm font-semibold rounded-xl border border-slate-200/80 shadow-sm transition-colors">
+            Log In
+        </a>
+    </header>
+
+    <!-- Center 404 + Mascot Composition -->
+    <main class="relative z-10 flex-1 flex flex-col items-center justify-center px-4 py-8 text-center">
+        <div class="relative flex items-center justify-center w-full max-w-4xl mx-auto mb-6 sm:mb-8">
+            <!-- Giant 404 Backdrop -->
+            <div class="num-404 font-extrabold text-white/95 select-none flex items-center justify-center gap-2 sm:gap-6">
+                <span>4</span>
+                <span class="opacity-95">0</span>
+                <span>4</span>
+            </div>
+
+            <!-- Worried Blue Monster Doctor Mascot Centered Over the 0 -->
+            <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
+                <img src="/images/Worried%20Blue%20Monster%20Doctor.png"
+                     alt="Worried Blue Monster Doctor"
+                     class="mascot-img w-auto object-contain select-none" />
+            </div>
+        </div>
+
+        <h1 class="text-2xl sm:text-4xl font-bold text-[#1E293B] tracking-tight">
+            Oops, I think we&rsquo;re lost
+        </h1>
+        <p class="text-sm sm:text-base text-slate-500 mt-2 font-normal">
+            Let&rsquo;s get you back somewhere familiar...
+        </p>
+
+        <div class="mt-7">
+            <a href="/"
+               class="inline-flex items-center gap-2 px-5 py-2.5 bg-white hover:bg-slate-50 text-slate-900 text-sm font-semibold rounded-xl border border-slate-200/90 shadow-sm transition-all active:scale-95">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-slate-600">
+                    <circle cx="12" cy="12" r="10" />
+                    <path d="m12 8-4 4 4 4" />
+                    <path d="M16 12H8" />
+                </svg>
+                <span>Back to home</span>
             </a>
         </div>
+    </main>
 
-        <!-- Corporate 404 Card -->
-        <div class="bg-white rounded-2xl border border-slate-200 p-7 sm:p-8 text-center">
-            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-slate-100 border border-slate-200 text-[11px] font-semibold text-slate-700 uppercase tracking-widest mb-4">
-                <span class="w-1.5 h-1.5 rounded-full bg-rose-600"></span>
-                Error @statusCode
-            </div>
-
-            <h1 class="text-5xl font-bold text-slate-900 tracking-tight mb-2">@statusCode</h1>
-            <h2 class="text-lg font-semibold text-slate-900 mb-2">Page not found</h2>
-            <p class="text-sm text-slate-500 leading-relaxed mb-5">
-                The page you are looking for doesn't exist, was moved, or the URL may be incorrect.
-            </p>
-
-            @if (!string.IsNullOrWhiteSpace(originalPath))
-            {
-                <div class="mb-6 px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono text-slate-600 truncate" title="@originalPath">
-                    @originalPath
-                </div>
-            }
-
-            <div class="flex flex-col sm:flex-row gap-2.5">
-                <a href="/" class="flex-1 py-3 px-4 bg-[#111827] hover:bg-slate-800 text-white text-sm font-semibold rounded-xl transition-colors text-center">
-                    Back to Home
-                </a>
-                <a href="/Dashboard" class="flex-1 py-3 px-4 bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 text-sm font-semibold rounded-xl transition-colors text-center">
-                    Open Dashboard
-                </a>
-            </div>
-        </div>
-
-        <p class="mt-6 text-center text-[10px] text-slate-400 uppercase tracking-[0.2em] font-semibold">
-            MedLink Healthcare &bull; Secure Portal
-        </p>
-    </div>
+    <div class="h-8"></div>
 
 </body>
 </html>
-

@@ -334,6 +334,216 @@ ABSOLUTE NON-NEGOTIABLE RULES:
             await _db.SaveChangesAsync();
         }
 
+        public async Task<DiagnosticLabResult> AnalyzeDiagnosticFileAsync(string fileName, string contentType, byte[] fileBytes)
+        {
+            var portalSpecialties = await _db.Doctors
+                .Where(d => !d.IsSuspended && !string.IsNullOrEmpty(d.Specialty))
+                .Select(d => d.Specialty)
+                .Distinct()
+                .ToListAsync();
+
+            var specialtiesList = portalSpecialties.Any()
+                ? string.Join(", ", portalSpecialties)
+                : string.Join(", ", RecognizedSpecialties);
+
+            var systemPrompt = $@"You are MedLink Clinical Diagnostic Lab AI. You analyze medical scans (X-rays, MRIs, CT, ECG, ultrasound) and lab reports.
+
+ABSOLUTE NON-NEGOTIABLE RULES:
+1. NEVER RECOMMEND, NAME, OR PRESCRIBE ANY MEDICINE, TABLET, SYRUP, ANTIBIOTIC, OR DOSAGE — NOT EVEN OTC PAINKILLERS.
+2. Provide a clear, concise 2-4 sentence clinical observation of the uploaded file (key visible findings or markers, without making a final diagnosis).
+3. Recommend the single best matching specialist from this exact list: {specialtiesList}.
+4. Return STRICT valid JSON only (no markdown code fences) with this exact schema:
+{{
+  ""summary"": ""2-4 sentence clinical summary of findings (NO medicines)"",
+  ""riskStatus"": ""Normal|Action Needed|Critical"",
+  ""recommendedSpecialty"": ""Exact specialty name from list"",
+  ""nextSteps"": ""1-2 sentences advising which specialist doctor to consult and what to bring/discuss (NO medicines)""
+}}";
+
+            var result = new DiagnosticLabResult
+            {
+                Summary = $"Uploaded file '{fileName}' has been reviewed. Please consult a qualified physician for an official clinical interpretation.",
+                RiskStatus = "Action Needed",
+                RecommendedSpecialty = "General Physician",
+                NextSteps = "Consult a General Physician or relevant specialist in MedLink for an official evaluation."
+            };
+
+            try
+            {
+                if (!string.IsNullOrWhiteSpace(_groqApiKey))
+                {
+                    var ext = Path.GetExtension(fileName ?? string.Empty).ToLowerInvariant();
+                    var isImage = (contentType?.StartsWith("image/", StringComparison.OrdinalIgnoreCase) ?? false)
+                                  || ext is ".jpg" or ".jpeg" or ".png" or ".webp";
+
+                    object payload;
+                    if (isImage && fileBytes.Length > 0 && fileBytes.Length <= 4 * 1024 * 1024)
+                    {
+                        var mime = !string.IsNullOrWhiteSpace(contentType) && contentType.StartsWith("image/", StringComparison.OrdinalIgnoreCase)
+                            ? contentType
+                            : (ext == ".png" ? "image/png" : ext == ".webp" ? "image/webp" : "image/jpeg");
+                        var base64 = Convert.ToBase64String(fileBytes);
+
+                        payload = new
+                        {
+                            model = "meta-llama/llama-4-scout-17b-16e-instruct",
+                            messages = new object[]
+                            {
+                                new { role = "system", content = systemPrompt },
+                                new
+                                {
+                                    role = "user",
+                                    content = new object[]
+                                    {
+                                        new { type = "text", text = $"Analyze this medical image/report file named '{fileName}'. Return strict JSON only." },
+                                        new { type = "image_url", image_url = new { url = $"data:{mime};base64,{base64}" } }
+                                    }
+                                }
+                            },
+                            temperature = 0.2,
+                            max_completion_tokens = 800
+                        };
+                    }
+                    else
+                    {
+                        var extractedText = ExtractReadableTextSnippet(fileBytes, 4000);
+                        var userPrompt = string.IsNullOrWhiteSpace(extractedText)
+                            ? $"Analyze medical document '{fileName}' (Content-Type: {contentType}, Size: {fileBytes.Length} bytes). Binary/DICOM content could not be decoded as plain text; infer the most likely specialty from the filename and advise specialist review. Return strict JSON only."
+                            : $"Analyze medical document '{fileName}' (Content-Type: {contentType}). Extracted content:\n\n{extractedText}\n\nReturn strict JSON only.";
+
+                        payload = new
+                        {
+                            model = _groqModel,
+                            messages = new object[]
+                            {
+                                new { role = "system", content = systemPrompt },
+                                new { role = "user", content = userPrompt }
+                            },
+                            temperature = 0.2,
+                            max_completion_tokens = 800
+                        };
+                    }
+
+                    var client = _httpClientFactory.CreateClient();
+                    using var req = new HttpRequestMessage(HttpMethod.Post, "https://api.groq.com/openai/v1/chat/completions");
+                    req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _groqApiKey);
+                    req.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+                    req.Content = new StringContent(JsonSerializer.Serialize(payload), Encoding.UTF8, "application/json");
+
+                    var groqRes = await client.SendAsync(req);
+                    if (groqRes.IsSuccessStatusCode)
+                    {
+                        var rawJson = await groqRes.Content.ReadAsStringAsync();
+                        using var doc = JsonDocument.Parse(rawJson);
+                        if (doc.RootElement.TryGetProperty("choices", out var choices) && choices.GetArrayLength() > 0)
+                        {
+                            var contentStr = choices[0].GetProperty("message").GetProperty("content").GetString() ?? string.Empty;
+                            var cleaned = contentStr.Trim();
+                            if (cleaned.StartsWith("```"))
+                            {
+                                var firstNewline = cleaned.IndexOf('\n');
+                                if (firstNewline >= 0) cleaned = cleaned[(firstNewline + 1)..];
+                                if (cleaned.EndsWith("```")) cleaned = cleaned[..^3];
+                                cleaned = cleaned.Trim();
+                            }
+
+                            var startBrace = cleaned.IndexOf('{');
+                            var endBrace = cleaned.LastIndexOf('}');
+                            if (startBrace >= 0 && endBrace > startBrace)
+                            {
+                                cleaned = cleaned[startBrace..(endBrace + 1)];
+                                using var parsed = JsonDocument.Parse(cleaned);
+                                var r = parsed.RootElement;
+                                if (r.TryGetProperty("summary", out var s) && !string.IsNullOrWhiteSpace(s.GetString()))
+                                    result.Summary = s.GetString()!.Trim();
+                                if (r.TryGetProperty("riskStatus", out var rs) && !string.IsNullOrWhiteSpace(rs.GetString()))
+                                {
+                                    var norm = rs.GetString()!.Trim();
+                                    result.RiskStatus = norm.Contains("Critical", StringComparison.OrdinalIgnoreCase)
+                                        ? "Critical"
+                                        : (norm.Contains("Normal", StringComparison.OrdinalIgnoreCase) ? "Normal" : "Action Needed");
+                                }
+                                if (r.TryGetProperty("recommendedSpecialty", out var sp) && !string.IsNullOrWhiteSpace(sp.GetString()))
+                                    result.RecommendedSpecialty = sp.GetString()!.Trim();
+                                if (r.TryGetProperty("nextSteps", out var ns) && !string.IsNullOrWhiteSpace(ns.GetString()))
+                                    result.NextSteps = ns.GetString()!.Trim();
+                            }
+                        }
+                    }
+                    else
+                    {
+                        var errBody = await groqRes.Content.ReadAsStringAsync();
+                        _logger.LogWarning("Groq DiagnosticLab call failed: {Status} {Body}", groqRes.StatusCode, errBody);
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "AnalyzeDiagnosticFileAsync error for {FileName}", fileName);
+            }
+
+            // Match recommended specialty to all active doctors in portal
+            var specLower = result.RecommendedSpecialty.ToLowerInvariant();
+            if (SpecialtyAliases.TryGetValue(result.RecommendedSpecialty, out var aliasSpec))
+            {
+                specLower = aliasSpec.ToLowerInvariant();
+            }
+
+            var matchingDoctors = await _db.Doctors
+                .Include(d => d.User)
+                .Where(d => !d.IsSuspended &&
+                            (d.Specialty.ToLower().Contains(specLower) || specLower.Contains(d.Specialty.ToLower())))
+                .OrderByDescending(d => d.Online)
+                .ThenBy(d => d.IsInConsultation)
+                .ThenByDescending(d => d.Rating)
+                .Take(20)
+                .ToListAsync();
+
+            if (!matchingDoctors.Any())
+            {
+                matchingDoctors = await _db.Doctors
+                    .Include(d => d.User)
+                    .Where(d => !d.IsSuspended && d.Specialty.ToLower().Contains("general"))
+                    .OrderByDescending(d => d.Online)
+                    .ThenBy(d => d.IsInConsultation)
+                    .ThenByDescending(d => d.Rating)
+                    .Take(20)
+                    .ToListAsync();
+            }
+
+            result.SuggestedDoctors = matchingDoctors;
+            return result;
+        }
+
+        private static string ExtractReadableTextSnippet(byte[] bytes, int maxChars)
+        {
+            if (bytes == null || bytes.Length == 0) return string.Empty;
+            var sb = new StringBuilder();
+            var run = new StringBuilder();
+
+            foreach (var b in bytes)
+            {
+                if ((b >= 32 && b <= 126) || b == '\n' || b == '\r' || b == '\t')
+                {
+                    run.Append((char)b);
+                }
+                else
+                {
+                    if (run.Length >= 4)
+                    {
+                        sb.Append(run).Append(' ');
+                        if (sb.Length >= maxChars) break;
+                    }
+                    run.Clear();
+                }
+            }
+            if (run.Length >= 4 && sb.Length < maxChars)
+                sb.Append(run);
+
+            var text = sb.ToString().Trim();
+            return text.Length > maxChars ? text[..maxChars] : text;
+        }
+
         // ==========================================
         // Enterprise AI Layer Implementation
         // ==========================================

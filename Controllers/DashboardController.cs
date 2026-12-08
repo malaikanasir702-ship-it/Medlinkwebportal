@@ -1073,27 +1073,20 @@ namespace MedLinkPortal.Controllers
                 var uploadedUrl = await _cloudinaryService.UploadRawFileAsync(file, "ai_analyses");
                 string filePath = uploadedUrl ?? "/ai_uploads/" + file.FileName;
 
-                // 2. Prepare for Gemini
-                string base64Content;
+                // 2. Read file bytes for AI Vision / Document Analysis
+                byte[] fileBytes;
                 using (var memoryStream = new MemoryStream())
                 {
                     await file.CopyToAsync(memoryStream);
-                    base64Content = Convert.ToBase64String(memoryStream.ToArray());
+                    fileBytes = memoryStream.ToArray();
                 }
 
-                // Simplified rule-based file analysis
-                string analysisText = $"Analyzed medical document: {file.FileName}. Preliminary check shows results within typical ranges. Please consult a doctor for official interpretation.";
-                if (file.FileName.ToLower().Contains("blood") || file.ContentType.Contains("image")) 
-                    analysisText += " Vital markers detected.";
-                
-                // 3. (Gemini call removed)
+                // 3. Real AI Diagnostic Lab analysis (strictly no-medicine, specialist-only guidance)
+                var aiResult = await _aiChatService.AnalyzeDiagnosticFileAsync(file.FileName, file.ContentType ?? "", fileBytes);
+                string status = aiResult.RiskStatus;
+                string analysisText = $"{aiResult.Summary}\nRisk Assessment: {aiResult.RiskStatus}\nNext Steps: {aiResult.NextSteps}";
 
-                // 4. Determine Status (Simple Logic for Demo)
-                string status = "Normal";
-                if (analysisText.ToLower().Contains("critical") || analysisText.ToLower().Contains("urgent")) status = "Critical";
-                else if (analysisText.ToLower().Contains("attention") || analysisText.ToLower().Contains("needed") || analysisText.ToLower().Contains("suggest")) status = "Action Needed";
-
-                // 5. Save to Database
+                // 4. Save to Database
                 var analysis = new AIAnalysis
                 {
                     UserId = userId,
@@ -1123,6 +1116,18 @@ namespace MedLinkPortal.Controllers
                 {
                     success = true,
                     analysis = analysis,
+                    recommendedSpecialty = aiResult.RecommendedSpecialty,
+                    suggestedDoctors = aiResult.SuggestedDoctors.Select(d => new
+                    {
+                        id = d.Id,
+                        name = d.Name,
+                        specialty = d.Specialty,
+                        image = d.Image,
+                        rating = d.Rating,
+                        online = d.Online,
+                        isInConsultation = d.IsInConsultation,
+                        consultationFee = d.User != null ? d.User.ConsultationFee : 2000
+                    }),
                     scansUsed = newScansUsed,
                     scansRemaining = Math.Max(0, 3 - newScansUsed),
                     dailyLimit = 3,

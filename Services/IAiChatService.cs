@@ -19,12 +19,24 @@ namespace MedLinkPortal.Services
         Task<string> ClassifyMedicalDataAsync(string extractedJson);
         Task<string> ExtractRelationshipsAsync(string anonymizedCaseJson);
         Task<string> GenerateMatchReasoningAsync(string doctorName, string doctorSpecialty, string patientSymptoms, string urgency);
+
+        // AI Diagnostic Lab
+        Task<DiagnosticLabResult> AnalyzeDiagnosticFileAsync(string fileName, string contentType, byte[] fileBytes);
     }
 
     public class AiChatResponse
     {
         public string Reply { get; set; }
         public bool IsComplete { get; set; }
+        public List<Doctor> SuggestedDoctors { get; set; } = new List<Doctor>();
+    }
+
+    public class DiagnosticLabResult
+    {
+        public string Summary { get; set; } = string.Empty;
+        public string RiskStatus { get; set; } = "Action Needed"; // Normal | Action Needed | Critical
+        public string RecommendedSpecialty { get; set; } = "General Physician";
+        public string NextSteps { get; set; } = string.Empty;
         public List<Doctor> SuggestedDoctors { get; set; } = new List<Doctor>();
     }
 }

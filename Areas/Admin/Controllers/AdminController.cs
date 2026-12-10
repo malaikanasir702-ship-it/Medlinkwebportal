@@ -172,6 +172,8 @@ namespace MedLinkPortal.Areas.Admin.Controllers
 
             return View();
         }
+        [Authorize(Roles = "Admin")]
+        [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
         [HttpGet("/Admin/Sitemap")]
         [HttpGet("/Admin/Admin/Sitemap")]
         public IActionResult Sitemap()

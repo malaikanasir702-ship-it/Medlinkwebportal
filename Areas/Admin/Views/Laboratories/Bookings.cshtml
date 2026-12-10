@@ -57,79 +57,53 @@
 <!-- Main Content -->
 <div class="main-content-actual content-hidden space-y-5 pb-12">
     <!-- Header -->
-    <div class="flex flex-col md:flex-row md:items-center justify-between gap-8 py-3 animate-in fade-in slide-in-from-left-8 duration-1000">
+    <div class="bg-white border border-slate-200 rounded-xl p-5 flex items-center gap-3.5">
+        <a href="/Admin/Laboratories/Index" class="w-9 h-9 bg-slate-50 border border-slate-200 rounded-lg flex items-center justify-center text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors shrink-0">
+            <i class="fas fa-arrow-left text-xs"></i>
+        </a>
         <div>
-            <div class="flex items-center gap-4 mb-4">
-                <a href="/Admin/Laboratories/Index" class="w-11 h-11 bg-white border border-slate-100 rounded-2xl flex items-center justify-center text-slate-500 hover:text-blue-600 hover:shadow-lg transition-all">
-                    <i class="fas fa-arrow-left text-sm"></i>
-                </a>
-                <div>
-                    <h1 class="text-2xl font-bold text-slate-900 tracking-tight">
-                        Lab <span class="text-blue-600">Bookings</span>
-                    </h1>
-                    @if (!string.IsNullOrEmpty(labName))
-                    {
-                        <p class="text-slate-500 text-base font-medium mt-1">Showing bookings for <span class="text-blue-600 font-semibold">@labName</span></p>
-                    }
-                    else
-                    {
-                        <p class="text-slate-500 text-base font-medium mt-1">All lab bookings across the platform</p>
-                    }
-                </div>
-            </div>
+            <h1 class="text-xl font-semibold text-slate-900 tracking-tight">Lab Bookings</h1>
+            @if (!string.IsNullOrEmpty(labName))
+            {
+                <p class="text-slate-500 text-xs mt-0.5">Showing bookings for <span class="text-slate-900 font-semibold">@labName</span></p>
+            }
+            else
+            {
+                <p class="text-slate-500 text-xs mt-0.5">All lab bookings across the platform</p>
+            }
         </div>
     </div>
 
     <!-- Summary Stats -->
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-6 animate-in fade-in slide-in-from-bottom-8 duration-1000">
-        <div class="bento-card p-8">
-            <div class="flex items-center justify-between mb-5">
-                <div class="w-12 h-12 rounded-2xl bg-blue-500/10 flex items-center justify-center">
-                    <i class="fas fa-flask text-blue-600"></i>
-                </div>
-            </div>
-            <p class="text-xl font-bold text-slate-900 tabular-nums">@totalCount</p>
-            <p class="text-slate-400 text-sm font-medium mt-1">Total Bookings</p>
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white rounded-xl p-5 border border-slate-200">
+            <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Total Bookings</p>
+            <p class="text-2xl font-semibold text-slate-900 tabular-nums mt-2">@totalCount</p>
         </div>
-        <div class="bento-card p-8">
-            <div class="flex items-center justify-between mb-5">
-                <div class="w-12 h-12 rounded-2xl bg-amber-500/10 flex items-center justify-center">
-                    <i class="fas fa-hourglass-half text-amber-500"></i>
-                </div>
-            </div>
-            <p class="text-xl font-bold text-slate-900 tabular-nums">@pendingCount</p>
-            <p class="text-slate-400 text-sm font-medium mt-1">Pending Bookings</p>
+        <div class="bg-white rounded-xl p-5 border border-slate-200">
+            <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Pending Bookings</p>
+            <p class="text-2xl font-semibold text-slate-900 tabular-nums mt-2">@pendingCount</p>
         </div>
-        <div class="bento-card p-8">
-            <div class="flex items-center justify-between mb-5">
-                <div class="w-12 h-12 rounded-2xl bg-emerald-500/10 flex items-center justify-center">
-                    <i class="fas fa-check-circle text-emerald-600"></i>
-                </div>
-            </div>
-            <p class="text-xl font-bold text-slate-900 tabular-nums">@completedCount</p>
-            <p class="text-slate-400 text-sm font-medium mt-1">Completed</p>
+        <div class="bg-white rounded-xl p-5 border border-slate-200">
+            <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Completed</p>
+            <p class="text-2xl font-semibold text-slate-900 tabular-nums mt-2">@completedCount</p>
         </div>
-        <div class="bento-card p-8">
-            <div class="flex items-center justify-between mb-5">
-                <div class="w-12 h-12 rounded-2xl bg-purple-500/10 flex items-center justify-center">
-                    <i class="fas fa-coins text-purple-600"></i>
-                </div>
-            </div>
-            <p class="text-xl font-bold text-slate-900 tabular-nums">PKR @string.Format("{0:N0}", totalRev)</p>
-            <p class="text-slate-400 text-sm font-medium mt-1">Total Revenue</p>
+        <div class="bg-white rounded-xl p-5 border border-slate-200">
+            <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Total Revenue</p>
+            <p class="text-2xl font-semibold text-slate-900 tabular-nums mt-2">PKR @string.Format("{0:N0}", totalRev)</p>
         </div>
     </div>
 
     <!-- Bookings Table -->
-    <div class="bento-card p-5 animate-in fade-in slide-in-from-bottom-8 duration-1000 delay-200">
+    <div class="bg-white rounded-xl border border-slate-200 overflow-hidden">
         <!-- Filter Bar -->
-        <div class="flex flex-col lg:flex-row gap-4 mb-10">
+        <div class="p-4 border-b border-slate-200 bg-slate-50/50 flex flex-col sm:flex-row gap-3">
             <div class="relative flex-grow max-w-sm">
-                <i class="fas fa-search absolute left-5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                <i class="fas fa-search absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
                 <input type="text" id="bookingSearch" placeholder="Search by patient name..."
-                       class="w-full pl-12 pr-5 py-4 bg-slate-50 border border-slate-100 rounded-[20px] text-sm focus:outline-none focus:ring-4 focus:ring-blue-500/10 font-medium placeholder:text-slate-400" />
+                       class="w-full pl-9 pr-4 py-2 bg-white border border-slate-200 rounded-lg text-xs text-slate-900 focus:outline-none focus:border-slate-900 placeholder:text-slate-400" />
             </div>
-            <select id="statusFilter" class="px-5 py-4 bg-slate-50 border border-slate-100 rounded-[20px] text-sm font-semibold text-slate-700 focus:outline-none focus:ring-4 focus:ring-blue-500/10 cursor-pointer">
+            <select id="statusFilter" class="px-3.5 py-2 bg-white border border-slate-200 rounded-lg text-xs font-semibold text-slate-700 focus:outline-none focus:border-slate-900 cursor-pointer">
                 <option value="">All Statuses</option>
                 <option value="0">Booked</option>
                 <option value="1">Collector On Way</option>
@@ -138,7 +112,7 @@
                 <option value="4">Ready</option>
                 <option value="5">Rider Assigned</option>
             </select>
-            <select id="collectionFilter" class="px-5 py-4 bg-slate-50 border border-slate-100 rounded-[20px] text-sm font-semibold text-slate-700 focus:outline-none focus:ring-4 focus:ring-blue-500/10 cursor-pointer">
+            <select id="collectionFilter" class="px-3.5 py-2 bg-white border border-slate-200 rounded-lg text-xs font-semibold text-slate-700 focus:outline-none focus:border-slate-900 cursor-pointer">
                 <option value="">All Collection Types</option>
                 <option value="home">Home Collection</option>
                 <option value="walkin">Walk-in</option>
@@ -182,21 +156,21 @@
                                 data-status="@booking.StatusCode"
                                 data-patient="@booking.PatientName.ToLower()"
                                 data-collection="@(booking.IsHomeCollection ? "home" : "walkin")">
-                                <td class="px-4 py-3">
-                                    <span class="text-sm font-bold text-slate-900">#@booking.BookingId</span>
+                                <td class="px-4 py-3 whitespace-nowrap">
+                                    <span class="text-sm font-semibold text-slate-900 tabular-nums">#@booking.BookingId</span>
                                 </td>
-                                <td class="px-4 py-3">
+                                <td class="px-4 py-3 whitespace-nowrap">
                                     <p class="text-sm font-semibold text-slate-900">@booking.LabName</p>
                                 </td>
-                                <td class="px-4 py-3">
+                                <td class="px-4 py-3 whitespace-nowrap">
                                     <p class="text-sm font-semibold text-slate-900">@booking.PatientName</p>
                                     <p class="text-[11px] text-slate-400 font-medium">@booking.PhoneNumber</p>
                                 </td>
                                 <td class="px-4 py-3">
-                                    <p class="text-xs text-slate-600 font-medium max-w-[160px] line-clamp-2">@booking.TestsSummary</p>
+                                    <p class="text-xs text-slate-600 font-medium max-w-[180px] line-clamp-2">@booking.TestsSummary</p>
                                 </td>
-                                <td class="px-4 py-3">
-                                    <span class="text-sm font-bold text-slate-900">PKR @string.Format("{0:N0}", booking.TotalAmount)</span>
+                                <td class="px-4 py-3 whitespace-nowrap">
+                                    <span class="text-sm font-semibold text-slate-900 tabular-nums">PKR @string.Format("{0:N0}", booking.TotalAmount)</span>
                                 </td>
                                 <td class="px-4 py-3">
                                     @if (booking.IsHomeCollection)
@@ -217,10 +191,10 @@
                                         @booking.Status
                                     </span>
                                 </td>
-                                <td class="px-4 py-3">
+                                <td class="px-4 py-3 whitespace-nowrap">
                                     <p class="text-xs font-semibold text-slate-700">@booking.PreferredDate.ToString("MMM dd, yyyy")</p>
                                 </td>
-                                <td class="px-4 py-3">
+                                <td class="px-4 py-3 whitespace-nowrap">
                                     <p class="text-xs font-semibold text-slate-700">@booking.BookingDate.ToString("MMM dd, yyyy")</p>
                                     <p class="text-[11px] text-slate-400 font-medium">@booking.BookingDate.ToString("hh:mm tt")</p>
                                 </td>

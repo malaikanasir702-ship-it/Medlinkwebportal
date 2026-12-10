@@ -3,9 +3,9 @@
 @{
     ViewData["Title"] = "Pharmacy Control";
     int totalPharmacies = Model.Count();
-    int totalOrders = Model.Sum(p => p.TotalOrders);
-    int pendingOrders = Model.Sum(p => p.PendingOrders);
-    decimal totalRevenue = Model.Sum(p => p.TotalRevenue);
+    int totalOrders = ViewBag.TotalOrders is int vo ? vo : Model.Sum(p => p.TotalOrders);
+    int pendingOrders = ViewBag.PendingOrders is int vp ? vp : Model.Sum(p => p.PendingOrders);
+    decimal totalRevenue = ViewBag.TotalRevenue is decimal vr ? vr : Model.Sum(p => p.TotalRevenue);
 }
 
 <!-- Skeleton Loading -->
@@ -42,122 +42,98 @@
 <!-- Main Content -->
 <div class="main-content-actual content-hidden space-y-5 pb-12">
     <!-- Header -->
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200/70 pb-5">
+    <div class="bg-white border border-slate-200 rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
             <div class="flex items-center gap-2 mb-1">
-                <i class="fas fa-pills text-blue-600 text-sm"></i>
-                <span class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Admin · Pharmacy Network</span>
+                <i class="fas fa-pills text-blue-600 text-xs"></i>
+                <span class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Admin &middot; Pharmacy Network</span>
             </div>
-            <h1 class="text-2xl font-bold text-slate-900 tracking-tight">
-                Pharmacy <span class="text-blue-600">Control</span>
-            </h1>
-            <p class="text-slate-500 text-sm mt-0.5">
-                Monitor all pharmacists, their orders, revenue, and fulfillment performance.
-            </p>
+            <h1 class="text-xl font-semibold text-slate-900 tracking-tight">Pharmacy Control</h1>
+            <p class="text-slate-500 text-xs mt-0.5">Monitor all pharmacists, their orders, revenue, and fulfillment performance.</p>
         </div>
-        <a href="/Admin/Pharmacy/Orders" class="inline-flex items-center gap-2 px-4 py-2.5 bg-black text-white rounded-xl text-xs font-semibold hover:bg-blue-600 transition-all shadow-sm active:scale-95 shrink-0 whitespace-nowrap">
+        <a href="/Admin/Pharmacy/Orders" class="inline-flex items-center gap-2 px-4 py-2 bg-slate-900 text-white rounded-lg text-xs font-semibold hover:bg-slate-800 transition-colors shrink-0 whitespace-nowrap">
             <i class="fas fa-list-alt text-[11px]"></i> View All Orders
         </a>
     </div>
 
     <!-- Summary Stats -->
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm hover:shadow-md transition-all">
-            <div class="flex items-center justify-between mb-3">
-                <div class="w-10 h-10 rounded-xl bg-blue-50 flex items-center justify-center">
-                    <i class="fas fa-pills text-blue-600 text-sm"></i>
-                </div>
-                <span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Pharmacies</span>
-            </div>
-            <p class="text-2xl font-bold text-slate-900 tracking-tight tabular-nums">@totalPharmacies</p>
-            <p class="text-slate-500 text-xs font-medium mt-1">Registered Pharmacists</p>
+        <div class="bg-white rounded-xl p-5 border border-slate-200">
+            <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Pharmacies</p>
+            <p class="text-2xl font-semibold text-slate-900 tracking-tight tabular-nums mt-2">@totalPharmacies</p>
+            <p class="text-slate-400 text-xs mt-1">Registered Pharmacists</p>
         </div>
-        <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm hover:shadow-md transition-all">
-            <div class="flex items-center justify-between mb-3">
-                <div class="w-10 h-10 rounded-xl bg-indigo-50 flex items-center justify-center">
-                    <i class="fas fa-shopping-cart text-indigo-600 text-sm"></i>
-                </div>
-                <span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Orders</span>
-            </div>
-            <p class="text-2xl font-bold text-slate-900 tracking-tight tabular-nums">@totalOrders</p>
-            <p class="text-slate-500 text-xs font-medium mt-1">Total Orders Placed</p>
+        <div class="bg-white rounded-xl p-5 border border-slate-200">
+            <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Orders</p>
+            <p class="text-2xl font-semibold text-slate-900 tracking-tight tabular-nums mt-2">@totalOrders</p>
+            <p class="text-slate-400 text-xs mt-1">Total Orders Placed</p>
         </div>
-        <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm hover:shadow-md transition-all">
-            <div class="flex items-center justify-between mb-3">
-                <div class="w-10 h-10 rounded-xl bg-amber-50 flex items-center justify-center">
-                    <i class="fas fa-clock text-amber-500 text-sm"></i>
-                </div>
-                <span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Pending</span>
-            </div>
-            <p class="text-2xl font-bold text-slate-900 tracking-tight tabular-nums">@pendingOrders</p>
-            <p class="text-slate-500 text-xs font-medium mt-1">Awaiting Fulfilment</p>
+        <div class="bg-white rounded-xl p-5 border border-slate-200">
+            <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Pending</p>
+            <p class="text-2xl font-semibold text-slate-900 tracking-tight tabular-nums mt-2">@pendingOrders</p>
+            <p class="text-slate-400 text-xs mt-1">Awaiting Fulfilment</p>
         </div>
-        <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm hover:shadow-md transition-all">
-            <div class="flex items-center justify-between mb-3">
-                <div class="w-10 h-10 rounded-xl bg-emerald-50 flex items-center justify-center">
-                    <i class="fas fa-coins text-emerald-600 text-sm"></i>
-                </div>
-                <span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Revenue</span>
-            </div>
-            <p class="text-2xl font-bold text-slate-900 tracking-tight tabular-nums">PKR @string.Format("{0:N0}", totalRevenue)</p>
-            <p class="text-slate-500 text-xs font-medium mt-1">Total Revenue (Delivered)</p>
+        <div class="bg-white rounded-xl p-5 border border-slate-200">
+            <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Revenue</p>
+            <p class="text-2xl font-semibold text-slate-900 tracking-tight tabular-nums mt-2">PKR @string.Format("{0:N0}", totalRevenue)</p>
+            <p class="text-slate-400 text-xs mt-1">Total Revenue (Delivered)</p>
         </div>
     </div>
 
     <!-- Pharmacists Table -->
-    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5">
-        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 mb-5">
-            <div class="relative flex-grow max-w-md">
+    <div class="bg-white rounded-xl border border-slate-200 overflow-hidden">
+        <div class="p-4 border-b border-slate-200 bg-slate-50/50">
+            <div class="relative max-w-md">
                 <i class="fas fa-search absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
                 <input type="text" id="pharmSearch" placeholder="Search pharmacists by name or email..."
-                       class="w-full pl-9 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 transition-all font-medium placeholder:text-slate-400" />
+                       class="w-full pl-9 pr-4 py-2 bg-white border border-slate-200 rounded-lg text-xs text-slate-900 focus:outline-none focus:border-slate-900 transition-colors placeholder:text-slate-400" />
             </div>
         </div>
 
         @if (!Model.Any())
         {
-            <div class="text-center py-20">
-                <div class="w-24 h-24 bg-slate-50 rounded-3xl flex items-center justify-center mx-auto mb-6">
-                    <i class="fas fa-pills text-slate-300 text-4xl"></i>
+            <div class="text-center py-16">
+                <div class="w-12 h-12 bg-slate-100 border border-slate-200 rounded-lg flex items-center justify-center mx-auto mb-3">
+                    <i class="fas fa-pills text-slate-400 text-lg"></i>
                 </div>
-                <p class="text-slate-500 font-medium text-lg">No pharmacists found</p>
-                <p class="text-slate-400 text-sm mt-2">No users with the Pharmacist role have been registered yet.</p>
+                <p class="text-slate-900 font-semibold text-sm">No pharmacists found</p>
+                <p class="text-slate-500 text-xs mt-1">No users with the Pharmacist role have been registered yet.</p>
             </div>
         }
         else
         {
             <div class="overflow-x-auto">
-                <table class="w-full border-collapse">
+                <table class="w-full border-collapse text-left">
                     <thead>
-                        <tr class="text-slate-400 text-[10px] font-semibold uppercase tracking-[0.3em]">
-                            <th class="px-6 py-3 border-b border-slate-50 text-left">Pharmacist</th>
-                            <th class="px-6 py-3 border-b border-slate-50 text-left">Total Orders</th>
-                            <th class="px-6 py-3 border-b border-slate-50 text-left">Pending</th>
-                            <th class="px-6 py-3 border-b border-slate-50 text-left">Delivered</th>
-                            <th class="px-6 py-3 border-b border-slate-50 text-left">Revenue (PKR)</th>
-                            <th class="px-6 py-3 border-b border-slate-50 text-left">Last Activity</th>
-                            <th class="px-6 py-3 border-b border-slate-50 text-right">Actions</th>
+                        <tr class="text-slate-500 text-[11px] font-semibold uppercase tracking-wider bg-slate-50 border-b border-slate-200">
+                            <th class="px-4 py-3">Pharmacist</th>
+                            <th class="px-4 py-3">Total Orders</th>
+                            <th class="px-4 py-3">Pending</th>
+                            <th class="px-4 py-3">Delivered</th>
+                            <th class="px-4 py-3 text-right">Revenue (PKR)</th>
+                            <th class="px-4 py-3">Last Activity</th>
+                            <th class="px-4 py-3 text-right">Actions</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-slate-50">
+                    <tbody class="divide-y divide-slate-200">
                         @foreach (var pharm in Model)
                         {
-                            <tr class="group hover:bg-slate-50/80 transition-all duration-500 pharm-row">
-                                <td class="px-6 py-3.5">
-                                    <div class="flex items-center gap-5">
-                                        <div class="w-14 h-14 rounded-[22px] bg-blue-600 border-4 border-white shadow-xl flex items-center justify-center text-white font-bold text-lg group-hover:scale-110 transition-transform duration-700">
+                            <tr class="group hover:bg-slate-50/80 transition-colors pharm-row">
+                                <td class="px-4 py-3.5">
+                                    <div class="flex items-center gap-3">
+                                        <div class="w-10 h-10 rounded-lg bg-slate-900 flex items-center justify-center text-white font-semibold text-sm shrink-0">
                                             @(pharm.PharmacistName.Length > 0 ? pharm.PharmacistName[0].ToString().ToUpper() : "P")
                                         </div>
-                                        <div>
-                                            <p class="text-base font-semibold text-slate-900 group-hover:text-blue-600 transition-colors pharm-name">@pharm.PharmacistName</p>
-                                            <p class="text-[11px] text-slate-400 font-medium pharm-email">@pharm.PharmacistEmail</p>
+                                        <div class="min-w-0">
+                                            <p class="text-sm font-semibold text-slate-900 pharm-name whitespace-nowrap">@pharm.PharmacistName</p>
+                                            <p class="text-xs text-slate-400 pharm-email whitespace-nowrap">@pharm.PharmacistEmail</p>
                                         </div>
                                     </div>
                                 </td>
-                                <td class="px-6 py-3.5">
-                                    <span class="text-lg font-bold text-slate-900">@pharm.TotalOrders</span>
+                                <td class="px-4 py-3.5">
+                                    <span class="text-sm font-semibold text-slate-900 tabular-nums">@pharm.TotalOrders</span>
                                 </td>
-                                <td class="px-6 py-3.5">
+                                <td class="px-4 py-3.5">
                                     <span class="inline-flex items-center px-3 py-1 bg-amber-500/10 text-amber-600 rounded-full text-xs font-semibold border border-amber-500/20">
                                         @pharm.PendingOrders
                                     </span>

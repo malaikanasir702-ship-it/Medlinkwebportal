@@ -41,7 +41,9 @@ namespace MedLinkPortal.Areas.Admin.Controllers
 
             foreach (var p in pharmacists)
             {
-                var orders = allOrders.Where(o => o.PharmacistId == p.Id).ToList();
+                var orders = pharmacists.Count == 1
+                    ? allOrders.Where(o => o.PharmacistId == p.Id || string.IsNullOrEmpty(o.PharmacistId)).ToList()
+                    : allOrders.Where(o => o.PharmacistId == p.Id).ToList();
                 viewModels.Add(new PharmacyAdminViewModel
                 {
                     PharmacistId    = p.Id,
@@ -69,7 +71,15 @@ namespace MedLinkPortal.Areas.Admin.Controllers
 
             if (!string.IsNullOrEmpty(pharmacistId))
             {
-                query = query.Where(o => o.PharmacistId == pharmacistId);
+                var pharmacists = await _userManager.GetUsersInRoleAsync("Pharmacist");
+                if (pharmacists.Count <= 1)
+                {
+                    query = query.Where(o => o.PharmacistId == pharmacistId || string.IsNullOrEmpty(o.PharmacistId));
+                }
+                else
+                {
+                    query = query.Where(o => o.PharmacistId == pharmacistId);
+                }
                 var pharmacist = await _userManager.FindByIdAsync(pharmacistId);
                 ViewBag.PharmacistName = pharmacist?.FullName;
             }

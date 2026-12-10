@@ -172,6 +172,8 @@ namespace MedLinkPortal.Areas.Admin.Controllers
 
             return View();
         }
+        [HttpGet("/Admin/Sitemap")]
+        [HttpGet("/Admin/Admin/Sitemap")]
         public IActionResult Sitemap()
         {
             return View();

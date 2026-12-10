@@ -1,98 +1,402 @@
-<div class="space-y-5 pb-12">
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200/70 pb-5">
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Platform Architecture & Sitemap";
+}
+
+<style>
+    .sitemap-canvas {
+        background-color: #F8FAFC;
+        background-image: radial-gradient(#CBD5E1 1px, transparent 1px);
+        background-size: 20px 20px;
+    }
+    .flow-node {
+        transition: border-color 0.15s ease, transform 0.15s ease;
+    }
+    .flow-node:hover {
+        border-color: #2563EB;
+        transform: translateY(-1px);
+    }
+    .hub-circle {
+        box-shadow: 0 0 0 6px rgba(37, 99, 235, 0.08);
+    }
+</style>
+
+<div class="space-y-5">
+
+    <!-- Corporate Header -->
+    <div class="bg-white border border-slate-200 rounded-xl p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-            <div class="flex items-center gap-2 mb-1">
-                <i class="fas fa-sitemap text-blue-600 text-sm"></i>
-                <span class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Admin · Portal Sitemap</span>
+            <div class="flex items-center gap-2.5">
+                <h1 class="text-xl font-semibold text-slate-900 tracking-tight">Platform Architecture &amp; Sitemap</h1>
+                <span class="px-2.5 py-0.5 rounded-md bg-slate-100 border border-slate-200 text-[10px] font-semibold text-slate-700 uppercase tracking-wider">26 Active Routes</span>
             </div>
-            <h1 class="text-2xl font-bold text-slate-900 tracking-tight">
-                Portal <span class="text-blue-600">Sitemap</span>
-            </h1>
-            <p class="text-slate-500 text-sm mt-0.5">Structural blueprint of the MEDIDASH Administrative Interface.</p>
+            <p class="text-slate-500 text-xs mt-1">Interactive node map of MedLink portals, clinical engines, financial ledgers, and governance modules</p>
+        </div>
+        <div class="flex items-center gap-2.5">
+            <div class="relative">
+                <i class="fas fa-search text-slate-400 text-xs absolute left-3 top-1/2 -translate-y-1/2"></i>
+                <input type="text" id="sitemapSearch" oninput="filterSitemapNodes(this.value)"
+                       placeholder="Filter routes..."
+                       class="pl-8 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-900 placeholder-slate-400 focus:bg-white focus:border-slate-900 outline-none w-48" />
+            </div>
+            <div class="inline-flex bg-slate-100 border border-slate-200 rounded-lg p-0.5">
+                <button type="button" onclick="setView('flow', this)" class="view-btn px-3 py-1.5 rounded-md text-xs font-semibold bg-white text-slate-900 border border-slate-200">Visual Flow</button>
+                <button type="button" onclick="setView('directory', this)" class="view-btn px-3 py-1.5 rounded-md text-xs font-semibold text-slate-600 hover:text-slate-900 border border-transparent">Directory</button>
+            </div>
         </div>
     </div>
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 border-slate-100 hover:border-blue-200 transition-all group">
-            <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
-                <i class="fas fa-network-wired"></i>
+
+    <!-- VISUAL NODE FLOWCHART (Inspired by Modern SaaS Architecture Diagrams) -->
+    <div id="flowView" class="sitemap-canvas border border-slate-200 rounded-xl p-6 lg:p-8 overflow-x-auto">
+        <div class="min-w-[1080px] relative" id="flowStage">
+            <!-- Dynamic SVG Connectors -->
+            <svg id="flowSvg" class="absolute inset-0 w-full h-full pointer-events-none" style="z-index: 1;"></svg>
+
+            <!-- 7-Column Node Grid -->
+            <div class="relative grid grid-cols-[195px_56px_190px_64px_115px_195px_210px_56px_165px] items-center gap-y-4 justify-between" style="z-index: 2;">
+
+                <!-- COLUMN 1: Entry Points (5 stacked nodes) -->
+                <div class="space-y-3" id="col-entry">
+                    <p class="text-[10px] font-semibold text-slate-400 uppercase tracking-widest mb-2">Entry &amp; Portals</p>
+
+                    <a href="/" id="n-public" data-label="public landing home" class="flow-node block bg-white border border-slate-200 rounded-xl p-3">
+                        <div class="flex items-center gap-2.5">
+                            <span class="w-7 h-7 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center text-xs shrink-0"><i class="fas fa-globe"></i></span>
+                            <div class="min-w-0">
+                                <p class="text-xs font-semibold text-slate-900 truncate">Public Portal</p>
+                                <p class="text-[10px] text-slate-400 font-mono truncate">/</p>
+                            </div>
+                        </div>
+                    </a>
+
+                    <a href="/Identity/Account/Login" id="n-auth" data-label="login 2fa auth security" class="flow-node block bg-white border border-slate-200 rounded-xl p-3">
+                        <div class="flex items-center gap-2.5">
+                            <span class="w-7 h-7 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center text-xs shrink-0"><i class="fas fa-shield-alt"></i></span>
+                            <div class="min-w-0">
+                                <p class="text-xs font-semibold text-slate-900 truncate">Identity &amp; 2FA</p>
+                                <p class="text-[10px] text-slate-400 font-mono truncate">/TwoFactor/Challenge</p>
+                            </div>
+                        </div>
+                    </a>
+
+                    <a href="/Dashboard" id="n-patient" data-label="patient dashboard appointments records" class="flow-node block bg-white border border-slate-200 rounded-xl p-3">
+                        <div class="flex items-center gap-2.5">
+                            <span class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center text-xs shrink-0"><i class="fas fa-user"></i></span>
+                            <div class="min-w-0">
+                                <p class="text-xs font-semibold text-slate-900 truncate">Patient Portal</p>
+                                <p class="text-[10px] text-slate-400 font-mono truncate">/Dashboard</p>
+                            </div>
+                        </div>
+                    </a>
+
+                    <a href="/Doctor/Doctor/DoctorDashBoard" id="n-doctor" data-label="doctor dashboard consultations wallet" class="flow-node block bg-white border border-slate-200 rounded-xl p-3">
+                        <div class="flex items-center gap-2.5">
+                            <span class="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center text-xs shrink-0"><i class="fas fa-user-md"></i></span>
+                            <div class="min-w-0">
+                                <p class="text-xs font-semibold text-slate-900 truncate">Doctor Portal</p>
+                                <p class="text-[10px] text-slate-400 font-mono truncate">/Doctor/DoctorDashBoard</p>
+                            </div>
+                        </div>
+                    </a>
+
+                    <a href="/Admin/Admin/Index" id="n-admin" data-label="admin analytics workspace" class="flow-node block bg-white border border-slate-200 rounded-xl p-3">
+                        <div class="flex items-center gap-2.5">
+                            <span class="w-7 h-7 rounded-lg bg-slate-900 text-white flex items-center justify-center text-xs shrink-0"><i class="fas fa-chart-line"></i></span>
+                            <div class="min-w-0">
+                                <p class="text-xs font-semibold text-slate-900 truncate">Admin Console</p>
+                                <p class="text-[10px] text-slate-400 font-mono truncate">/Admin/Admin/Index</p>
+                            </div>
+                        </div>
+                    </a>
+                </div>
+
+                <!-- HUB 1: Auth & Role Gateway -->
+                <div class="flex items-center justify-center">
+                    <div id="hub-auth" class="hub-circle w-11 h-11 rounded-full bg-white border border-slate-200 flex items-center justify-center text-blue-600">
+                        <i class="fas fa-user-check text-sm"></i>
+                    </div>
+                </div>
+
+                <!-- COLUMN 2: Core Operational Modules -->
+                <div class="space-y-4">
+                    <p class="text-[10px] font-semibold text-slate-400 uppercase tracking-widest mb-2">Core Engines</p>
+
+                    <a href="/Dashboard/AiDoctor" id="n-ai" data-label="ai doctor diagnostic lab groq" class="flow-node relative block bg-white border border-slate-200 rounded-xl p-3.5">
+                        <span class="absolute -top-2 -right-2 w-5 h-5 rounded-full bg-slate-900 text-white text-[9px] flex items-center justify-center"><i class="fas fa-check"></i></span>
+                        <div class="flex items-start gap-2.5">
+                            <div class="w-8 h-8 rounded-lg bg-blue-600 text-white flex items-center justify-center text-xs shrink-0"><i class="fas fa-robot"></i></div>
+                            <div class="min-w-0">
+                                <p class="text-xs font-semibold text-slate-900">AI Triage &amp; Lab</p>
+                                <p class="text-[10px] text-slate-500 mt-0.5 leading-snug">Doctor matching + Vision scan analysis</p>
+                            </div>
+                        </div>
+                    </a>
+
+                    <a href="/Admin/TriageAdmin" id="n-telemed" data-label="telemedicine video agora transcription" class="flow-node relative block bg-white border border-slate-200 rounded-xl p-3.5">
+                        <span class="absolute -top-2 -right-2 w-5 h-5 rounded-full bg-amber-500 text-white text-[9px] flex items-center justify-center"><i class="fas fa-bolt"></i></span>
+                        <div class="flex items-start gap-2.5">
+                            <div class="w-8 h-8 rounded-lg bg-blue-50 border border-blue-200 text-blue-600 flex items-center justify-center text-xs shrink-0"><i class="fas fa-video"></i></div>
+                            <div class="min-w-0">
+                                <p class="text-xs font-semibold text-slate-900">Live Telemedicine</p>
+                                <p class="text-[10px] text-slate-500 mt-0.5 leading-snug">Agora RTC + Whisper EN/UR transcript</p>
+                            </div>
+                        </div>
+                    </a>
+
+                    <a href="/Admin/Pharmacy/Index" id="n-fulfill" data-label="pharmacy laboratories riders delivery" class="flow-node relative block bg-white border border-dashed border-slate-300 rounded-xl p-3.5">
+                        <span class="absolute -top-2 -right-2 w-5 h-5 rounded-full bg-slate-500 text-white text-[9px] flex items-center justify-center"><i class="fas fa-box"></i></span>
+                        <div class="flex items-start gap-2.5">
+                            <div class="w-8 h-8 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center text-xs shrink-0"><i class="fas fa-pills"></i></div>
+                            <div class="min-w-0">
+                                <p class="text-xs font-semibold text-slate-900">Pharmacy &amp; Labs</p>
+                                <p class="text-[10px] text-slate-500 mt-0.5 leading-snug">Orders, diagnostics &amp; rider dispatch</p>
+                            </div>
+                        </div>
+                    </a>
+                </div>
+
+                <!-- HUB 2: Central Router -->
+                <div class="flex items-center justify-center">
+                    <div id="hub-router" class="hub-circle w-14 h-14 rounded-full bg-white border-2 border-slate-300 flex items-center justify-center gap-1">
+                        <span class="w-2 h-2 rounded-full bg-slate-900"></span>
+                        <span class="w-2 h-2 rounded-full bg-blue-600"></span>
+                        <span class="w-2 h-2 rounded-full bg-slate-300"></span>
+                    </div>
+                </div>
+
+                <!-- COLUMN 3: Action Pills (CREATE / MANAGE / AUDIT style) -->
+                <div class="space-y-16 flex flex-col items-center">
+                    <span id="pill-clinical" class="px-3.5 py-1.5 rounded-full bg-blue-600 text-white text-[10px] font-semibold uppercase tracking-wider">CLINICAL</span>
+                    <span id="pill-finance" class="px-3.5 py-1.5 rounded-full bg-indigo-600 text-white text-[10px] font-semibold uppercase tracking-wider">FINANCE</span>
+                    <span id="pill-govern" class="px-3.5 py-1.5 rounded-full bg-slate-200 text-slate-700 text-[10px] font-semibold uppercase tracking-wider">GOVERN</span>
+                </div>
+
+                <!-- COLUMN 4: Domain Modules -->
+                <div class="space-y-4">
+                    <a href="/Admin/Prescription" id="n-clinical" data-label="prescriptions appointments scheduling ehr" class="flow-node relative block bg-white border border-dashed border-blue-300 rounded-xl p-3.5">
+                        <span class="absolute -top-2 -right-2 w-5 h-5 rounded-full bg-blue-600 text-white text-[9px] flex items-center justify-center"><i class="fas fa-plus"></i></span>
+                        <div class="flex items-start gap-2.5">
+                            <div class="w-8 h-8 rounded-lg bg-blue-600 text-white flex items-center justify-center text-xs shrink-0"><i class="fas fa-file-medical"></i></div>
+                            <div class="min-w-0">
+                                <p class="text-xs font-semibold text-slate-900">EHR &amp; Prescriptions</p>
+                                <p class="text-[10px] text-slate-500 mt-0.5">Scheduling, templates &amp; tourism</p>
+                            </div>
+                        </div>
+                    </a>
+
+                    <a href="/Admin/Admin/PaymentRequests" id="n-finance" data-label="withdrawals billing subscriptions payouts refunds" class="flow-node relative block bg-white border border-slate-200 rounded-xl p-3.5">
+                        <span class="absolute -top-2 -right-2 w-5 h-5 rounded-full bg-indigo-600 text-white text-[9px] flex items-center justify-center"><i class="fas fa-arrow-up"></i></span>
+                        <div class="flex items-start gap-2.5">
+                            <div class="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center text-xs shrink-0"><i class="fas fa-money-check-alt"></i></div>
+                            <div class="min-w-0">
+                                <p class="text-xs font-semibold text-slate-900">Payouts &amp; Billing</p>
+                                <p class="text-[10px] text-slate-500 mt-0.5">Withdrawals, refunds &amp; Stripe</p>
+                            </div>
+                        </div>
+                    </a>
+
+                    <a href="/Admin/Admin/DataGovernance" id="n-govern" data-label="governance reports audits compliance" class="flow-node block bg-white border border-slate-200 rounded-xl p-3.5">
+                        <div class="flex items-start gap-2.5">
+                            <div class="w-8 h-8 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center text-xs shrink-0"><i class="fas fa-shield-alt"></i></div>
+                            <div class="min-w-0">
+                                <p class="text-xs font-semibold text-slate-900">Audit &amp; Governance</p>
+                                <p class="text-[10px] text-slate-500 mt-0.5">HIPAA logs, reports &amp; access</p>
+                            </div>
+                        </div>
+                    </a>
+                </div>
+
+                <!-- COLUMN 5: Intelligence & Operations Cluster -->
+                <div class="space-y-3">
+                    <a href="/Admin/Admin/DataIntelligence" id="n-intel" data-label="data intelligence analytics" class="flow-node block bg-white border border-slate-200 rounded-xl p-3">
+                        <span class="text-[9px] font-semibold text-slate-400 uppercase tracking-wider">Intelligence</span>
+                        <div class="flex items-center gap-2.5 mt-1">
+                            <div class="w-7 h-7 rounded-lg bg-blue-600 text-white flex items-center justify-center text-xs shrink-0"><i class="fas fa-database"></i></div>
+                            <p class="text-xs font-semibold text-slate-900">Data Intelligence</p>
+                        </div>
+                    </a>
+
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <a href="/Admin/Admin/KnowledgeGraph" id="n-kg" data-label="knowledge graph" class="flow-node block bg-white border border-slate-200 rounded-xl p-2.5">
+                            <span class="text-[9px] font-semibold text-indigo-600 uppercase">Graph</span>
+                            <div class="w-6 h-6 rounded bg-indigo-50 text-indigo-600 flex items-center justify-center text-[10px] my-1.5"><i class="fas fa-atom"></i></div>
+                            <p class="text-[11px] font-semibold text-slate-900 leading-tight">Knowledge Graph</p>
+                        </a>
+                        <a href="/Admin/Reports/MatchAnalytics" id="n-match" data-label="ai matching physician analytics" class="flow-node block bg-white border border-slate-200 rounded-xl p-2.5">
+                            <span class="text-[9px] font-semibold text-emerald-600 uppercase">Matching</span>
+                            <div class="w-6 h-6 rounded bg-emerald-50 text-emerald-600 flex items-center justify-center text-[10px] my-1.5"><i class="fas fa-project-diagram"></i></div>
+                            <p class="text-[11px] font-semibold text-slate-900 leading-tight">AI Matching</p>
+                        </a>
+                    </div>
+
+                    <a href="/Admin/Admin/LivePresence" id="n-presence" data-label="live presence online status" class="flow-node block bg-white border border-slate-200 rounded-xl p-3">
+                        <span class="text-[9px] font-semibold text-slate-400 uppercase tracking-wider">Realtime</span>
+                        <div class="flex items-center justify-between mt-1">
+                            <p class="text-xs font-semibold text-slate-900">Live Presence</p>
+                            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                        </div>
+                    </a>
+                </div>
+
+                <!-- HUB 3: Output Hub -->
+                <div class="flex items-center justify-center">
+                    <div id="hub-out" class="hub-circle w-11 h-11 rounded-full bg-blue-600 text-white flex items-center justify-center">
+                        <i class="fas fa-layer-group text-sm"></i>
+                    </div>
+                </div>
+
+                <!-- COLUMN 6: Unified Portal Output -->
+                <div>
+                    <a href="/Admin/Settings" id="n-output" data-label="settings system configuration" class="flow-node block bg-white border border-slate-200 rounded-xl p-4 relative">
+                        <div class="h-14 rounded-lg bg-blue-600 flex items-center justify-center text-white mb-3">
+                            <i class="fas fa-hospital-user text-xl"></i>
+                        </div>
+                        <p class="text-xs font-semibold text-slate-900 text-center">MedLink Core</p>
+                        <p class="text-[10px] text-slate-500 text-center mt-0.5">Unified System Settings</p>
+                        <span class="absolute -bottom-2 -right-2 w-7 h-7 rounded-full bg-white border border-slate-200 text-blue-600 flex items-center justify-center text-xs"><i class="fas fa-cog"></i></span>
+                    </a>
+                </div>
+
             </div>
-            <h3 class="text-sm font-bold text-slate-900 mb-3">Core Intelligence</h3>
-            <ul class="space-y-3">
-                <li class="flex items-center gap-3 text-sm font-bold text-slate-600">
-                    <div class="w-1.5 h-1.5 rounded-full bg-blue-600"></div>
-                    <a href="/Admin/Index" class="hover:text-blue-600 transition-colors">Analytics Dashboard</a>
-                </li>
-                <li class="flex items-center gap-3 text-sm font-medium text-slate-400 pl-4">
-                    - Live System Monitoring
-                </li>
-                <li class="flex items-center gap-3 text-sm font-medium text-slate-400 pl-4">
-                    - Operational Metrics
-                </li>
+        </div>
+    </div>
+
+    <!-- DIRECTORY VIEW (Clean Corporate Quick-Jump Matrix) -->
+    <div id="directoryView" class="hidden grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+        <div class="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
+            <h3 class="text-xs font-semibold text-slate-900 uppercase tracking-wider flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-blue-600"></span> Core Portals</h3>
+            <ul class="space-y-1.5 text-xs">
+                <li><a href="/" class="flex justify-between py-1.5 px-2.5 rounded-lg hover:bg-slate-50 text-slate-700 font-medium"><span>Public Home</span><span class="font-mono text-slate-400">/</span></a></li>
+                <li><a href="/Dashboard" class="flex justify-between py-1.5 px-2.5 rounded-lg hover:bg-slate-50 text-slate-700 font-medium"><span>Patient Dashboard</span><span class="font-mono text-slate-400">/Dashboard</span></a></li>
+                <li><a href="/Doctor/Doctor/DoctorDashBoard" class="flex justify-between py-1.5 px-2.5 rounded-lg hover:bg-slate-50 text-slate-700 font-medium"><span>Doctor Portal</span><span class="font-mono text-slate-400">/Doctor</span></a></li>
+                <li><a href="/Admin/Admin/Index" class="flex justify-between py-1.5 px-2.5 rounded-lg hover:bg-slate-50 text-slate-700 font-medium"><span>Admin Analytics</span><span class="font-mono text-slate-400">/Admin</span></a></li>
             </ul>
         </div>
-        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 border-slate-100 hover:border-emerald-200 transition-all group">
-            <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
-                <i class="fas fa-users-cog"></i>
-            </div>
-            <h3 class="text-sm font-bold text-slate-900 mb-3">Medical Registries</h3>
-            <ul class="space-y-3">
-                <li class="flex items-center gap-3 text-sm font-bold text-slate-600">
-                    <div class="w-1.5 h-1.5 rounded-full bg-emerald-600"></div>
-                    <a href="/Doctor/Index" class="hover:text-emerald-600 transition-colors">Physician Management</a>
-                </li>
-                <li class="flex items-center gap-3 text-sm font-bold text-slate-600">
-                    <div class="w-1.5 h-1.5 rounded-full bg-emerald-600"></div>
-                    <a href="/Patient/Index" class="hover:text-emerald-600 transition-colors">Patient Diagnostics</a>
-                </li>
+        <div class="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
+            <h3 class="text-xs font-semibold text-slate-900 uppercase tracking-wider flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-emerald-600"></span> Clinical &amp; AI</h3>
+            <ul class="space-y-1.5 text-xs">
+                <li><a href="/Dashboard/AiDoctor" class="flex justify-between py-1.5 px-2.5 rounded-lg hover:bg-slate-50 text-slate-700 font-medium"><span>AI Doctor Triage</span><span class="font-mono text-slate-400">/AiDoctor</span></a></li>
+                <li><a href="/Dashboard/AIDiagnosticLab" class="flex justify-between py-1.5 px-2.5 rounded-lg hover:bg-slate-50 text-slate-700 font-medium"><span>AI Diagnostic Lab</span><span class="font-mono text-slate-400">/AIDiagnosticLab</span></a></li>
+                <li><a href="/Admin/TriageAdmin" class="flex justify-between py-1.5 px-2.5 rounded-lg hover:bg-slate-50 text-slate-700 font-medium"><span>Live Triage Queue</span><span class="font-mono text-slate-400">/TriageAdmin</span></a></li>
+                <li><a href="/Admin/Prescription" class="flex justify-between py-1.5 px-2.5 rounded-lg hover:bg-slate-50 text-slate-700 font-medium"><span>EHR Repository</span><span class="font-mono text-slate-400">/Prescription</span></a></li>
             </ul>
         </div>
-        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 border-slate-100 hover:border-purple-200 transition-all group">
-            <div class="w-10 h-10 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
-                <i class="fas fa-stethoscope"></i>
-            </div>
-            <h3 class="text-sm font-bold text-slate-900 mb-3">Clinical Operations</h3>
-            <ul class="space-y-3">
-                <li class="flex items-center gap-3 text-sm font-bold text-slate-600">
-                    <div class="w-1.5 h-1.5 rounded-full bg-purple-600"></div>
-                    <a href="/Appointment/Index" class="hover:text-purple-600 transition-colors">Scheduling & Itinerary</a>
-                </li>
-                <li class="flex items-center gap-3 text-sm font-bold text-slate-600">
-                    <div class="w-1.5 h-1.5 rounded-full bg-purple-600"></div>
-                    <a href="/Prescription/Index" class="hover:text-purple-600 transition-colors">Medical Repository</a>
-                </li>
+        <div class="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
+            <h3 class="text-xs font-semibold text-slate-900 uppercase tracking-wider flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-indigo-600"></span> Operations &amp; Finance</h3>
+            <ul class="space-y-1.5 text-xs">
+                <li><a href="/Admin/Admin/PaymentRequests" class="flex justify-between py-1.5 px-2.5 rounded-lg hover:bg-slate-50 text-slate-700 font-medium"><span>Withdrawals &amp; Refunds</span><span class="font-mono text-slate-400">/PaymentRequests</span></a></li>
+                <li><a href="/Admin/Billing" class="flex justify-between py-1.5 px-2.5 rounded-lg hover:bg-slate-50 text-slate-700 font-medium"><span>Billing &amp; Invoices</span><span class="font-mono text-slate-400">/Billing</span></a></li>
+                <li><a href="/Admin/Pharmacy/Index" class="flex justify-between py-1.5 px-2.5 rounded-lg hover:bg-slate-50 text-slate-700 font-medium"><span>Pharmacy Control</span><span class="font-mono text-slate-400">/Pharmacy</span></a></li>
+                <li><a href="/Admin/Laboratories" class="flex justify-between py-1.5 px-2.5 rounded-lg hover:bg-slate-50 text-slate-700 font-medium"><span>Laboratories</span><span class="font-mono text-slate-400">/Laboratories</span></a></li>
             </ul>
         </div>
-        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 border-slate-100 hover:border-amber-200 transition-all group">
-            <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
-                <i class="fas fa-file-invoice-dollar"></i>
-            </div>
-            <h3 class="text-sm font-bold text-slate-900 mb-3">Financials & Billing</h3>
-            <ul class="space-y-3">
-                <li class="flex items-center gap-3 text-sm font-bold text-slate-600">
-                    <div class="w-1.5 h-1.5 rounded-full bg-amber-600"></div>
-                    <a href="/Billing/Index" class="hover:text-amber-600 transition-colors">Billing Ledger</a>
-                </li>
-                <li class="flex items-center gap-3 text-sm font-medium text-slate-400 pl-4">
-                    - Insurance Tracking
-                </li>
-            </ul>
-        </div>
-        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 border-slate-100 hover:border-slate-300 transition-all group">
-            <div class="w-10 h-10 rounded-xl bg-slate-50 text-slate-600 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
-                <i class="fas fa-user-circle"></i>
-            </div>
-            <h3 class="text-sm font-bold text-slate-900 mb-3">Administrative</h3>
-            <ul class="space-y-3">
-                <li class="flex items-center gap-3 text-sm font-bold text-slate-600">
-                    <div class="w-1.5 h-1.5 rounded-full bg-slate-600"></div>
-                    <a href="/Admin/Profile" class="hover:text-slate-600 transition-colors">Admin Settings</a>
-                </li>
-                <li class="flex items-center gap-3 text-sm font-bold text-slate-600">
-                    <div class="w-1.5 h-1.5 rounded-full bg-slate-600"></div>
-                    <a href="/Admin/Sitemap" class="hover:text-slate-600 transition-colors">Portal Sitemap</a>
-                </li>
+        <div class="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
+            <h3 class="text-xs font-semibold text-slate-900 uppercase tracking-wider flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-slate-900"></span> Intelligence &amp; Governance</h3>
+            <ul class="space-y-1.5 text-xs">
+                <li><a href="/Admin/Admin/DataIntelligence" class="flex justify-between py-1.5 px-2.5 rounded-lg hover:bg-slate-50 text-slate-700 font-medium"><span>Data Intelligence</span><span class="font-mono text-slate-400">/DataIntelligence</span></a></li>
+                <li><a href="/Admin/Admin/KnowledgeGraph" class="flex justify-between py-1.5 px-2.5 rounded-lg hover:bg-slate-50 text-slate-700 font-medium"><span>Knowledge Graph</span><span class="font-mono text-slate-400">/KnowledgeGraph</span></a></li>
+                <li><a href="/Admin/Admin/DataGovernance" class="flex justify-between py-1.5 px-2.5 rounded-lg hover:bg-slate-50 text-slate-700 font-medium"><span>Data Governance</span><span class="font-mono text-slate-400">/DataGovernance</span></a></li>
+                <li><a href="/Admin/Admin/LivePresence" class="flex justify-between py-1.5 px-2.5 rounded-lg hover:bg-slate-50 text-slate-700 font-medium"><span>Live Presence</span><span class="font-mono text-slate-400">/LivePresence</span></a></li>
             </ul>
         </div>
     </div>
 </div>
 
+@section Scripts {
+    <script>
+        function setView(mode, btn) {
+            document.querySelectorAll('.view-btn').forEach(b => {
+                b.className = 'view-btn px-3 py-1.5 rounded-md text-xs font-semibold text-slate-600 hover:text-slate-900 border border-transparent';
+            });
+            btn.className = 'view-btn px-3 py-1.5 rounded-md text-xs font-semibold bg-white text-slate-900 border border-slate-200';
+
+            const flow = document.getElementById('flowView');
+            const dir = document.getElementById('directoryView');
+            if (mode === 'flow') {
+                flow.classList.remove('hidden');
+                dir.classList.add('hidden');
+                drawConnectors();
+            } else {
+                flow.classList.add('hidden');
+                dir.classList.remove('hidden');
+            }
+        }
+
+        function filterSitemapNodes(q) {
+            const query = (q || '').trim().toLowerCase();
+            document.querySelectorAll('.flow-node').forEach(el => {
+                const label = (el.dataset.label || el.textContent || '').toLowerCase();
+                el.style.opacity = (!query || label.includes(query)) ? '1' : '0.25';
+            });
+        }
+
+        function drawConnectors() {
+            const svg = document.getElementById('flowSvg');
+            const stage = document.getElementById('flowStage');
+            if (!svg || !stage) return;
+
+            const rect = stage.getBoundingClientRect();
+            svg.setAttribute('viewBox', `0 0 ${rect.width} ${rect.height}`);
+            svg.innerHTML = '';
+
+            const pt = (id, side) => {
+                const el = document.getElementById(id);
+                if (!el) return null;
+                const r = el.getBoundingClientRect();
+                const x = (side === 'right' ? r.right : (side === 'left' ? r.left : r.left + r.width / 2)) - rect.left;
+                const y = (r.top + r.height / 2) - rect.top;
+                return { x, y };
+            };
+
+            const curve = (fromId, toId, color = '#94A3B8', dashed = false, width = 1.5) => {
+                const a = pt(fromId, 'right');
+                const b = pt(toId, 'left');
+                if (!a || !b) return;
+                const dx = Math.abs(b.x - a.x) * 0.55;
+                const d = `M ${a.x} ${a.y} C ${a.x + dx} ${a.y}, ${b.x - dx} ${b.y}, ${b.x} ${b.y}`;
+                const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                path.setAttribute('d', d);
+                path.setAttribute('fill', 'none');
+                path.setAttribute('stroke', color);
+                path.setAttribute('stroke-width', width);
+                if (dashed) path.setAttribute('stroke-dasharray', '4 4');
+                svg.appendChild(path);
+
+                const dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+                dot.setAttribute('cx', b.x);
+                dot.setAttribute('cy', b.y);
+                dot.setAttribute('r', '2.5');
+                dot.setAttribute('fill', color);
+                svg.appendChild(dot);
+            };
+
+            // Entry -> Hub 1
+            ['n-public', 'n-auth', 'n-patient', 'n-doctor', 'n-admin'].forEach(id => curve(id, 'hub-auth', '#93C5FD'));
+            // Hub 1 -> Core Engines
+            ['n-ai', 'n-telemed', 'n-fulfill'].forEach(id => curve('hub-auth', id, '#CBD5E1'));
+            // Core Engines -> Hub 2
+            ['n-ai', 'n-telemed', 'n-fulfill'].forEach(id => curve(id, 'hub-router', '#CBD5E1'));
+            // Hub 2 -> Pills
+            curve('hub-router', 'pill-clinical', '#2563EB', false, 2);
+            curve('hub-router', 'pill-finance', '#4F46E5', false, 2);
+            curve('hub-router', 'pill-govern', '#94A3B8', false, 1.5);
+            // Pills -> Domain Modules
+            curve('pill-clinical', 'n-clinical', '#2563EB', false, 1.75);
+            curve('pill-finance', 'n-finance', '#4F46E5', false, 1.75);
+            curve('pill-govern', 'n-govern', '#94A3B8', true, 1.5);
+            // Domain -> Intelligence Cluster
+            curve('n-clinical', 'n-intel', '#93C5FD');
+            curve('n-finance', 'n-kg', '#A5B4FC');
+            curve('n-finance', 'n-match', '#6EE7B7');
+            curve('n-govern', 'n-presence', '#CBD5E1', true);
+            // Cluster -> Hub 3 -> Output
+            ['n-intel', 'n-kg', 'n-match', 'n-presence'].forEach(id => curve(id, 'hub-out', '#CBD5E1'));
+            curve('hub-out', 'n-output', '#2563EB', false, 2);
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            drawConnectors();
+            window.addEventListener('resize', drawConnectors);
+        });
+    </script>
+}

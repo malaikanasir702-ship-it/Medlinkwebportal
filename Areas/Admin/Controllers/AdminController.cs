@@ -407,6 +407,305 @@ namespace MedLinkPortal.Areas.Admin.Controllers
             });
         }
 
+        // ── ENTERPRISE COMPANY REVENUE LEDGER ─────────────────────────────────────
+
+        [HttpGet]
+        public async Task<IActionResult> Revenue(string period = "all", DateTime? from = null, DateTime? to = null, string channel = "all")
+        {
+            var model = await BuildCompanyRevenueAsync(period, from, to, channel);
+            return View(model);
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> ExportRevenueCsv(string period = "all", DateTime? from = null, DateTime? to = null, string channel = "all")
+        {
+            var model = await BuildCompanyRevenueAsync(period, from, to, channel);
+            var sb = new System.Text.StringBuilder();
+            sb.AppendLine("Date,Channel,Reference,Party,GrossAmountPKR,CommissionRate,CompanyEarningPKR,Status");
+
+            string CsvEsc(string? val) => "\"" + (val ?? "").Replace("\"", "\"\"") + "\"";
+
+            foreach (var item in model.Ledger)
+            {
+                sb.AppendLine(string.Join(",",
+                    CsvEsc(item.Date.ToString("yyyy-MM-dd HH:mm")),
+                    CsvEsc(item.Channel),
+                    CsvEsc(item.Reference),
+                    CsvEsc(item.Party),
+                    item.GrossAmount.ToString("F2", System.Globalization.CultureInfo.InvariantCulture),
+                    CsvEsc(item.CommissionRate),
+                    item.CompanyEarning.ToString("F2", System.Globalization.CultureInfo.InvariantCulture),
+                    CsvEsc(item.Status)));
+            }
+
+            var bytes = System.Text.Encoding.UTF8.GetBytes(sb.ToString());
+            var fileName = $"MedLink_Company_Revenue_{model.Period}_{DateTime.UtcNow:yyyyMMdd}.csv";
+            return File(bytes, "text/csv; charset=utf-8", fileName);
+        }
+
+        private async Task<CompanyRevenueViewModel> BuildCompanyRevenueAsync(string period, DateTime? from, DateTime? to, string channel)
+        {
+            var normalizedPeriod = (period ?? "all").Trim().ToLowerInvariant();
+            var normalizedChannel = string.IsNullOrWhiteSpace(channel) ? "all" : channel.Trim().ToLowerInvariant();
+
+            var now = DateTime.UtcNow;
+            DateTime? startDate = from?.Date;
+            DateTime? endDate = to?.Date.AddDays(1).AddTicks(-1);
+
+            if (!startDate.HasValue && !endDate.HasValue)
+            {
+                switch (normalizedPeriod)
+                {
+                    case "weekly":
+                        startDate = now.Date.AddDays(-6);
+                        endDate = now.Date.AddDays(1).AddTicks(-1);
+                        break;
+                    case "monthly":
+                        startDate = now.Date.AddDays(-29);
+                        endDate = now.Date.AddDays(1).AddTicks(-1);
+                        break;
+                    case "yearly":
+                        startDate = new DateTime(now.Year, now.Month, 1).AddMonths(-11);
+                        endDate = now.Date.AddDays(1).AddTicks(-1);
+                        break;
+                    default:
+                        normalizedPeriod = "all";
+                        break;
+                }
+            }
+            else
+            {
+                normalizedPeriod = "custom";
+            }
+
+            bool InRange(DateTime dt)
+            {
+                if (startDate.HasValue && dt < startDate.Value) return false;
+                if (endDate.HasValue && dt > endDate.Value) return false;
+                return true;
+            }
+
+            var ledger = new List<RevenueLedgerItem>();
+
+            // 1. Doctor Consultations (WalletTransactions EARNING platform fee) & Withdrawal 2% Fees
+            var walletTxs = await _context.WalletTransactions
+                .Include(w => w.Doctor)
+                .AsNoTracking()
+                .ToListAsync();
+
+            foreach (var tx in walletTxs.Where(w => InRange(w.TransactionDate)))
+            {
+                if (tx.TransactionType == "EARNING")
+                {
+                    var fee = tx.PlatformFee > 0 ? tx.PlatformFee : Math.Max(0m, tx.Amount - tx.NetAmount);
+                    if (fee <= 0 && tx.Amount > 0)
+                    {
+                        // Fallback if PlatformFee wasn't populated separately (15% default consultation commission)
+                        fee = Math.Round(tx.Amount * 0.15m, 2);
+                    }
+                    if (fee > 0)
+                    {
+                        var pct = tx.Amount > 0 ? Math.Round((fee / tx.Amount) * 100m, 1) : 15m;
+                        ledger.Add(new RevenueLedgerItem
+                        {
+                            Date = tx.TransactionDate,
+                            Channel = "Doctor Consultation",
+                            ChannelKey = "consultation",
+                            Reference = tx.AppointmentId.HasValue ? $"APPT-{tx.AppointmentId}" : $"TX-{tx.Id}",
+                            Party = tx.Doctor?.FullName ?? tx.Doctor?.Email ?? "Physician",
+                            GrossAmount = tx.Amount,
+                            CommissionRate = $"{pct}%",
+                            CompanyEarning = fee,
+                            Status = tx.Status
+                        });
+                    }
+                }
+                else if (tx.TransactionType == "WITHDRAWAL" && tx.Status == "Approved" && tx.PlatformFee > 0)
+                {
+                    ledger.Add(new RevenueLedgerItem
+                    {
+                        Date = tx.ProcessedDate ?? tx.TransactionDate,
+                        Channel = "Withdrawal Fee",
+                        ChannelKey = "withdrawal",
+                        Reference = $"WDR-{tx.Id}",
+                        Party = tx.Doctor?.FullName ?? tx.Doctor?.Email ?? "Physician",
+                        GrossAmount = tx.Amount,
+                        CommissionRate = "2%",
+                        CompanyEarning = tx.PlatformFee,
+                        Status = "Completed"
+                    });
+                }
+            }
+
+            // 2. Live Triage Sessions (40% Platform Share)
+            var triageSessions = await _context.TriageSessions
+                .AsNoTracking()
+                .ToListAsync();
+
+            foreach (var ts in triageSessions.Where(s => InRange(s.CreatedAt) && s.PlatformShare > 0))
+            {
+                ledger.Add(new RevenueLedgerItem
+                {
+                    Date = ts.EndedAt ?? ts.CreatedAt,
+                    Channel = "Live Triage",
+                    ChannelKey = "triage",
+                    Reference = $"TRIAGE-{ts.Id}",
+                    Party = $"Req #{ts.TriageRequestId}",
+                    GrossAmount = ts.TotalRevenue,
+                    CommissionRate = "40%",
+                    CompanyEarning = ts.PlatformShare,
+                    Status = ts.DoctorPaid ? "Settled" : "Completed"
+                });
+            }
+
+            // 3. Subscriptions (Doctor Subscriptions vs AI / Pro Subscriptions)
+            var subs = await _context.DoctorSubscriptions
+                .Include(s => s.Plan)
+                .Include(s => s.DoctorUser)
+                .AsNoTracking()
+                .ToListAsync();
+
+            foreach (var sub in subs.Where(s => InRange(s.PurchaseDate) && s.Plan != null && s.Plan.Price > 0))
+            {
+                var planName = sub.Plan!.Name ?? "Subscription";
+                var isAiPlan = planName.Contains("AI", StringComparison.OrdinalIgnoreCase)
+                            || planName.Contains("Pro", StringComparison.OrdinalIgnoreCase)
+                            || planName.Contains("Premium", StringComparison.OrdinalIgnoreCase)
+                            || planName.Contains("Enterprise", StringComparison.OrdinalIgnoreCase);
+
+                ledger.Add(new RevenueLedgerItem
+                {
+                    Date = sub.PurchaseDate,
+                    Channel = isAiPlan ? "AI Subscription" : "Doctor Subscription",
+                    ChannelKey = isAiPlan ? "ai_subscription" : "subscription",
+                    Reference = $"SUB-{sub.Id} ({planName})",
+                    Party = sub.DoctorUser?.FullName ?? sub.DoctorUser?.Email ?? "Subscriber",
+                    GrossAmount = sub.Plan.Price,
+                    CommissionRate = "100%",
+                    CompanyEarning = sub.Plan.Price,
+                    Status = sub.IsActive ? "Active" : "Expired"
+                });
+            }
+
+            // 4. Lab Bookings (10% Company Commission)
+            var labBookings = await _context.LabBookings
+                .Include(b => b.Laboratory)
+                .Include(b => b.BookingItems)
+                    .ThenInclude(i => i.MedicalTest)
+                .AsNoTracking()
+                .ToListAsync();
+
+            foreach (var lb in labBookings.Where(b => InRange(b.BookingDate)))
+            {
+                var gross = lb.BookingItems?.Sum(i => i.MedicalTest != null ? i.MedicalTest.Price : 0m) ?? 0m;
+                if (gross <= 0) continue;
+                var commission = Math.Round(gross * 0.10m, 2);
+
+                ledger.Add(new RevenueLedgerItem
+                {
+                    Date = lb.BookingDate,
+                    Channel = "Lab Diagnostics",
+                    ChannelKey = "lab",
+                    Reference = $"LAB-{lb.Id}",
+                    Party = lb.Laboratory?.Name ?? "Diagnostic Lab",
+                    GrossAmount = gross,
+                    CommissionRate = "10%",
+                    CompanyEarning = commission,
+                    Status = lb.Status.ToString()
+                });
+            }
+
+            // 5. Pharmacy Orders (10% Company Commission, excluding Cancelled)
+            var pharmacyOrders = await _context.PharmacyOrders
+                .Include(o => o.Patient)
+                .AsNoTracking()
+                .Where(o => o.Status != PharmacyOrderStatus.Cancelled)
+                .ToListAsync();
+
+            foreach (var po in pharmacyOrders.Where(o => InRange(o.CreatedAt) && o.TotalAmount > 0))
+            {
+                var commission = Math.Round(po.TotalAmount * 0.10m, 2);
+                ledger.Add(new RevenueLedgerItem
+                {
+                    Date = po.CreatedAt,
+                    Channel = "Pharmacy Orders",
+                    ChannelKey = "pharmacy",
+                    Reference = $"PHM-{po.Id}",
+                    Party = po.Patient?.FullName ?? po.Patient?.Email ?? "Patient Order",
+                    GrossAmount = po.TotalAmount,
+                    CommissionRate = "10%",
+                    CompanyEarning = commission,
+                    Status = po.Status.ToString()
+                });
+            }
+
+            // Compute channel totals before optional channel filter
+            var vm = new CompanyRevenueViewModel
+            {
+                Period = normalizedPeriod,
+                FromDate = from,
+                ToDate = to,
+                SelectedChannel = normalizedChannel,
+
+                ConsultationFeeRevenue = ledger.Where(x => x.ChannelKey == "consultation").Sum(x => x.CompanyEarning),
+                ConsultationCount = ledger.Count(x => x.ChannelKey == "consultation"),
+
+                TriageRevenue = ledger.Where(x => x.ChannelKey == "triage").Sum(x => x.CompanyEarning),
+                TriageCount = ledger.Count(x => x.ChannelKey == "triage"),
+
+                SubscriptionRevenue = ledger.Where(x => x.ChannelKey == "subscription").Sum(x => x.CompanyEarning),
+                SubscriptionCount = ledger.Count(x => x.ChannelKey == "subscription"),
+
+                AiSubscriptionRevenue = ledger.Where(x => x.ChannelKey == "ai_subscription").Sum(x => x.CompanyEarning),
+                AiSubscriptionCount = ledger.Count(x => x.ChannelKey == "ai_subscription"),
+
+                LabCommissionRevenue = ledger.Where(x => x.ChannelKey == "lab").Sum(x => x.CompanyEarning),
+                LabGrossVolume = ledger.Where(x => x.ChannelKey == "lab").Sum(x => x.GrossAmount),
+                LabCount = ledger.Count(x => x.ChannelKey == "lab"),
+
+                PharmacyCommissionRevenue = ledger.Where(x => x.ChannelKey == "pharmacy").Sum(x => x.CompanyEarning),
+                PharmacyGrossVolume = ledger.Where(x => x.ChannelKey == "pharmacy").Sum(x => x.GrossAmount),
+                PharmacyCount = ledger.Count(x => x.ChannelKey == "pharmacy"),
+
+                WithdrawalFeeRevenue = ledger.Where(x => x.ChannelKey == "withdrawal").Sum(x => x.CompanyEarning),
+                WithdrawalCount = ledger.Count(x => x.ChannelKey == "withdrawal")
+            };
+
+            var filteredLedger = normalizedChannel == "all"
+                ? ledger
+                : ledger.Where(x => x.ChannelKey == normalizedChannel).ToList();
+
+            filteredLedger = filteredLedger.OrderByDescending(x => x.Date).ToList();
+
+            vm.Ledger = filteredLedger;
+            vm.TotalCompanyRevenue = filteredLedger.Sum(x => x.CompanyEarning);
+            vm.TotalGrossVolume = filteredLedger.Sum(x => x.GrossAmount);
+            vm.TotalTransactions = filteredLedger.Count;
+
+            // Build Trend Series (by day for weekly/monthly, by month for yearly/all)
+            if (normalizedPeriod == "weekly" || normalizedPeriod == "monthly")
+            {
+                int days = normalizedPeriod == "weekly" ? 7 : 30;
+                for (int i = days - 1; i >= 0; i--)
+                {
+                    var d = now.Date.AddDays(-i);
+                    vm.TrendLabels.Add(d.ToString("dd MMM"));
+                    vm.TrendValues.Add(filteredLedger.Where(x => x.Date.Date == d).Sum(x => x.CompanyEarning));
+                }
+            }
+            else
+            {
+                for (int i = 11; i >= 0; i--)
+                {
+                    var m = new DateTime(now.Year, now.Month, 1).AddMonths(-i);
+                    vm.TrendLabels.Add(m.ToString("MMM yy"));
+                    vm.TrendValues.Add(filteredLedger.Where(x => x.Date.Year == m.Year && x.Date.Month == m.Month).Sum(x => x.CompanyEarning));
+                }
+            }
+
+            return vm;
+        }
+
         // ── ENTERPRISE AI INTELLIGENCE ──────────────────────────────────────────
 
         [HttpGet]

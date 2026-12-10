@@ -14,71 +14,66 @@
     var searchQuery = (string)(ViewBag.SearchQuery ?? "");
 }
 
-<div class="p-6 lg:p-8 space-y-6">
+<div class="space-y-5">
     <!-- Header -->
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div class="bg-white border border-slate-200 rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-            <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-2xl bg-amber-500/10 text-amber-600 flex items-center justify-center">
-                    <i class="fas fa-bolt text-lg"></i>
-                </div>
-                <div>
-                    <h1 class="text-2xl font-bold text-slate-900">Live Triage Records</h1>
-                    <p class="text-sm text-slate-500">Complete patient triage history, assigned doctors, session duration &amp; status</p>
-                </div>
+            <div class="flex items-center gap-2 mb-1">
+                <i class="fas fa-bolt text-amber-500 text-xs"></i>
+                <span class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Admin &middot; Live Triage</span>
             </div>
+            <h1 class="text-xl font-semibold text-slate-900 tracking-tight">Live Triage Records</h1>
+            <p class="text-xs text-slate-500 mt-0.5">Complete patient triage history, assigned doctors, session duration &amp; status</p>
         </div>
-        <div class="flex items-center gap-3">
-            <a asp-action="Sessions" class="inline-flex items-center gap-2 bg-blue-600 text-white px-4 py-2.5 rounded-xl text-sm font-semibold hover:bg-blue-700 transition-colors shadow-sm">
-                <i class="fas fa-coins"></i>
-                <span>Revenue Sessions</span>
-            </a>
-        </div>
+        <a asp-action="Sessions" class="inline-flex items-center gap-2 bg-slate-900 text-white px-4 py-2 rounded-lg text-xs font-semibold hover:bg-slate-800 transition-colors shrink-0 whitespace-nowrap">
+            <i class="fas fa-coins text-[11px]"></i>
+            <span>Revenue Sessions</span>
+        </a>
     </div>
 
     <!-- Summary Stats -->
-    <div class="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-7 gap-4">
-        <div class="bg-white border border-slate-100 rounded-2xl p-4 shadow-sm">
-            <p class="text-[11px] text-slate-400 font-semibold uppercase tracking-wider">Total Requests</p>
-            <p class="text-2xl font-bold text-slate-900 mt-1">@allTotal</p>
+    <div class="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-7 gap-3">
+        <div class="bg-white border border-slate-200 rounded-xl p-4">
+            <p class="text-[10px] text-slate-500 font-semibold uppercase tracking-wider">Total Requests</p>
+            <p class="text-xl font-semibold text-slate-900 mt-1.5 tabular-nums">@allTotal</p>
         </div>
-        <div class="bg-white border border-yellow-100 rounded-2xl p-4 shadow-sm">
-            <p class="text-[11px] text-yellow-600 font-semibold uppercase tracking-wider">Pending / Escalated</p>
-            <p class="text-2xl font-bold text-yellow-700 mt-1">@allPending</p>
+        <div class="bg-white border border-slate-200 rounded-xl p-4">
+            <p class="text-[10px] text-slate-500 font-semibold uppercase tracking-wider">Pending</p>
+            <p class="text-xl font-semibold text-amber-700 mt-1.5 tabular-nums">@allPending</p>
         </div>
-        <div class="bg-white border border-blue-100 rounded-2xl p-4 shadow-sm">
-            <p class="text-[11px] text-blue-600 font-semibold uppercase tracking-wider">Active / Assigned</p>
-            <p class="text-2xl font-bold text-blue-700 mt-1">@allAssigned</p>
+        <div class="bg-white border border-slate-200 rounded-xl p-4">
+            <p class="text-[10px] text-slate-500 font-semibold uppercase tracking-wider">Active</p>
+            <p class="text-xl font-semibold text-blue-700 mt-1.5 tabular-nums">@allAssigned</p>
         </div>
-        <div class="bg-white border border-green-100 rounded-2xl p-4 shadow-sm">
-            <p class="text-[11px] text-green-600 font-semibold uppercase tracking-wider">Completed</p>
-            <p class="text-2xl font-bold text-green-700 mt-1">@allCompleted</p>
+        <div class="bg-white border border-slate-200 rounded-xl p-4">
+            <p class="text-[10px] text-slate-500 font-semibold uppercase tracking-wider">Completed</p>
+            <p class="text-xl font-semibold text-emerald-700 mt-1.5 tabular-nums">@allCompleted</p>
         </div>
-        <div class="bg-white border border-red-100 rounded-2xl p-4 shadow-sm">
-            <p class="text-[11px] text-red-600 font-semibold uppercase tracking-wider">No Doctor</p>
-            <p class="text-2xl font-bold text-red-700 mt-1">@allNoDoctor</p>
+        <div class="bg-white border border-slate-200 rounded-xl p-4">
+            <p class="text-[10px] text-slate-500 font-semibold uppercase tracking-wider">No Doctor</p>
+            <p class="text-xl font-semibold text-rose-700 mt-1.5 tabular-nums">@allNoDoctor</p>
         </div>
-        <div class="bg-white border border-indigo-100 rounded-2xl p-4 shadow-sm">
-            <p class="text-[11px] text-indigo-600 font-semibold uppercase tracking-wider">Avg Duration</p>
-            <p class="text-2xl font-bold text-indigo-700 mt-1">@avgDuration <span class="text-xs font-medium">min</span></p>
+        <div class="bg-white border border-slate-200 rounded-xl p-4">
+            <p class="text-[10px] text-slate-500 font-semibold uppercase tracking-wider">Avg Duration</p>
+            <p class="text-xl font-semibold text-slate-900 mt-1.5 tabular-nums">@avgDuration <span class="text-xs font-medium text-slate-500">min</span></p>
         </div>
-        <div class="bg-white border border-emerald-100 rounded-2xl p-4 shadow-sm">
-            <p class="text-[11px] text-emerald-600 font-semibold uppercase tracking-wider">Total Revenue</p>
-            <p class="text-2xl font-bold text-emerald-700 mt-1">PKR @totalRevenue.ToString("N0")</p>
+        <div class="bg-slate-900 border border-slate-900 rounded-xl p-4">
+            <p class="text-[10px] text-slate-400 font-semibold uppercase tracking-wider">Total Revenue</p>
+            <p class="text-xl font-semibold text-white mt-1.5 tabular-nums">PKR @totalRevenue.ToString("N0")</p>
         </div>
     </div>
 
     <!-- Search & Filter Bar -->
-    <form method="get" asp-action="Index" class="bg-white border border-slate-100 rounded-2xl p-4 shadow-sm flex flex-col md:flex-row gap-3 items-stretch md:items-center">
+    <form method="get" asp-action="Index" class="bg-white border border-slate-200 rounded-xl p-4 flex flex-col md:flex-row gap-3 items-stretch md:items-center">
         <div class="relative flex-1">
-            <i class="fas fa-search absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+            <i class="fas fa-search absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
             <input type="text"
                    name="search"
                    value="@searchQuery"
                    placeholder="Search by patient name, email, doctor name, symptoms or session ID..."
-                   class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                   class="w-full pl-9 pr-4 py-2 rounded-lg border border-slate-200 bg-slate-50 text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-slate-900" />
         </div>
-        <select name="status" class="px-4 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+        <select name="status" class="px-3.5 py-2 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 bg-white focus:outline-none focus:border-slate-900">
             <option value="" selected="@(string.IsNullOrEmpty(selectedStatus))">All Statuses</option>
             <option value="Pending" selected="@(selectedStatus == "Pending")">Pending</option>
             <option value="Escalated" selected="@(selectedStatus == "Escalated")">Escalated</option>
@@ -87,34 +82,34 @@
             <option value="NoDoctorAvailable" selected="@(selectedStatus == "NoDoctorAvailable")">No Doctor Available</option>
             <option value="Expired" selected="@(selectedStatus == "Expired")">Expired</option>
         </select>
-        <button type="submit" class="px-5 py-2.5 bg-black text-white rounded-xl text-sm font-semibold hover:bg-slate-800 transition-colors">
+        <button type="submit" class="px-4 py-2 bg-slate-900 text-white rounded-lg text-xs font-semibold hover:bg-slate-800 transition-colors">
             Filter
         </button>
         @if (!string.IsNullOrEmpty(selectedStatus) || !string.IsNullOrEmpty(searchQuery))
         {
-            <a asp-action="Index" class="px-4 py-2.5 border border-slate-200 text-slate-600 rounded-xl text-sm font-semibold hover:bg-slate-50 text-center">
+            <a asp-action="Index" class="px-4 py-2 border border-slate-200 text-slate-600 rounded-lg text-xs font-semibold hover:bg-slate-50 text-center">
                 Reset
             </a>
         }
     </form>
 
     <!-- Detailed Table -->
-    <div class="bg-white rounded-2xl border border-slate-100 overflow-hidden shadow-sm">
+    <div class="bg-white rounded-xl border border-slate-200 overflow-hidden">
         <div class="overflow-x-auto">
-            <table class="w-full text-sm">
-                <thead class="bg-slate-50 border-b border-slate-100">
-                    <tr>
-                        <th class="text-left px-4 py-3.5 font-semibold text-slate-600">Session / Date</th>
-                        <th class="text-left px-4 py-3.5 font-semibold text-slate-600">Patient</th>
-                        <th class="text-left px-4 py-3.5 font-semibold text-slate-600">Doctor</th>
-                        <th class="text-left px-4 py-3.5 font-semibold text-slate-600">Symptoms &amp; Priority</th>
-                        <th class="text-center px-4 py-3.5 font-semibold text-slate-600">Triage Duration</th>
-                        <th class="text-center px-4 py-3.5 font-semibold text-slate-600">Status</th>
-                        <th class="text-right px-4 py-3.5 font-semibold text-slate-600">Revenue</th>
-                        <th class="text-right px-4 py-3.5 font-semibold text-slate-600">Action</th>
+            <table class="w-full text-left border-collapse">
+                <thead class="bg-slate-50 border-b border-slate-200">
+                    <tr class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+                        <th class="px-4 py-3">Session / Date</th>
+                        <th class="px-4 py-3">Patient</th>
+                        <th class="px-4 py-3">Doctor</th>
+                        <th class="px-4 py-3">Symptoms &amp; Priority</th>
+                        <th class="px-4 py-3 text-center">Duration</th>
+                        <th class="px-4 py-3 text-center">Status</th>
+                        <th class="px-4 py-3 text-right">Revenue</th>
+                        <th class="px-4 py-3 text-right">Action</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-slate-100">
+                <tbody class="divide-y divide-slate-200 text-xs">
                     @foreach (var req in Model)
                     {
                         var statusBadge = req.Status switch

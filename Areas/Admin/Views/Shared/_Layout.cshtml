@@ -235,6 +235,7 @@
             var isTriage = currentController == "TriageAdmin";
             var isPrescriptions = currentController == "Prescription";
             var isBilling = currentController == "Billing";
+            var isRevenue = currentController == "Admin" && currentAction == "Revenue";
             var isSubscriptions = currentController == "Subscription";
             var isWithdrawals = currentController == "Admin" && currentAction == "PaymentRequests";
             var isLivePresence = currentController == "Admin" && currentAction == "LivePresence";
@@ -321,6 +322,10 @@
                         <a href="@Url.Action("Index", "Billing")" class="@navCls(isBilling)">
                             <i class="fas fa-file-invoice-dollar @iconCls(isBilling)"></i>
                             <span class="text-nowrap">Billing</span>
+                        </a>
+                        <a href="@Url.Action("Revenue", "Admin")" class="@navCls(isRevenue)">
+                            <i class="fas fa-coins @iconCls(isRevenue)"></i>
+                            <span class="text-nowrap">Company Revenue</span>
                         </a>
                         <a href="@Url.Action("Index", "Subscription")" class="@navCls(isSubscriptions)">
                             <i class="fas fa-crown @iconCls(isSubscriptions)"></i>

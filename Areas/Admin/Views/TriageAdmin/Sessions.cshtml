@@ -4,14 +4,14 @@
     Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
 }
 
-<div class="p-6 lg:p-8 space-y-6">
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+<div class="space-y-5">
+    <div class="bg-white border border-slate-200 rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-            <h1 class="text-2xl font-bold text-slate-900">Triage Revenue Sessions</h1>
-            <p class="text-sm text-slate-500 mt-1">Completed triage consultations with patient, doctor, duration &amp; revenue split</p>
+            <h1 class="text-xl font-semibold text-slate-900 tracking-tight">Triage Revenue Sessions</h1>
+            <p class="text-xs text-slate-500 mt-0.5">Completed triage consultations with patient, doctor, duration &amp; revenue split</p>
         </div>
-        <a asp-action="Index" class="inline-flex items-center gap-2 border border-slate-200 bg-white text-slate-700 px-4 py-2.5 rounded-xl text-sm font-semibold hover:bg-slate-50 transition-colors">
-            <i class="fas fa-arrow-left"></i>
+        <a asp-action="Index" class="inline-flex items-center gap-2 border border-slate-300 bg-white text-slate-700 px-4 py-2 rounded-lg text-xs font-semibold hover:bg-slate-50 transition-colors shrink-0 whitespace-nowrap">
+            <i class="fas fa-arrow-left text-[11px]"></i>
             <span>All Triage Records</span>
         </a>
     </div>
@@ -24,41 +24,41 @@
     }
 
     <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div class="bg-white border border-slate-100 rounded-2xl p-5 shadow-sm">
-            <p class="text-xs text-slate-400 font-semibold uppercase tracking-wider mb-1">Total Revenue</p>
-            <p class="text-2xl font-bold text-slate-900">PKR @totalRevenue.ToString("N0")</p>
+        <div class="bg-white border border-slate-200 rounded-xl p-5">
+            <p class="text-[11px] text-slate-500 font-semibold uppercase tracking-wider mb-1">Total Revenue</p>
+            <p class="text-2xl font-semibold text-slate-900 tabular-nums">PKR @totalRevenue.ToString("N0")</p>
         </div>
-        <div class="bg-white border border-green-100 rounded-2xl p-5 shadow-sm">
-            <p class="text-xs text-green-600 font-semibold uppercase tracking-wider mb-1">Doctor Earnings (60%)</p>
-            <p class="text-2xl font-bold text-green-700">PKR @totalDoctorShare.ToString("N0")</p>
+        <div class="bg-white border border-slate-200 rounded-xl p-5">
+            <p class="text-[11px] text-slate-500 font-semibold uppercase tracking-wider mb-1">Doctor Earnings (60%)</p>
+            <p class="text-2xl font-semibold text-emerald-700 tabular-nums">PKR @totalDoctorShare.ToString("N0")</p>
         </div>
-        <div class="bg-white border border-blue-100 rounded-2xl p-5 shadow-sm">
-            <p class="text-xs text-blue-600 font-semibold uppercase tracking-wider mb-1">Platform Revenue (40%)</p>
-            <p class="text-2xl font-bold text-blue-700">PKR @totalPlatformShare.ToString("N0")</p>
+        <div class="bg-slate-900 border border-slate-900 rounded-xl p-5">
+            <p class="text-[11px] text-slate-400 font-semibold uppercase tracking-wider mb-1">Platform Revenue (40%)</p>
+            <p class="text-2xl font-semibold text-white tabular-nums">PKR @totalPlatformShare.ToString("N0")</p>
         </div>
-        <div class="bg-white border border-yellow-100 rounded-2xl p-5 shadow-sm">
-            <p class="text-xs text-yellow-600 font-semibold uppercase tracking-wider mb-1">Unpaid Sessions</p>
-            <p class="text-2xl font-bold text-yellow-700">@unpaidCount</p>
+        <div class="bg-white border border-slate-200 rounded-xl p-5">
+            <p class="text-[11px] text-slate-500 font-semibold uppercase tracking-wider mb-1">Unpaid Sessions</p>
+            <p class="text-2xl font-semibold text-amber-700 tabular-nums">@unpaidCount</p>
         </div>
     </div>
 
-    <div class="bg-white rounded-2xl border border-slate-100 overflow-hidden shadow-sm">
+    <div class="bg-white rounded-xl border border-slate-200 overflow-hidden">
         <div class="overflow-x-auto">
-            <table class="w-full text-sm">
-                <thead class="bg-slate-50 border-b border-slate-100">
-                    <tr>
-                        <th class="text-left px-4 py-3.5 font-semibold text-slate-600">Session</th>
-                        <th class="text-left px-4 py-3.5 font-semibold text-slate-600">Patient</th>
-                        <th class="text-left px-4 py-3.5 font-semibold text-slate-600">Doctor</th>
-                        <th class="text-center px-4 py-3.5 font-semibold text-slate-600">Duration</th>
-                        <th class="text-right px-4 py-3.5 font-semibold text-slate-600">Total</th>
-                        <th class="text-right px-4 py-3.5 font-semibold text-slate-600">Doctor (60%)</th>
-                        <th class="text-right px-4 py-3.5 font-semibold text-slate-600">Platform (40%)</th>
-                        <th class="text-center px-4 py-3.5 font-semibold text-slate-600">Payout</th>
-                        <th class="text-left px-4 py-3.5 font-semibold text-slate-600">Started / Ended</th>
+            <table class="w-full text-xs text-left border-collapse">
+                <thead class="bg-slate-50 border-b border-slate-200">
+                    <tr class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+                        <th class="px-4 py-3">Session</th>
+                        <th class="px-4 py-3">Patient</th>
+                        <th class="px-4 py-3">Doctor</th>
+                        <th class="px-4 py-3 text-center">Duration</th>
+                        <th class="px-4 py-3 text-right">Total</th>
+                        <th class="px-4 py-3 text-right">Doctor (60%)</th>
+                        <th class="px-4 py-3 text-right">Platform (40%)</th>
+                        <th class="px-4 py-3 text-center">Payout</th>
+                        <th class="px-4 py-3">Started / Ended</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-slate-100">
+                <tbody class="divide-y divide-slate-200">
                     @foreach (var s in Model)
                     {
                         var sessionShort = s.SessionId.Length > 8 ? s.SessionId[..8] : s.SessionId;

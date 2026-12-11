@@ -1,0 +1,119 @@
+@{
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+    ViewData["Title"] = "Agent Deep-Dive Surveillance";
+    var agent = ViewBag.Agent as MedLinkPortal.Areas.Identity.Pages.Account.ApplicationUser;
+    var sess = ViewBag.TodaySession as MedLinkPortal.Models.SupportAgentSession;
+    var logs = ViewBag.AuditLogs as List<MedLinkPortal.Models.SupportAgentAuditLog> ?? new();
+    var tickets = ViewBag.Tickets as List<MedLinkPortal.Models.SupportTicket> ?? new();
+    var perm = ViewBag.Permission as MedLinkPortal.Models.SupportAgentPermission ?? new MedLinkPortal.Models.SupportAgentPermission();
+}
+
+<div class="space-y-5 pb-12">
+    <div class="bg-white border border-slate-200 rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+            <a href="@Url.Action("Index", "Support", new { area = "Admin" })" class="text-xs font-semibold text-slate-500 hover:text-slate-900">&larr; Back to Operations Center</a>
+            <h1 class="text-xl font-bold text-slate-900 mt-1">Agent Profile: @(agent?.FullName ?? agent?.Email)</h1>
+            <p class="text-xs text-slate-500">Email: @agent?.Email &middot; Role: SupportAgent</p>
+        </div>
+        <a href="@Url.Action("ExportAgentAuditCsv", "Support", new { area = "Admin", id = agent?.Id })" class="px-4 py-2 rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800">
+            <i class="fas fa-download mr-1"></i> Export Audit CSV
+        </a>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-800">@TempData["SuccessMessage"]</div>
+    }
+
+    <!-- Today's Activity -->
+    <div class="grid grid-cols-2 lg:grid-cols-5 gap-4">
+        <div class="bg-white border border-slate-200 rounded-xl p-4">
+            <p class="text-[11px] font-semibold uppercase text-slate-500">Login Today</p>
+            <p class="text-lg font-bold text-slate-900 mt-1 tabular-nums">@(sess != null ? sess.LoginAt.ToLocalTime().ToString("hh:mm tt") : "Offline")</p>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-4">
+            <p class="text-[11px] font-semibold uppercase text-slate-500">Online Duration</p>
+            <p class="text-lg font-bold text-slate-900 mt-1 tabular-nums">@((sess?.TotalOnlineMin ?? 0) / 60)h @((sess?.TotalOnlineMin ?? 0) % 60)m</p>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-4">
+            <p class="text-[11px] font-semibold uppercase text-slate-500">Handled Today</p>
+            <p class="text-lg font-bold text-slate-900 mt-1 tabular-nums">@ViewBag.TicketsToday</p>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-4">
+            <p class="text-[11px] font-semibold uppercase text-slate-500">Resolved Today</p>
+            <p class="text-lg font-bold text-emerald-700 mt-1 tabular-nums">@ViewBag.ResolvedToday</p>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-4">
+            <p class="text-[11px] font-semibold uppercase text-slate-500">Refunds Today</p>
+            <p class="text-lg font-bold text-slate-900 mt-1 tabular-nums">Rs. @(((decimal)ViewBag.RefundsToday).ToString("N0"))</p>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <!-- Permission Manager -->
+        <div class="bg-white border border-slate-200 rounded-xl p-5">
+            <h2 class="text-sm font-semibold text-slate-900 mb-3">Real-Time Permission Manager</h2>
+            <form asp-action="UpdatePermissions" method="post" class="space-y-2.5 text-xs">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="agentId" value="@agent?.Id" />
+                <label class="flex items-center justify-between py-1"><span>View Tickets</span><input type="checkbox" name="canViewTickets" value="true" @(perm.CanViewTickets ? "checked" : "") /></label>
+                <label class="flex items-center justify-between py-1"><span>Reply to User</span><input type="checkbox" name="canReplyToUser" value="true" @(perm.CanReplyToUser ? "checked" : "") /></label>
+                <label class="flex items-center justify-between py-1"><span>Change Status</span><input type="checkbox" name="canChangeStatus" value="true" @(perm.CanChangeStatus ? "checked" : "") /></label>
+                <label class="flex items-center justify-between py-1"><span>Add Internal Notes</span><input type="checkbox" name="canAddInternalNotes" value="true" @(perm.CanAddInternalNotes ? "checked" : "") /></label>
+                <label class="flex items-center justify-between py-1"><span>Escalate to Admin</span><input type="checkbox" name="canEscalateToAdmin" value="true" @(perm.CanEscalateToAdmin ? "checked" : "") /></label>
+                <div class="pt-1 border-t border-slate-100">
+                    <label class="block font-semibold text-slate-600 mb-1">Max Refund Limit (PKR)</label>
+                    <input type="number" name="maxRefundLimit" value="@perm.MaxRefundLimit.ToString("0")" class="w-full rounded-lg border border-slate-200 px-3 py-1.5 tabular-nums" />
+                </div>
+                <label class="flex items-center justify-between py-1 text-red-700"><span>Cancel Orders</span><input type="checkbox" name="canCancelOrders" value="true" @(perm.CanCancelOrders ? "checked" : "") /></label>
+                <label class="flex items-center justify-between py-1 text-red-700"><span>Suspend Accounts</span><input type="checkbox" name="canSuspendAccounts" value="true" @(perm.CanSuspendAccounts ? "checked" : "") /></label>
+                <label class="flex items-center justify-between py-1 text-red-700"><span>Unlock Accounts</span><input type="checkbox" name="canUnlockAccounts" value="true" @(perm.CanUnlockAccounts ? "checked" : "") /></label>
+                <button type="submit" class="w-full py-2 rounded-lg bg-slate-900 text-white font-semibold hover:bg-slate-800 mt-2">Save Permissions</button>
+            </form>
+        </div>
+
+        <!-- Full Audit Log -->
+        <div class="lg:col-span-2 bg-white border border-slate-200 rounded-xl overflow-hidden">
+            <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
+                <h2 class="text-sm font-semibold text-slate-900">Full Immutable Audit Log (@logs.Count)</h2>
+            </div>
+            <div class="overflow-x-auto max-h-[500px] overflow-y-auto">
+                <table class="w-full text-left border-collapse text-xs">
+                    <thead class="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold uppercase text-slate-500">
+                        <tr>
+                            <th class="px-4 py-2.5">Time</th>
+                            <th class="px-4 py-2.5">Action</th>
+                            <th class="px-4 py-2.5">Detail</th>
+                            <th class="px-4 py-2.5">IP</th>
+                            <th class="px-4 py-2.5 text-right">Flag</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-200">
+                        @foreach (var l in logs)
+                        {
+                            <tr class="@(l.IsFlagged ? "bg-red-50/70" : "")">
+                                <td class="px-4 py-2.5 whitespace-nowrap text-slate-500 tabular-nums">@l.Timestamp.ToLocalTime().ToString("MMM dd HH:mm")</td>
+                                <td class="px-4 py-2.5 font-mono font-semibold text-slate-800">@l.Action</td>
+                                <td class="px-4 py-2.5 text-slate-700">@l.Description @if(l.IsFlagged){ <span class="text-red-600 font-semibold">[FLAGGED: @l.FlagReason]</span> }</td>
+                                <td class="px-4 py-2.5 font-mono text-slate-400">@l.IpAddress</td>
+                                <td class="px-4 py-2.5 text-right">
+                                    @if (!l.IsFlagged)
+                                    {
+                                        <form asp-action="FlagAuditLog" method="post" class="inline">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="logId" value="@l.Id" />
+                                            <input type="hidden" name="agentId" value="@agent?.Id" />
+                                            <input type="hidden" name="reason" value="Flagged by Admin" />
+                                            <button type="submit" class="text-[11px] text-red-600 hover:underline font-semibold">Flag</button>
+                                        </form>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+

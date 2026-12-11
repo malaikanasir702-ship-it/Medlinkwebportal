@@ -213,6 +213,7 @@ namespace MedLinkPortal.Controllers
             if (roles.Contains("Doctor")) return "/Doctor/Doctor/DoctorDashBoard";
             if (roles.Contains("Pharmacist")) return "/Pharmacy/Dashboard";
             if (roles.Contains("LabAdmin")) return "/Lab/Dashboard";
+            if (roles.Contains("SupportAgent")) return "/Support";
             return "/Dashboard/Index";
         }
 

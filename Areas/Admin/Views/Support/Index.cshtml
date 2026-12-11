@@ -1,0 +1,248 @@
+@using MedLinkPortal.Areas.Admin.Controllers
+@{
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+    ViewData["Title"] = "Support Operations Center";
+    var agents = ViewBag.Agents as List<AgentLiveRow> ?? new();
+    var alerts = ViewBag.Alerts as List<MedLinkPortal.Models.SupportAlert> ?? new();
+    var escalated = ViewBag.EscalatedTickets as List<MedLinkPortal.Models.SupportTicket> ?? new();
+    var pendingRefunds = ViewBag.PendingRefunds as List<MedLinkPortal.Models.SupportRefundLog> ?? new();
+    var recent = ViewBag.RecentTickets as List<MedLinkPortal.Models.SupportTicket> ?? new();
+}
+
+<div class="space-y-5 pb-12">
+    <!-- Header -->
+    <div class="bg-white border border-slate-200 rounded-xl p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div>
+            <div class="flex items-center gap-2 mb-1">
+                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">ADMIN &middot; LIVE SURVEILLANCE</span>
+            </div>
+            <h1 class="text-xl font-bold text-slate-900">Support Operations Center</h1>
+            <p class="text-xs text-slate-500 mt-0.5">Real-time agent monitoring, SLA breach alerts, escalation inbox, and immutable audit trails.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2.5">
+            <a href="@Url.Action("Performance", "Support", new { area = "Admin" })" class="px-3.5 py-2 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50">
+                <i class="fas fa-chart-bar mr-1"></i> Weekly Performance
+            </a>
+            <a href="/Support" class="px-3.5 py-2 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50">
+                <i class="fas fa-headset mr-1"></i> Agent Queue
+            </a>
+            <button onclick="document.getElementById('createAgentModal').classList.remove('hidden')" class="px-4 py-2 rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800">
+                + Add Support Agent
+            </button>
+        </div>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-800">@TempData["SuccessMessage"]</div>
+    }
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-800">@TempData["ErrorMessage"]</div>
+    }
+
+    <!-- 5 KPI Cards -->
+    <div class="grid grid-cols-2 lg:grid-cols-5 gap-4">
+        <div class="bg-white border border-slate-200 rounded-xl p-4">
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Open / Pending</p>
+            <p class="text-2xl font-bold text-slate-900 mt-1 tabular-nums">@ViewBag.OpenCount</p>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-4">
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">In Progress</p>
+            <p class="text-2xl font-bold text-blue-700 mt-1 tabular-nums">@ViewBag.InProgCount</p>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-4">
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Resolved</p>
+            <p class="text-2xl font-bold text-emerald-700 mt-1 tabular-nums">@ViewBag.ResolvedCount</p>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-4">
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">SLA Breached</p>
+            <p class="text-2xl font-bold text-red-600 mt-1 tabular-nums">@ViewBag.BreachedCount</p>
+        </div>
+        <div class="bg-slate-900 border border-slate-900 rounded-xl p-4">
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Avg CSAT</p>
+            <p class="text-2xl font-bold text-white mt-1 tabular-nums">@ViewBag.AvgCsat / 5</p>
+        </div>
+    </div>
+
+    <!-- Live Agent Status + Active Alerts -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <!-- Live Agent Status -->
+        <div class="bg-white border border-slate-200 rounded-xl overflow-hidden">
+            <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
+                <h2 class="text-sm font-semibold text-slate-900">Live Agent Surveillance</h2>
+                <span class="text-[11px] text-slate-400">Auto-refresh 30s</span>
+            </div>
+            <div class="divide-y divide-slate-200">
+                @if (!agents.Any())
+                {
+                    <div class="p-8 text-center text-xs text-slate-400">No SupportAgent accounts yet. Click "+ Add Support Agent" above.</div>
+                }
+                else
+                {
+                    @foreach (var ag in agents)
+                    {
+                        var dot = ag.Status == "Online" ? "bg-emerald-500" : ag.Status == "Away" ? "bg-amber-500" : ag.Status == "Busy" ? "bg-blue-500" : "bg-slate-300";
+                        <a href="@Url.Action("AgentProfile", "Support", new { area = "Admin", id = ag.AgentId })" class="px-5 py-3.5 flex items-center justify-between hover:bg-slate-50 transition-colors">
+                            <div class="flex items-center gap-3">
+                                <span class="w-2.5 h-2.5 rounded-full @dot"></span>
+                                <div>
+                                    <p class="text-xs font-semibold text-slate-900">@ag.FullName</p>
+                                    <p class="text-[11px] text-slate-500">@ag.Status &middot; @(ag.OnlineMinutes / 60)h @(ag.OnlineMinutes % 60)m online</p>
+                                </div>
+                            </div>
+                            <div class="text-right text-xs tabular-nums">
+                                <p class="font-semibold text-slate-900">@ag.TicketsCount tickets</p>
+                                <p class="text-[11px] text-slate-500">CSAT @ag.AvgCsat</p>
+                            </div>
+                        </a>
+                    }
+                }
+            </div>
+        </div>
+
+        <!-- Active Alerts -->
+        <div class="bg-white border border-slate-200 rounded-xl overflow-hidden">
+            <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
+                <h2 class="text-sm font-semibold text-slate-900">Alert Center</h2>
+                <span class="px-2 py-0.5 rounded bg-red-50 text-red-700 text-[10px] font-semibold">@alerts.Count(a => !a.IsRead) unread</span>
+            </div>
+            <div class="divide-y divide-slate-200 max-h-80 overflow-y-auto" id="alertsFeed">
+                @if (!alerts.Any())
+                {
+                    <div class="p-8 text-center text-xs text-slate-400">No active alerts. All SLAs healthy.</div>
+                }
+                else
+                {
+                    @foreach (var al in alerts)
+                    {
+                        <div class="px-5 py-3 flex items-start justify-between gap-3 @(al.IsRead ? "opacity-60" : "")">
+                            <div class="text-xs">
+                                <span class="inline-block px-2 py-0.5 rounded text-[10px] font-semibold mr-1.5 @(al.Severity == "Critical" ? "bg-red-50 text-red-700 border border-red-200" : "bg-amber-50 text-amber-700 border border-amber-200")">
+                                    @al.Severity
+                                </span>
+                                <span class="font-medium text-slate-900">@al.Message</span>
+                                <p class="text-[11px] text-slate-400 mt-0.5">@al.CreatedAt.ToLocalTime().ToString("MMM dd, hh:mm tt")</p>
+                            </div>
+                            @if (!al.IsRead)
+                            {
+                                <form asp-action="MarkAlertRead" method="post">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="alertId" value="@al.Id" />
+                                    <button type="submit" class="px-2.5 py-1 rounded border border-slate-200 text-[10px] font-semibold text-slate-700 hover:bg-slate-50">Ack</button>
+                                </form>
+                            }
+                        </div>
+                    }
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- Pending Refund Approvals -->
+    @if (pendingRefunds.Any())
+    {
+        <div class="bg-white border border-amber-200 rounded-xl overflow-hidden">
+            <div class="px-5 py-3.5 border-b border-amber-200 bg-amber-50/50">
+                <h2 class="text-sm font-semibold text-slate-900">Pending Refund Approvals (&gt; Threshold)</h2>
+            </div>
+            <div class="divide-y divide-slate-200">
+                @foreach (var rf in pendingRefunds)
+                {
+                    <div class="px-5 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+                        <div>
+                            <p class="font-semibold text-slate-900">Rs. @rf.Amount.ToString("N0") &mdash; @(rf.Ticket?.TicketNumber ?? $"Ticket #{rf.TicketId}")</p>
+                            <p class="text-slate-500">Agent: @(rf.Agent?.FullName ?? rf.AgentId) &middot; User: @(rf.User?.FullName ?? rf.UserId) &middot; Reason: @rf.Reason</p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <form asp-action="ApproveRefund" method="post">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="refundId" value="@rf.Id" />
+                                <input type="hidden" name="approve" value="true" />
+                                <button type="submit" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-semibold">Approve</button>
+                            </form>
+                            <form asp-action="ApproveRefund" method="post">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="refundId" value="@rf.Id" />
+                                <input type="hidden" name="approve" value="false" />
+                                <button type="submit" class="px-3 py-1.5 rounded-lg bg-red-600 text-white font-semibold">Reject</button>
+                            </form>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+
+    <!-- Escalated Tickets Inbox + Recent Tickets -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div class="bg-white border border-slate-200 rounded-xl overflow-hidden">
+            <div class="px-5 py-3.5 border-b border-slate-200">
+                <h2 class="text-sm font-semibold text-slate-900">Escalated Tickets Inbox (@escalated.Count)</h2>
+            </div>
+            <div class="divide-y divide-slate-200">
+                @if (!escalated.Any())
+                {
+                    <div class="p-8 text-center text-xs text-slate-400">No escalated tickets.</div>
+                }
+                else
+                {
+                    @foreach (var t in escalated)
+                    {
+                        <a href="@Url.Action("Ticket", "Support", new { area = "Admin", id = t.Id })" class="block px-5 py-3 hover:bg-slate-50 text-xs">
+                            <div class="flex justify-between font-semibold text-slate-900">
+                                <span>@t.TicketNumber &mdash; @t.Subject</span>
+                                <span class="text-red-600">@t.Priority</span>
+                            </div>
+                            <p class="text-slate-500 mt-0.5">Reason: @t.EscalatedReason</p>
+                        </a>
+                    }
+                }
+            </div>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-xl overflow-hidden">
+            <div class="px-5 py-3.5 border-b border-slate-200">
+                <h2 class="text-sm font-semibold text-slate-900">Recent Tickets (Immutable Audit View)</h2>
+            </div>
+            <div class="divide-y divide-slate-200">
+                @foreach (var t in recent)
+                {
+                    <a href="@Url.Action("Ticket", "Support", new { area = "Admin", id = t.Id })" class="flex items-center justify-between px-5 py-3 hover:bg-slate-50 text-xs">
+                        <div>
+                            <p class="font-semibold text-slate-900">@t.TicketNumber &mdash; @t.Subject</p>
+                            <p class="text-[11px] text-slate-500">@(t.SubmittedByUser?.FullName ?? "User") (@t.UserRole) &middot; @t.Category</p>
+                        </div>
+                        <span class="px-2 py-0.5 rounded bg-slate-100 text-[10px] font-semibold text-slate-700">@t.Status</span>
+                    </a>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Create Support Agent Modal -->
+<div id="createAgentModal" class="hidden fixed inset-0 bg-slate-900/50 z-50 flex items-center justify-center p-4">
+    <div class="bg-white border border-slate-200 rounded-xl max-w-md w-full p-6 space-y-4">
+        <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold text-slate-900">Create Support Agent Account</h3>
+            <button onclick="document.getElementById('createAgentModal').classList.add('hidden')" class="text-slate-400 hover:text-slate-700">&times;</button>
+        </div>
+        <form asp-action="CreateAgent" method="post" class="space-y-3 text-xs">
+            @Html.AntiForgeryToken()
+            <input type="text" name="fullName" placeholder="Full Name (e.g. Ali Hassan)" required class="w-full rounded-lg border border-slate-200 px-3 py-2" />
+            <input type="email" name="email" placeholder="agent@medlink.com" required class="w-full rounded-lg border border-slate-200 px-3 py-2" />
+            <input type="password" name="password" placeholder="Password (min 6 chars, 1 uppercase, 1 symbol)" required class="w-full rounded-lg border border-slate-200 px-3 py-2" />
+            <div class="flex justify-end gap-2 pt-2">
+                <button type="button" onclick="document.getElementById('createAgentModal').classList.add('hidden')" class="px-4 py-2 rounded-lg border border-slate-200 font-semibold">Cancel</button>
+                <button type="submit" class="px-4 py-2 rounded-lg bg-slate-900 text-white font-semibold">Create Agent</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    setTimeout(() => location.reload(), 30000);
+</script>
+

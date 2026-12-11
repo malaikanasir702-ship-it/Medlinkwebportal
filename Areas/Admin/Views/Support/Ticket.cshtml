@@ -1,0 +1,115 @@
+@model MedLinkPortal.Models.SupportTicket
+@{
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+    ViewData["Title"] = $"Surveillance — {Model.TicketNumber}";
+    var agents = ViewBag.Agents as IEnumerable<MedLinkPortal.Areas.Identity.Pages.Account.ApplicationUser> ?? Array.Empty<MedLinkPortal.Areas.Identity.Pages.Account.ApplicationUser>();
+    var logs = ViewBag.AuditLogs as List<MedLinkPortal.Models.SupportAgentAuditLog> ?? new();
+}
+
+<div class="space-y-5 pb-12">
+    <div class="bg-white border border-slate-200 rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+            <a href="@Url.Action("Index", "Support", new { area = "Admin" })" class="text-xs font-semibold text-slate-500 hover:text-slate-900">&larr; Back to Operations Center</a>
+            <h1 class="text-lg font-bold text-slate-900 mt-1">@Model.TicketNumber &mdash; @Model.Subject</h1>
+            <p class="text-xs text-slate-500">Submitted by @(Model.SubmittedByUser?.FullName ?? Model.SubmittedByUser?.Email) (@Model.UserRole) &middot; Status: <strong>@Model.Status</strong> &middot; Priority: <strong>@Model.Priority</strong></p>
+        </div>
+        @if (Model.IsEscalated)
+        {
+            <span class="px-3 py-1.5 rounded-lg bg-red-50 border border-red-200 text-xs font-semibold text-red-700">Escalated: @Model.EscalatedReason</span>
+        }
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-800">@TempData["SuccessMessage"]</div>
+    }
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <!-- Immutable Conversation Archive -->
+        <div class="lg:col-span-2 space-y-4">
+            <div class="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
+                <div class="flex items-center justify-between pb-2 border-b border-slate-100">
+                    <h2 class="text-sm font-semibold text-slate-900">Immutable Conversation Archive</h2>
+                    <span class="text-[11px] text-slate-400">Read-only &middot; No delete/edit allowed</span>
+                </div>
+                @foreach (var r in Model.Replies.OrderBy(x => x.CreatedAt))
+                {
+                    var cls = r.IsInternal
+                        ? "bg-amber-50 border-amber-200 text-amber-950"
+                        : r.SenderRole == "System"
+                            ? "bg-slate-100 border-slate-200 text-slate-700"
+                            : r.SenderRole == "User"
+                                ? "bg-emerald-50 border-emerald-200 text-slate-900"
+                                : "bg-blue-50 border-blue-200 text-slate-900";
+                    <div class="rounded-xl border p-3.5 text-xs @cls">
+                        <div class="flex justify-between mb-1">
+                            <span class="font-semibold">@(r.IsInternal ? "[INTERNAL] " : "")@(r.Sender?.FullName ?? r.SenderRole) (@r.SenderRole)</span>
+                            <span class="text-[11px] opacity-70 tabular-nums">@r.CreatedAt.ToLocalTime().ToString("MMM dd, yyyy hh:mm:ss tt")</span>
+                        </div>
+                        <p class="whitespace-pre-line">@r.Message</p>
+                    </div>
+                }
+            </div>
+
+            <!-- Admin Direct Intervention -->
+            <form asp-action="AdminReply" method="post" class="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="ticketId" value="@Model.Id" />
+                <textarea name="message" rows="3" required placeholder="Admin reply or internal directive..." class="w-full rounded-lg border border-slate-200 p-3 text-xs outline-none focus:border-slate-900"></textarea>
+                <div class="flex items-center justify-between">
+                    <label class="inline-flex items-center gap-2 text-xs text-slate-700">
+                        <input type="checkbox" name="isInternal" value="true" />
+                        <span>Internal Note Only</span>
+                    </label>
+                    <button type="submit" class="px-4 py-2 rounded-lg bg-slate-900 text-white text-xs font-semibold">Send Admin Message</button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Admin Escalation Controls & Audit Trail -->
+        <div class="space-y-4">
+            <div class="bg-white border border-slate-200 rounded-xl p-4 space-y-3 text-xs">
+                <h3 class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Admin Escalation Actions</h3>
+                <form asp-action="ResolveOrReassign" method="post" class="flex gap-2">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="ticketId" value="@Model.Id" />
+                    <input type="hidden" name="actionType" value="resolve" />
+                    <button type="submit" class="flex-1 py-2 rounded-lg bg-emerald-600 text-white font-semibold">Resolve Ticket</button>
+                </form>
+                <form asp-action="ResolveOrReassign" method="post" class="flex gap-2">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="ticketId" value="@Model.Id" />
+                    <input type="hidden" name="actionType" value="sendback" />
+                    <button type="submit" class="flex-1 py-2 rounded-lg border border-slate-200 text-slate-700 font-semibold hover:bg-slate-50">Send Back to Agent</button>
+                </form>
+                <form asp-action="ResolveOrReassign" method="post" class="flex gap-2 pt-2 border-t border-slate-100">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="ticketId" value="@Model.Id" />
+                    <input type="hidden" name="actionType" value="reassign" />
+                    <select name="assignToAgentId" class="flex-1 rounded-lg border border-slate-200 px-2 py-1.5">
+                        @foreach (var ag in agents)
+                        {
+                            <option value="@ag.Id" selected="@(Model.AssignedToAgentId == ag.Id)">@(ag.FullName ?? ag.Email)</option>
+                        }
+                    </select>
+                    <button type="submit" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white font-semibold">Reassign</button>
+                </form>
+            </div>
+
+            <div class="bg-white border border-slate-200 rounded-xl p-4 space-y-2 text-xs">
+                <h3 class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Ticket Audit Trail (IP &amp; Time)</h3>
+                <div class="space-y-2 max-h-72 overflow-y-auto">
+                    @foreach (var l in logs)
+                    {
+                        <div class="border-b border-slate-100 pb-1.5">
+                            <p class="font-semibold text-slate-800">@l.Action <span class="text-slate-400 font-normal">&middot; @l.Timestamp.ToLocalTime().ToString("MMM dd HH:mm")</span></p>
+                            <p class="text-slate-600">@l.Description</p>
+                            <p class="text-[10px] font-mono text-slate-400">IP: @l.IpAddress</p>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+

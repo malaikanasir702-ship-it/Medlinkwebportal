@@ -284,6 +284,13 @@ builder.Services.AddScoped<MedLinkPortal.Services.ICloudinaryService, MedLinkPor
 builder.Services.AddSingleton<MedLinkPortal.Services.AgoraTokenService>();
 builder.Services.AddScoped<MedLinkPortal.Services.TotpService>();
 builder.Services.AddScoped<MedLinkPortal.Services.PlatformSettingsService>();
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<MedLinkPortal.Services.SupportAuditService>();
+builder.Services.AddScoped<MedLinkPortal.Services.SupportAlertService>();
+builder.Services.AddScoped<MedLinkPortal.Services.SupportSLAService>();
+builder.Services.AddScoped<MedLinkPortal.Services.SupportTicketService>();
+builder.Services.AddScoped<MedLinkPortal.Services.SupportReportService>();
+builder.Services.AddHostedService<MedLinkPortal.BackgroundServices.SupportSlaMonitorService>();
 builder.Services.AddHostedService<MedLinkPortal.BackgroundServices.NotificationBackgroundService>();
 builder.Services.AddHostedService<MedLinkPortal.Services.TriageEscalationService>();
 
@@ -493,6 +500,7 @@ app.MapHub<MedLinkPortal.Hubs.ConsultationHub>("/consultationHub");
 app.MapHub<MedLinkPortal.Hubs.ChatHub>("/chatHub");
 app.MapHub<MedLinkPortal.Hubs.NotificationHub>("/notificationHub");
 app.MapHub<MedLinkPortal.Hubs.TrackingHub>("/trackingHub");
+app.MapHub<MedLinkPortal.Hubs.SupportHub>("/supportHub");
 
 // Seed Roles and Optional Initial Users
 using (var scope = app.Services.CreateScope())
@@ -502,6 +510,7 @@ using (var scope = app.Services.CreateScope())
         // Ensure Database Schema is up to date
         var dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
         dbContext.Database.Migrate();
+        await MedLinkPortal.Services.SupportSchemaInitializer.EnsureSupportSchemaAsync(dbContext);
 
         // Auto-add 2FA columns if not present
         dbContext.Database.ExecuteSqlRaw(@"
@@ -570,7 +579,7 @@ using (var scope = app.Services.CreateScope())
         var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
 
         // Create roles if they don't exist (idempotent)
-        string[] roleNames = { "Admin", "Doctor", "Patient", "Pharmacist", "LabAdmin", "Rider" };
+        string[] roleNames = { "Admin", "Doctor", "Patient", "Pharmacist", "LabAdmin", "Rider", "SupportAgent" };
 
         foreach (var roleName in roleNames)
         {

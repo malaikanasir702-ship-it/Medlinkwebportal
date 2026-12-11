@@ -54,6 +54,17 @@ namespace MedLinkPortal.Models
         public DbSet<DoctorSubscription> DoctorSubscriptions { get; set; }
         public DbSet<PlatformSettings> PlatformSettings { get; set; }
 
+        // --- Customer Care & Admin Surveillance Entities ---
+        public DbSet<SupportTicket> SupportTickets { get; set; }
+        public DbSet<SupportTicketReply> SupportTicketReplies { get; set; }
+        public DbSet<SupportAgentAuditLog> SupportAgentAuditLogs { get; set; }
+        public DbSet<SupportAgentSession> SupportAgentSessions { get; set; }
+        public DbSet<SupportAlert> SupportAlerts { get; set; }
+        public DbSet<SupportSLAConfig> SupportSLAConfigs { get; set; }
+        public DbSet<SupportKnowledgeBase> SupportKnowledgeBase { get; set; }
+        public DbSet<SupportRefundLog> SupportRefundLogs { get; set; }
+        public DbSet<SupportAgentPermission> SupportAgentPermissions { get; set; }
+
         // --- Medical Tourism Entities ---
         public DbSet<Hospital> Hospitals { get; set; }
         public DbSet<MedicalTourismRequest> MedicalTourismRequests { get; set; }

@@ -140,6 +140,10 @@ namespace MedLinkPortal.Areas.Identity.Pages.Account
                     {
                         return LocalRedirect("~/Lab/Dashboard");
                     }
+                    else if (roles.Contains("SupportAgent"))
+                    {
+                        return LocalRedirect("~/Support");
+                    }
                     
                     // Default for Patients or others
                     if (Url.IsLocalUrl(returnUrl) && returnUrl != "/")

@@ -1,0 +1,175 @@
+@model MedLinkPortal.Models.SupportTicket
+@{
+    ViewData["Title"] = $"Ticket {Model.TicketNumber}";
+    var agents = ViewBag.Agents as IEnumerable<MedLinkPortal.Areas.Identity.Pages.Account.ApplicationUser> ?? Array.Empty<MedLinkPortal.Areas.Identity.Pages.Account.ApplicationUser>();
+    var perm = ViewBag.Permissions as MedLinkPortal.Models.SupportAgentPermission ?? new MedLinkPortal.Models.SupportAgentPermission();
+    var refunds = ViewBag.Refunds as List<MedLinkPortal.Models.SupportRefundLog> ?? new();
+}
+
+<div class="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-5">
+    <div class="flex items-center justify-between">
+        <div class="flex items-center gap-3">
+            <a href="@Url.Action("Index", "Support")" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50">&larr; Back to Queue</a>
+            <div>
+                <h1 class="text-lg font-bold text-slate-900">@Model.TicketNumber &mdash; @Model.Subject</h1>
+                <p class="text-xs text-slate-500">@Model.Category &middot; Priority: <strong>@Model.Priority</strong> &middot; Status: <strong>@Model.Status</strong> &middot; SLA: @Model.SlaDeadline.ToLocalTime().ToString("MMM dd, hh:mm tt")</p>
+            </div>
+        </div>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs text-emerald-800">@TempData["SuccessMessage"]</div>
+    }
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-xs text-red-800">@TempData["ErrorMessage"]</div>
+    }
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <!-- Left: Conversation Thread -->
+        <div class="lg:col-span-2 space-y-4">
+            <div class="bg-white border border-slate-200 rounded-xl p-5 space-y-3 max-h-[540px] overflow-y-auto">
+                @foreach (var r in Model.Replies.OrderBy(x => x.CreatedAt))
+                {
+                    var boxCls = r.IsInternal
+                        ? "bg-amber-50 border-amber-200 text-amber-950"
+                        : r.SenderRole == "System"
+                            ? "bg-slate-100 border-slate-200 text-slate-700 text-center"
+                            : r.SenderRole == "User"
+                                ? "bg-emerald-50 border-emerald-200 text-slate-900"
+                                : "bg-blue-50 border-blue-200 text-slate-900";
+
+                    <div class="rounded-xl border p-3.5 text-xs @boxCls">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="font-semibold">
+                                @(r.IsInternal ? "[INTERNAL NOTE] " : "")@(r.Sender?.FullName ?? r.SenderRole) (@r.SenderRole)
+                            </span>
+                            <span class="text-[11px] opacity-70 tabular-nums">@r.CreatedAt.ToLocalTime().ToString("MMM dd, hh:mm tt")</span>
+                        </div>
+                        <p class="whitespace-pre-line">@r.Message</p>
+                        @if (!string.IsNullOrEmpty(r.AttachmentUrl))
+                        {
+                            <a href="@r.AttachmentUrl" target="_blank" class="inline-block mt-2 text-blue-700 underline">View Attachment</a>
+                        }
+                    </div>
+                }
+            </div>
+
+            <!-- Reply / Internal Note Box -->
+            <form asp-action="Reply" method="post" class="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="ticketId" value="@Model.Id" />
+                <textarea name="message" rows="3" required placeholder="Write a reply to the user or an internal note..."
+                          class="w-full rounded-lg border border-slate-200 p-3 text-xs text-slate-900 outline-none focus:border-slate-900"></textarea>
+                <div class="flex items-center justify-between">
+                    <label class="inline-flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
+                        <input type="checkbox" name="isInternal" value="true" class="rounded border-slate-300" />
+                        <span>Internal Note (hidden from user)</span>
+                    </label>
+                    <button type="submit" class="px-4 py-2 rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800">Send Message</button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Right: Action Panel -->
+        <div class="space-y-4">
+            <!-- User Snapshot -->
+            <div class="bg-white border border-slate-200 rounded-xl p-4 space-y-1.5 text-xs">
+                <h3 class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">User Profile Snapshot</h3>
+                <p class="font-semibold text-slate-900 text-sm">@(Model.SubmittedByUser?.FullName ?? "User")</p>
+                <p class="text-slate-600">@Model.SubmittedByUser?.Email &middot; @Model.UserRole</p>
+                <p class="text-slate-500">Total tickets by user: <strong>@ViewBag.UserTicketCount</strong></p>
+                @if (!string.IsNullOrEmpty(Model.RelatedEntityType))
+                {
+                    <p class="text-slate-700 pt-1 border-t border-slate-100">Related: <strong>@Model.RelatedEntityType #@Model.RelatedEntityId</strong></p>
+                }
+            </div>
+
+            <!-- Status / Priority / Assignment -->
+            <div class="bg-white border border-slate-200 rounded-xl p-4 space-y-3 text-xs">
+                <h3 class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Ticket Controls</h3>
+                <form asp-action="UpdateStatus" method="post" class="flex gap-2">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="ticketId" value="@Model.Id" />
+                    <select name="status" class="flex-1 rounded-lg border border-slate-200 px-2.5 py-1.5">
+                        @foreach (var st in new[] { "Open", "InProgress", "Pending", "Resolved", "Closed" })
+                        {
+                            <option value="@st" selected="@(Model.Status == st)">@st</option>
+                        }
+                    </select>
+                    <button type="submit" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white font-semibold">Set</button>
+                </form>
+
+                <form asp-action="UpdatePriority" method="post" class="flex gap-2">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="ticketId" value="@Model.Id" />
+                    <select name="priority" class="flex-1 rounded-lg border border-slate-200 px-2.5 py-1.5">
+                        @foreach (var pr in new[] { "Low", "Medium", "High", "Urgent" })
+                        {
+                            <option value="@pr" selected="@(Model.Priority == pr)">@pr</option>
+                        }
+                    </select>
+                    <button type="submit" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white font-semibold">Priority</button>
+                </form>
+
+                <form asp-action="AssignAgent" method="post" class="flex gap-2">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="ticketId" value="@Model.Id" />
+                    <select name="assignToAgentId" class="flex-1 rounded-lg border border-slate-200 px-2.5 py-1.5">
+                        <option value="">-- Assign Agent --</option>
+                        @foreach (var ag in agents)
+                        {
+                            <option value="@ag.Id" selected="@(Model.AssignedToAgentId == ag.Id)">@(ag.FullName ?? ag.Email)</option>
+                        }
+                    </select>
+                    <button type="submit" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white font-semibold">Assign</button>
+                </form>
+            </div>
+
+            <!-- Refund Panel -->
+            <div class="bg-white border border-slate-200 rounded-xl p-4 space-y-2.5 text-xs">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Initiate Refund</h3>
+                    <span class="text-[10px] text-slate-400">Limit: Rs. @perm.MaxRefundLimit.ToString("N0")</span>
+                </div>
+                <form asp-action="InitiateRefund" method="post" class="space-y-2">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="ticketId" value="@Model.Id" />
+                    <input type="number" step="0.01" min="1" name="amount" placeholder="Amount (PKR)" required class="w-full rounded-lg border border-slate-200 px-2.5 py-1.5" />
+                    <input type="text" name="reason" placeholder="Refund reason..." required class="w-full rounded-lg border border-slate-200 px-2.5 py-1.5" />
+                    <button type="submit" class="w-full py-1.5 rounded-lg bg-slate-900 text-white font-semibold hover:bg-slate-800">Process Refund</button>
+                </form>
+                @if (refunds.Any())
+                {
+                    <div class="pt-2 border-t border-slate-100 space-y-1">
+                        @foreach (var rf in refunds)
+                        {
+                            <div class="flex justify-between text-[11px]">
+                                <span>Rs. @rf.Amount.ToString("N0")</span>
+                                <span class="font-semibold">@rf.Status</span>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+
+            <!-- Escalate & Merge -->
+            <div class="bg-white border border-slate-200 rounded-xl p-4 space-y-3 text-xs">
+                <form asp-action="Escalate" method="post" class="space-y-2">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="ticketId" value="@Model.Id" />
+                    <input type="text" name="reason" placeholder="Escalation reason..." required class="w-full rounded-lg border border-slate-200 px-2.5 py-1.5" />
+                    <button type="submit" class="w-full py-1.5 rounded-lg bg-red-600 text-white font-semibold hover:bg-red-700">Escalate to Admin</button>
+                </form>
+                <form asp-action="MergeTicket" method="post" class="flex gap-2 pt-2 border-t border-slate-100">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="ticketId" value="@Model.Id" />
+                    <input type="text" name="targetTicketNumber" placeholder="TKT-2026-00002" required class="flex-1 rounded-lg border border-slate-200 px-2.5 py-1.5" />
+                    <button type="submit" class="px-3 py-1.5 rounded-lg border border-slate-200 font-semibold hover:bg-slate-50">Merge</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+

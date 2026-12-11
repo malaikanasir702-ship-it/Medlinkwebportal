@@ -237,6 +237,7 @@
             var isBilling = currentController == "Billing";
             var isRevenue = currentController == "Admin" && currentAction == "Revenue";
             var isPricingSettings = currentController == "Admin" && currentAction == "PricingSettings";
+            var isSupportSurveillance = currentController == "Support";
             var isSubscriptions = currentController == "Subscription";
             var isWithdrawals = currentController == "Admin" && currentAction == "PaymentRequests";
             var isLivePresence = currentController == "Admin" && currentAction == "LivePresence";
@@ -331,6 +332,10 @@
                         <a href="@Url.Action("PricingSettings", "Admin")" class="@navCls(isPricingSettings)">
                             <i class="fas fa-sliders-h @iconCls(isPricingSettings)"></i>
                             <span class="text-nowrap">Commissions &amp; Pricing</span>
+                        </a>
+                        <a href="@Url.Action("Index", "Support", new { area = "Admin" })" class="@navCls(isSupportSurveillance)">
+                            <i class="fas fa-shield-alt @iconCls(isSupportSurveillance)"></i>
+                            <span class="text-nowrap">Support Surveillance</span>
                         </a>
                         <a href="@Url.Action("Index", "Subscription")" class="@navCls(isSubscriptions)">
                             <i class="fas fa-crown @iconCls(isSubscriptions)"></i>

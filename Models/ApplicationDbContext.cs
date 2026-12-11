@@ -52,6 +52,7 @@ namespace MedLinkPortal.Models
         // --- Subscription Entities ---
         public DbSet<SubscriptionPlan> SubscriptionPlans { get; set; }
         public DbSet<DoctorSubscription> DoctorSubscriptions { get; set; }
+        public DbSet<PlatformSettings> PlatformSettings { get; set; }
 
         // --- Medical Tourism Entities ---
         public DbSet<Hospital> Hospitals { get; set; }

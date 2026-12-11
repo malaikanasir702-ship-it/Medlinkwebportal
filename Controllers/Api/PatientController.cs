@@ -31,6 +31,7 @@ namespace MedLinkPortal.Controllers.Api
         private readonly IHubContext<NotificationHub> _hubContext;
         private readonly IEmailSender _emailSender;
         private readonly ICloudinaryService _cloudinaryService;
+        private readonly PlatformSettingsService _platformSettings;
 
         public PatientController(
             ApplicationDbContext context,
@@ -42,7 +43,8 @@ namespace MedLinkPortal.Controllers.Api
             IAiChatService aiChatService,
             IHubContext<NotificationHub> hubContext,
             IEmailSender emailSender,
-            ICloudinaryService cloudinaryService)
+            ICloudinaryService cloudinaryService,
+            PlatformSettingsService platformSettings)
         {
             _context = context;
             _userManager = userManager;
@@ -54,6 +56,7 @@ namespace MedLinkPortal.Controllers.Api
             _hubContext = hubContext;
             _emailSender = emailSender;
             _cloudinaryService = cloudinaryService;
+            _platformSettings = platformSettings;
         }
 
         private static string GetAbsoluteUrl(string relativeUrl, string baseUrl)
@@ -956,7 +959,7 @@ namespace MedLinkPortal.Controllers.Api
                             if (doctorUser != null)
                             {
                                 var grossAmount = intent.Amount / 100m;
-                                var commissionPct = _configuration.GetValue<decimal>("Platform:CommissionPercent", 15m);
+                                var commissionPct = (await _platformSettings.GetAsync()).ConsultationCommissionPercent;
                                 var platformFee = Math.Round(grossAmount * commissionPct / 100m, 2);
                                 var netAmount = grossAmount - platformFee;
 
@@ -1069,7 +1072,7 @@ namespace MedLinkPortal.Controllers.Api
                         if (doctorUser != null)
                         {
                             var grossAmount = (session.AmountTotal ?? 0) / 100m;
-                            var commissionPct = _configuration.GetValue<decimal>("Platform:CommissionPercent", 15m);
+                            var commissionPct = (await _platformSettings.GetAsync()).ConsultationCommissionPercent;
                             var platformFee = Math.Round(grossAmount * commissionPct / 100m, 2);
                             var netAmount = grossAmount - platformFee;
 

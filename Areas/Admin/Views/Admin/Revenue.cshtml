@@ -17,9 +17,15 @@
                 <span class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Admin &middot; Financial Intelligence</span>
             </div>
             <h1 class="text-xl font-semibold text-slate-900 tracking-tight">Company Revenue &amp; Commission Ledger</h1>
-            <p class="text-xs text-slate-500 mt-0.5">All platform earnings across Consultations, Triage, Subscriptions, AI Plans, Lab (10%), Pharmacy (10%) &amp; Withdrawal Fees</p>
+            <p class="text-xs text-slate-500 mt-0.5">
+                All 8 platform revenue streams: Consultations (@Model.ConsultRatePercent.ToString("0.##")%), Live Triage (@Model.TriageRatePercent.ToString("0.##")%), Subscriptions, AI Plans, Lab (@Model.LabRatePercent.ToString("0.##")%), Pharmacy (@Model.PharmacyRatePercent.ToString("0.##")%), Medical Tourism (@Model.TourismRatePercent.ToString("0.##")%) &amp; Withdrawal Fees (@Model.WithdrawalRatePercent.ToString("0.##")%)
+            </p>
         </div>
         <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+            <a href="@Url.Action("PricingSettings", "Admin", new { area = "Admin" })"
+               class="inline-flex items-center gap-2 px-3.5 py-2 bg-white border border-slate-200 text-slate-700 rounded-lg text-xs font-semibold hover:bg-slate-50 transition-colors whitespace-nowrap">
+                <i class="fas fa-sliders-h text-[11px] text-slate-500"></i> Configure Commissions
+            </a>
             <a href="@csvUrl" class="inline-flex items-center gap-2 px-4 py-2 bg-slate-900 text-white rounded-lg text-xs font-semibold hover:bg-slate-800 transition-colors whitespace-nowrap">
                 <i class="fas fa-download text-[11px]"></i> Download CSV Report
             </a>
@@ -45,128 +51,274 @@
             <span class="text-xs text-slate-400">to</span>
             <input type="date" name="to" value="@toVal" class="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-800 focus:border-slate-900 outline-none" />
             <select name="channel" class="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold text-slate-700 focus:border-slate-900 outline-none">
-                <option value="all" selected="@(Model.SelectedChannel == "all")">All Channels</option>
-                <option value="consultation" selected="@(Model.SelectedChannel == "consultation")">Doctor Consultations</option>
-                <option value="triage" selected="@(Model.SelectedChannel == "triage")">Live Triage (40%)</option>
-                <option value="subscription" selected="@(Model.SelectedChannel == "subscription")">Doctor Subscriptions</option>
-                <option value="ai_subscription" selected="@(Model.SelectedChannel == "ai_subscription")">AI Subscriptions</option>
-                <option value="lab" selected="@(Model.SelectedChannel == "lab")">Lab Diagnostics (10%)</option>
-                <option value="pharmacy" selected="@(Model.SelectedChannel == "pharmacy")">Pharmacy Orders (10%)</option>
-                <option value="withdrawal" selected="@(Model.SelectedChannel == "withdrawal")">Withdrawal Fees (2%)</option>
+                <option value="all" selected="@(Model.SelectedChannel == "all")">All 8 Channels</option>
+                <option value="consultation" selected="@(Model.SelectedChannel == "consultation")">Doctor Consultations (@Model.ConsultRatePercent.ToString("0.##")%)</option>
+                <option value="triage" selected="@(Model.SelectedChannel == "triage")">Live Triage (@Model.TriageRatePercent.ToString("0.##")%)</option>
+                <option value="subscription" selected="@(Model.SelectedChannel == "subscription")">Doctor Subscriptions (100%)</option>
+                <option value="ai_subscription" selected="@(Model.SelectedChannel == "ai_subscription")">AI Subscriptions (100%)</option>
+                <option value="lab" selected="@(Model.SelectedChannel == "lab")">Lab Diagnostics (@Model.LabRatePercent.ToString("0.##")%)</option>
+                <option value="pharmacy" selected="@(Model.SelectedChannel == "pharmacy")">Pharmacy Orders (@Model.PharmacyRatePercent.ToString("0.##")%)</option>
+                <option value="tourism" selected="@(Model.SelectedChannel == "tourism")">Medical Tourism (@Model.TourismRatePercent.ToString("0.##")%)</option>
+                <option value="withdrawal" selected="@(Model.SelectedChannel == "withdrawal")">Withdrawal Fees (@Model.WithdrawalRatePercent.ToString("0.##")%)</option>
             </select>
             <button type="submit" class="px-4 py-1.5 bg-slate-900 text-white rounded-lg text-xs font-semibold hover:bg-slate-800 transition-colors">Apply</button>
         </form>
     </div>
 
-    <!-- Executive Totals -->
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+    <!-- Executive KPI Totals (4 Cards) -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <div class="bg-slate-900 border border-slate-900 rounded-xl p-5">
-            <p class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Net Company Revenue</p>
-            <p class="text-3xl font-semibold text-white mt-2 tabular-nums">PKR @Model.TotalCompanyRevenue.ToString("N2")</p>
-            <p class="text-xs text-slate-400 mt-1">Total earned across selected filter</p>
+            <div class="flex items-center justify-between">
+                <p class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Net Company Revenue</p>
+                <span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[10px] font-semibold tabular-nums">@Model.EffectiveTakeRatePercent.ToString("0.##")% Take Rate</span>
+            </div>
+            <p class="text-2xl font-semibold text-white mt-2 tabular-nums">PKR @Model.TotalCompanyRevenue.ToString("N2")</p>
+            <p class="text-xs text-slate-400 mt-1">Net earnings retained by MedLink</p>
         </div>
         <div class="bg-white border border-slate-200 rounded-xl p-5">
-            <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Gross Platform Volume</p>
-            <p class="text-3xl font-semibold text-slate-900 mt-2 tabular-nums">PKR @Model.TotalGrossVolume.ToString("N2")</p>
+            <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Gross Platform Volume (GMV)</p>
+            <p class="text-2xl font-semibold text-slate-900 mt-2 tabular-nums">PKR @Model.TotalGrossVolume.ToString("N2")</p>
             <p class="text-xs text-slate-500 mt-1">Total transaction value processed</p>
         </div>
         <div class="bg-white border border-slate-200 rounded-xl p-5">
-            <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Revenue Events</p>
-            <p class="text-3xl font-semibold text-slate-900 mt-2 tabular-nums">@Model.TotalTransactions</p>
+            <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Partner &amp; Vendor Payouts</p>
+            <p class="text-2xl font-semibold text-slate-900 mt-2 tabular-nums">PKR @Model.TotalPartnerPayouts.ToString("N2")</p>
+            <p class="text-xs text-slate-500 mt-1">Doctors, Labs, Pharmacies &amp; Hospitals</p>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-5">
+            <div class="flex items-center justify-between">
+                <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Revenue Events</p>
+                <span class="text-[10px] font-semibold text-slate-500 tabular-nums">Avg PKR @Model.AverageEarningPerTx.ToString("N0")/tx</span>
+            </div>
+            <p class="text-2xl font-semibold text-slate-900 mt-2 tabular-nums">@Model.TotalTransactions</p>
             <p class="text-xs text-slate-500 mt-1">Commissionable transactions</p>
         </div>
     </div>
 
-    <!-- All 7 Revenue Channel Cards -->
+    <!-- All 8 Revenue Channel Cards -->
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <a href="@Url.Action("Revenue", "Admin", new { area = "Admin", period = Model.Period, from = fromVal, to = toVal, channel = "consultation" })"
-           class="bg-white border @(Model.SelectedChannel == "consultation" ? "border-blue-600" : "border-slate-200 hover:border-slate-300") rounded-xl p-4 transition-colors block">
+           class="bg-white border @(Model.SelectedChannel == "consultation" ? "border-slate-900 ring-1 ring-slate-900" : "border-slate-200 hover:border-slate-300") rounded-xl p-4 transition-colors block">
             <div class="flex items-center justify-between">
                 <span class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Doctor Consultations</span>
-                <span class="px-2 py-0.5 rounded bg-blue-50 text-blue-700 text-[10px] font-semibold">@Model.ConsultationCount tx</span>
+                <span class="px-2 py-0.5 rounded bg-blue-50 text-blue-700 text-[10px] font-semibold tabular-nums">@Model.ConsultationCount tx</span>
             </div>
             <p class="text-xl font-semibold text-slate-900 mt-2 tabular-nums">PKR @Model.ConsultationFeeRevenue.ToString("N0")</p>
-            <p class="text-[11px] text-slate-400 mt-1">Platform consultation fee</p>
+            <p class="text-[11px] text-slate-400 mt-1 tabular-nums">@Model.ConsultRatePercent.ToString("0.##")% on PKR @Model.ConsultationGrossVolume.ToString("N0") gross</p>
         </a>
 
         <a href="@Url.Action("Revenue", "Admin", new { area = "Admin", period = Model.Period, from = fromVal, to = toVal, channel = "triage" })"
-           class="bg-white border @(Model.SelectedChannel == "triage" ? "border-blue-600" : "border-slate-200 hover:border-slate-300") rounded-xl p-4 transition-colors block">
+           class="bg-white border @(Model.SelectedChannel == "triage" ? "border-slate-900 ring-1 ring-slate-900" : "border-slate-200 hover:border-slate-300") rounded-xl p-4 transition-colors block">
             <div class="flex items-center justify-between">
-                <span class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Live Triage (40%)</span>
-                <span class="px-2 py-0.5 rounded bg-amber-50 text-amber-700 text-[10px] font-semibold">@Model.TriageCount sessions</span>
+                <span class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Live Triage (@Model.TriageRatePercent.ToString("0.##")%)</span>
+                <span class="px-2 py-0.5 rounded bg-amber-50 text-amber-700 text-[10px] font-semibold tabular-nums">@Model.TriageCount sessions</span>
             </div>
             <p class="text-xl font-semibold text-slate-900 mt-2 tabular-nums">PKR @Model.TriageRevenue.ToString("N0")</p>
-            <p class="text-[11px] text-slate-400 mt-1">40% platform split</p>
+            <p class="text-[11px] text-slate-400 mt-1 tabular-nums">Of PKR @Model.TriageGrossVolume.ToString("N0") gross</p>
         </a>
 
         <a href="@Url.Action("Revenue", "Admin", new { area = "Admin", period = Model.Period, from = fromVal, to = toVal, channel = "subscription" })"
-           class="bg-white border @(Model.SelectedChannel == "subscription" ? "border-blue-600" : "border-slate-200 hover:border-slate-300") rounded-xl p-4 transition-colors block">
+           class="bg-white border @(Model.SelectedChannel == "subscription" ? "border-slate-900 ring-1 ring-slate-900" : "border-slate-200 hover:border-slate-300") rounded-xl p-4 transition-colors block">
             <div class="flex items-center justify-between">
                 <span class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Doctor Subscriptions</span>
-                <span class="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 text-[10px] font-semibold">@Model.SubscriptionCount plans</span>
+                <span class="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 text-[10px] font-semibold tabular-nums">@Model.SubscriptionCount plans</span>
             </div>
             <p class="text-xl font-semibold text-slate-900 mt-2 tabular-nums">PKR @Model.SubscriptionRevenue.ToString("N0")</p>
             <p class="text-[11px] text-slate-400 mt-1">100% platform revenue</p>
         </a>
 
         <a href="@Url.Action("Revenue", "Admin", new { area = "Admin", period = Model.Period, from = fromVal, to = toVal, channel = "ai_subscription" })"
-           class="bg-white border @(Model.SelectedChannel == "ai_subscription" ? "border-blue-600" : "border-slate-200 hover:border-slate-300") rounded-xl p-4 transition-colors block">
+           class="bg-white border @(Model.SelectedChannel == "ai_subscription" ? "border-slate-900 ring-1 ring-slate-900" : "border-slate-200 hover:border-slate-300") rounded-xl p-4 transition-colors block">
             <div class="flex items-center justify-between">
                 <span class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">AI Subscriptions</span>
-                <span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-semibold">@Model.AiSubscriptionCount plans</span>
+                <span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-semibold tabular-nums">@Model.AiSubscriptionCount plans</span>
             </div>
             <p class="text-xl font-semibold text-slate-900 mt-2 tabular-nums">PKR @Model.AiSubscriptionRevenue.ToString("N0")</p>
             <p class="text-[11px] text-slate-400 mt-1">AI / Pro / Premium tiers</p>
         </a>
 
         <a href="@Url.Action("Revenue", "Admin", new { area = "Admin", period = Model.Period, from = fromVal, to = toVal, channel = "lab" })"
-           class="bg-white border @(Model.SelectedChannel == "lab" ? "border-blue-600" : "border-slate-200 hover:border-slate-300") rounded-xl p-4 transition-colors block">
+           class="bg-white border @(Model.SelectedChannel == "lab" ? "border-slate-900 ring-1 ring-slate-900" : "border-slate-200 hover:border-slate-300") rounded-xl p-4 transition-colors block">
             <div class="flex items-center justify-between">
-                <span class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Lab Commission (10%)</span>
-                <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 text-[10px] font-semibold">@Model.LabCount bookings</span>
+                <span class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Lab Commission (@Model.LabRatePercent.ToString("0.##")%)</span>
+                <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 text-[10px] font-semibold tabular-nums">@Model.LabCount bookings</span>
             </div>
             <p class="text-xl font-semibold text-slate-900 mt-2 tabular-nums">PKR @Model.LabCommissionRevenue.ToString("N0")</p>
-            <p class="text-[11px] text-slate-400 mt-1">10% of PKR @Model.LabGrossVolume.ToString("N0") gross</p>
+            <p class="text-[11px] text-slate-400 mt-1 tabular-nums">@Model.LabRatePercent.ToString("0.##")% of PKR @Model.LabGrossVolume.ToString("N0") gross</p>
         </a>
 
         <a href="@Url.Action("Revenue", "Admin", new { area = "Admin", period = Model.Period, from = fromVal, to = toVal, channel = "pharmacy" })"
-           class="bg-white border @(Model.SelectedChannel == "pharmacy" ? "border-blue-600" : "border-slate-200 hover:border-slate-300") rounded-xl p-4 transition-colors block">
+           class="bg-white border @(Model.SelectedChannel == "pharmacy" ? "border-slate-900 ring-1 ring-slate-900" : "border-slate-200 hover:border-slate-300") rounded-xl p-4 transition-colors block">
             <div class="flex items-center justify-between">
-                <span class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Pharmacy Comm. (10%)</span>
-                <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 text-[10px] font-semibold">@Model.PharmacyCount orders</span>
+                <span class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Pharmacy Comm. (@Model.PharmacyRatePercent.ToString("0.##")%)</span>
+                <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 text-[10px] font-semibold tabular-nums">@Model.PharmacyCount orders</span>
             </div>
             <p class="text-xl font-semibold text-slate-900 mt-2 tabular-nums">PKR @Model.PharmacyCommissionRevenue.ToString("N0")</p>
-            <p class="text-[11px] text-slate-400 mt-1">10% of PKR @Model.PharmacyGrossVolume.ToString("N0") gross</p>
+            <p class="text-[11px] text-slate-400 mt-1 tabular-nums">@Model.PharmacyRatePercent.ToString("0.##")% of PKR @Model.PharmacyGrossVolume.ToString("N0") gross</p>
+        </a>
+
+        <a href="@Url.Action("Revenue", "Admin", new { area = "Admin", period = Model.Period, from = fromVal, to = toVal, channel = "tourism" })"
+           class="bg-white border @(Model.SelectedChannel == "tourism" ? "border-slate-900 ring-1 ring-slate-900" : "border-slate-200 hover:border-slate-300") rounded-xl p-4 transition-colors block">
+            <div class="flex items-center justify-between">
+                <span class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Medical Tourism (@Model.TourismRatePercent.ToString("0.##")%)</span>
+                <span class="px-2 py-0.5 rounded bg-cyan-50 text-cyan-700 text-[10px] font-semibold tabular-nums">@Model.TourismCount packages</span>
+            </div>
+            <p class="text-xl font-semibold text-slate-900 mt-2 tabular-nums">PKR @Model.TourismCommissionRevenue.ToString("N0")</p>
+            <p class="text-[11px] text-slate-400 mt-1 tabular-nums">@Model.TourismRatePercent.ToString("0.##")% of PKR @Model.TourismGrossVolume.ToString("N0") gross</p>
         </a>
 
         <a href="@Url.Action("Revenue", "Admin", new { area = "Admin", period = Model.Period, from = fromVal, to = toVal, channel = "withdrawal" })"
-           class="bg-white border @(Model.SelectedChannel == "withdrawal" ? "border-blue-600" : "border-slate-200 hover:border-slate-300") rounded-xl p-4 transition-colors block">
+           class="bg-white border @(Model.SelectedChannel == "withdrawal" ? "border-slate-900 ring-1 ring-slate-900" : "border-slate-200 hover:border-slate-300") rounded-xl p-4 transition-colors block">
             <div class="flex items-center justify-between">
-                <span class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Withdrawal Fees (2%)</span>
-                <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 text-[10px] font-semibold">@Model.WithdrawalCount payouts</span>
+                <span class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Withdrawal Fees (@Model.WithdrawalRatePercent.ToString("0.##")%)</span>
+                <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 text-[10px] font-semibold tabular-nums">@Model.WithdrawalCount payouts</span>
             </div>
             <p class="text-xl font-semibold text-slate-900 mt-2 tabular-nums">PKR @Model.WithdrawalFeeRevenue.ToString("N0")</p>
-            <p class="text-[11px] text-slate-400 mt-1">Approved payout processing fee</p>
-        </a>
-
-        <a href="@Url.Action("Revenue", "Admin", new { area = "Admin", period = Model.Period, from = fromVal, to = toVal, channel = "all" })"
-           class="bg-slate-50 border border-slate-200 hover:border-slate-300 rounded-xl p-4 transition-colors flex flex-col justify-center items-center text-center">
-            <i class="fas fa-layer-group text-slate-400 mb-1.5"></i>
-            <span class="text-xs font-semibold text-slate-800">Show All Channels</span>
-            <span class="text-[11px] text-slate-500 mt-0.5">Clear channel filter</span>
+            <p class="text-[11px] text-slate-400 mt-1 tabular-nums">On PKR @Model.WithdrawalGrossVolume.ToString("N0") payouts</p>
         </a>
     </div>
 
-    <!-- Trend Chart -->
-    <div class="bg-white border border-slate-200 rounded-xl p-5">
-        <div class="flex items-center justify-between mb-4">
+    <!-- Pending & Pipeline Exposure Strip -->
+    <div class="bg-white border border-slate-200 rounded-xl p-4">
+        <div class="flex items-center justify-between mb-3">
             <div>
-                <h2 class="text-sm font-semibold text-slate-900">Revenue Trend</h2>
-                <p class="text-xs text-slate-500">@(Model.Period == "weekly" ? "Daily earnings (Last 7 days)" : Model.Period == "monthly" ? "Daily earnings (Last 30 days)" : "Monthly earnings (Last 12 months)")</p>
+                <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-700">Pipeline &amp; Pending Settlements</h2>
+                <p class="text-[11px] text-slate-500">Active orders, awaiting tourism payments, and pending doctor withdrawal requests</p>
+            </div>
+            @if (Model.SelectedChannel != "all")
+            {
+                <a href="@Url.Action("Revenue", "Admin", new { area = "Admin", period = Model.Period, from = fromVal, to = toVal, channel = "all" })"
+                   class="text-xs font-semibold text-slate-700 hover:text-slate-900 underline">Show All Channels</a>
+            }
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <div class="rounded-lg border border-slate-200 bg-slate-50/50 px-3.5 py-2.5 flex items-center justify-between">
+                <div>
+                    <p class="text-[11px] font-medium text-slate-500">Tourism Payment Pending</p>
+                    <p class="text-sm font-semibold text-slate-900 tabular-nums">PKR @Model.PendingTourismGross.ToString("N0")</p>
+                </div>
+                <span class="px-2 py-0.5 rounded bg-white border border-slate-200 text-[11px] font-semibold text-slate-700 tabular-nums">@Model.PendingTourismCount req</span>
+            </div>
+            <div class="rounded-lg border border-slate-200 bg-slate-50/50 px-3.5 py-2.5 flex items-center justify-between">
+                <div>
+                    <p class="text-[11px] font-medium text-slate-500">Pending Doctor Withdrawals</p>
+                    <p class="text-sm font-semibold text-slate-900 tabular-nums">PKR @Model.PendingWithdrawalGross.ToString("N0")</p>
+                </div>
+                <span class="px-2 py-0.5 rounded bg-white border border-slate-200 text-[11px] font-semibold text-slate-700 tabular-nums">@Model.PendingWithdrawalCount req</span>
+            </div>
+            <div class="rounded-lg border border-slate-200 bg-slate-50/50 px-3.5 py-2.5 flex items-center justify-between">
+                <div>
+                    <p class="text-[11px] font-medium text-slate-500">Pending Lab Bookings</p>
+                    <p class="text-sm font-semibold text-slate-900 tabular-nums">PKR @Model.PendingLabGross.ToString("N0")</p>
+                </div>
+                <span class="px-2 py-0.5 rounded bg-white border border-slate-200 text-[11px] font-semibold text-slate-700 tabular-nums">@Model.PendingLabCount req</span>
+            </div>
+            <div class="rounded-lg border border-slate-200 bg-slate-50/50 px-3.5 py-2.5 flex items-center justify-between">
+                <div>
+                    <p class="text-[11px] font-medium text-slate-500">Pending Pharmacy Orders</p>
+                    <p class="text-sm font-semibold text-slate-900 tabular-nums">PKR @Model.PendingPharmacyGross.ToString("N0")</p>
+                </div>
+                <span class="px-2 py-0.5 rounded bg-white border border-slate-200 text-[11px] font-semibold text-slate-700 tabular-nums">@Model.PendingPharmacyCount req</span>
             </div>
         </div>
-        <div class="h-64">
-            <canvas id="revenueTrendChart"></canvas>
+    </div>
+
+    <!-- Dual Analytics Row: Trend Bar Chart + Channel Mix Doughnut -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div class="lg:col-span-2 bg-white border border-slate-200 rounded-xl p-5">
+            <div class="flex items-center justify-between mb-4">
+                <div>
+                    <h2 class="text-sm font-semibold text-slate-900">Revenue Trend</h2>
+                    <p class="text-xs text-slate-500">@(Model.Period == "weekly" ? "Daily earnings (Last 7 days)" : Model.Period == "monthly" ? "Daily earnings (Last 30 days)" : "Monthly earnings (Last 12 months)")</p>
+                </div>
+            </div>
+            <div class="h-64">
+                <canvas id="revenueTrendChart"></canvas>
+            </div>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-xl p-5 flex flex-col">
+            <div class="mb-3">
+                <h2 class="text-sm font-semibold text-slate-900">Channel Revenue Mix</h2>
+                <p class="text-xs text-slate-500">Share of total company earnings</p>
+            </div>
+            <div class="h-52 flex-1 flex items-center justify-center">
+                <canvas id="channelMixChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Channel Breakdown & Top Revenue Contributors -->
+    <div class="grid grid-cols-1 xl:grid-cols-3 gap-4">
+        <!-- Channel Breakdown Table -->
+        <div class="xl:col-span-2 bg-white border border-slate-200 rounded-xl overflow-hidden">
+            <div class="px-5 py-3.5 border-b border-slate-200 bg-slate-50/50">
+                <h2 class="text-sm font-semibold text-slate-900">Channel Performance Breakdown</h2>
+                <p class="text-xs text-slate-500">Gross volume, commission rate, company revenue, and partner payout per channel</p>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead class="bg-slate-50 border-b border-slate-200">
+                        <tr class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+                            <th class="px-4 py-2.5">Channel</th>
+                            <th class="px-4 py-2.5 text-center">Events</th>
+                            <th class="px-4 py-2.5 text-center">Rate</th>
+                            <th class="px-4 py-2.5 text-right">Gross (PKR)</th>
+                            <th class="px-4 py-2.5 text-right">Partner Payout</th>
+                            <th class="px-4 py-2.5 text-right">Company Earning</th>
+                            <th class="px-4 py-2.5 text-right">Share</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-200 text-xs">
+                        @foreach (var ch in Model.ChannelBreakdown)
+                        {
+                            <tr class="hover:bg-slate-50/70">
+                                <td class="px-4 py-2.5 font-semibold text-slate-900">
+                                    <a href="@Url.Action("Revenue", "Admin", new { area = "Admin", period = Model.Period, from = fromVal, to = toVal, channel = ch.ChannelKey })" class="hover:underline">
+                                        @ch.Channel
+                                    </a>
+                                </td>
+                                <td class="px-4 py-2.5 text-center text-slate-600 tabular-nums">@ch.Count</td>
+                                <td class="px-4 py-2.5 text-center font-medium text-slate-700 tabular-nums">@ch.RateLabel</td>
+                                <td class="px-4 py-2.5 text-right text-slate-600 tabular-nums">PKR @ch.GrossVolume.ToString("N0")</td>
+                                <td class="px-4 py-2.5 text-right text-slate-600 tabular-nums">PKR @ch.PartnerPayout.ToString("N0")</td>
+                                <td class="px-4 py-2.5 text-right font-semibold text-emerald-700 tabular-nums">PKR @ch.CompanyRevenue.ToString("N2")</td>
+                                <td class="px-4 py-2.5 text-right font-semibold text-slate-700 tabular-nums">@ch.SharePercent.ToString("0.0")%</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Top Revenue Contributors -->
+        <div class="bg-white border border-slate-200 rounded-xl overflow-hidden">
+            <div class="px-5 py-3.5 border-b border-slate-200 bg-slate-50/50">
+                <h2 class="text-sm font-semibold text-slate-900">Top Revenue Contributors</h2>
+                <p class="text-xs text-slate-500">Highest earning doctors, labs, &amp; partners</p>
+            </div>
+            @if (!Model.TopParties.Any())
+            {
+                <div class="p-8 text-center text-xs text-slate-400">No contributor data for selected filter.</div>
+            }
+            else
+            {
+                <div class="divide-y divide-slate-200">
+                    @foreach (var p in Model.TopParties)
+                    {
+                        <div class="px-5 py-3 flex items-center justify-between gap-3">
+                            <div class="min-w-0">
+                                <p class="text-xs font-semibold text-slate-900 truncate">@p.Party</p>
+                                <p class="text-[11px] text-slate-500">@p.PrimaryChannel &middot; @p.Transactions tx</p>
+                            </div>
+                            <div class="text-right shrink-0">
+                                <p class="text-xs font-semibold text-emerald-700 tabular-nums">+ PKR @p.CompanyRevenue.ToString("N0")</p>
+                                <p class="text-[11px] text-slate-400 tabular-nums">Gross @p.GrossVolume.ToString("N0")</p>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
         </div>
     </div>
 
@@ -175,7 +327,7 @@
         <div class="p-4 border-b border-slate-200 bg-slate-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
                 <h2 class="text-sm font-semibold text-slate-900">Itemized Revenue Ledger</h2>
-                <p class="text-xs text-slate-500">Every single commissionable earning recorded with timestamp and source</p>
+                <p class="text-xs text-slate-500">Every single commissionable earning recorded with timestamp, gross, partner share, and company net</p>
             </div>
             <div class="relative w-full sm:w-64">
                 <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
@@ -203,6 +355,7 @@
                             <th class="px-4 py-3">Party</th>
                             <th class="px-4 py-3 text-right">Gross (PKR)</th>
                             <th class="px-4 py-3 text-center">Rate</th>
+                            <th class="px-4 py-3 text-right">Partner Share</th>
                             <th class="px-4 py-3 text-right">Company Earning</th>
                             <th class="px-4 py-3 text-center">Status</th>
                         </tr>
@@ -210,6 +363,7 @@
                     <tbody class="divide-y divide-slate-200 text-xs" id="ledgerBody">
                         @foreach (var item in Model.Ledger)
                         {
+                            var isPending = item.Status.Contains("Pending", StringComparison.OrdinalIgnoreCase);
                             <tr class="ledger-row hover:bg-slate-50/70 transition-colors" data-search="@($"{item.Channel} {item.Reference} {item.Party} {item.Status}".ToLowerInvariant())">
                                 <td class="px-4 py-3 whitespace-nowrap text-slate-600 tabular-nums">@item.Date.ToString("dd MMM yyyy, hh:mm tt")</td>
                                 <td class="px-4 py-3 whitespace-nowrap">
@@ -219,9 +373,10 @@
                                 <td class="px-4 py-3 whitespace-nowrap font-medium text-slate-900">@item.Party</td>
                                 <td class="px-4 py-3 whitespace-nowrap text-right text-slate-600 tabular-nums">PKR @item.GrossAmount.ToString("N2")</td>
                                 <td class="px-4 py-3 whitespace-nowrap text-center font-semibold text-slate-700">@item.CommissionRate</td>
+                                <td class="px-4 py-3 whitespace-nowrap text-right text-slate-500 tabular-nums">PKR @item.PartnerPayout.ToString("N2")</td>
                                 <td class="px-4 py-3 whitespace-nowrap text-right font-semibold text-emerald-700 tabular-nums">+ PKR @item.CompanyEarning.ToString("N2")</td>
                                 <td class="px-4 py-3 whitespace-nowrap text-center">
-                                    <span class="px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-[10px] font-semibold text-emerald-800">@item.Status</span>
+                                    <span class="px-2 py-0.5 rounded text-[10px] font-semibold @(isPending ? "bg-amber-50 border border-amber-200 text-amber-800" : "bg-emerald-50 border border-emerald-200 text-emerald-800")">@item.Status</span>
                                 </td>
                             </tr>
                         }
@@ -243,42 +398,74 @@
         }
 
         document.addEventListener('DOMContentLoaded', () => {
+            if (typeof Chart === 'undefined') return;
+
             const ctx = document.getElementById('revenueTrendChart');
-            if (!ctx || typeof Chart === 'undefined') return;
+            if (ctx) {
+                const labels = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.TrendLabels));
+                const values = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.TrendValues));
 
-            const labels = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.TrendLabels));
-            const values = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.TrendValues));
-
-            new Chart(ctx, {
-                type: 'bar',
-                data: {
-                    labels: labels,
-                    datasets: [{
-                        label: 'Company Revenue (PKR)',
-                        data: values,
-                        backgroundColor: '#0F172A',
-                        borderRadius: 6,
-                        maxBarThickness: 32
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: { legend: { display: false } },
-                    scales: {
-                        y: {
-                            beginAtZero: true,
-                            grid: { color: '#F1F5F9' },
-                            ticks: { color: '#64748B', font: { size: 11 } }
-                        },
-                        x: {
-                            grid: { display: false },
-                            ticks: { color: '#64748B', font: { size: 11 } }
+                new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            label: 'Company Revenue (PKR)',
+                            data: values,
+                            backgroundColor: '#0F172A',
+                            borderRadius: 6,
+                            maxBarThickness: 32
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { display: false } },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                grid: { color: '#F1F5F9' },
+                                ticks: { color: '#64748B', font: { size: 11 } }
+                            },
+                            x: {
+                                grid: { display: false },
+                                ticks: { color: '#64748B', font: { size: 11 } }
+                            }
                         }
                     }
-                }
-            });
+                });
+            }
+
+            const mixCtx = document.getElementById('channelMixChart');
+            if (mixCtx) {
+                const mixData = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(
+                    Model.ChannelBreakdown.Where(c => c.CompanyRevenue > 0).Select(c => new { label = c.Channel, value = c.CompanyRevenue })
+                ));
+
+                new Chart(mixCtx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: mixData.map(x => x.label),
+                        datasets: [{
+                            data: mixData.map(x => x.value),
+                            backgroundColor: ['#0F172A', '#2563EB', '#059669', '#D97706', '#0891B2', '#4F46E5', '#64748B', '#DC2626'],
+                            borderWidth: 2,
+                            borderColor: '#FFFFFF'
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        cutout: '64%',
+                        plugins: {
+                            legend: {
+                                position: 'bottom',
+                                labels: { boxWidth: 10, padding: 10, font: { size: 11 }, color: '#475569' }
+                            }
+                        }
+                    }
+                });
+            }
         });
     </script>
 }
-

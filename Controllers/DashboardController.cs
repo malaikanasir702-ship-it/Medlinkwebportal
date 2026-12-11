@@ -33,6 +33,7 @@ namespace MedLinkPortal.Controllers
         private readonly IMemoryCache _cache;
         private readonly IDbContextFactory<ApplicationDbContext> _contextFactory;
         private readonly ICloudinaryService _cloudinaryService;
+        private readonly Services.PlatformSettingsService _platformSettings;
 
         public DashboardController(ApplicationDbContext context, 
             UserManager<ApplicationUser> userManager,
@@ -46,7 +47,8 @@ namespace MedLinkPortal.Controllers
             INeuralReportService reportService,
             IMemoryCache cache,
             IDbContextFactory<ApplicationDbContext> contextFactory,
-            ICloudinaryService cloudinaryService)
+            ICloudinaryService cloudinaryService,
+            Services.PlatformSettingsService platformSettings)
         {
             _context = context;
             _userManager = userManager;
@@ -61,6 +63,7 @@ namespace MedLinkPortal.Controllers
             _cache = cache;
             _contextFactory = contextFactory;
             _cloudinaryService = cloudinaryService;
+            _platformSettings = platformSettings;
         }
 
         public async Task<IActionResult> Index()
@@ -1823,7 +1826,7 @@ namespace MedLinkPortal.Controllers
                         if (doctorUser != null)
                         {
                             var grossAmount = (session.AmountTotal ?? 0) / 100m;
-                            var commissionPct = _configuration.GetValue<decimal>("Platform:CommissionPercent", 15m);
+                            var commissionPct = (await _platformSettings.GetAsync()).ConsultationCommissionPercent;
                             var platformFee = Math.Round(grossAmount * commissionPct / 100m, 2);
                             var netAmount = grossAmount - platformFee;
 

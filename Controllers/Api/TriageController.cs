@@ -19,15 +19,18 @@ namespace MedLinkPortal.Controllers.Api
         private readonly ApplicationDbContext _context;
         private readonly UserManager<ApplicationUser> _userManager;
         private readonly INotificationService _notificationService;
+        private readonly PlatformSettingsService _platformSettings;
 
         public TriageController(
             ApplicationDbContext context,
             UserManager<ApplicationUser> userManager,
-            INotificationService notificationService)
+            INotificationService notificationService,
+            PlatformSettingsService platformSettings)
         {
             _context = context;
             _userManager = userManager;
             _notificationService = notificationService;
+            _platformSettings = platformSettings;
         }
 
         /// <summary>
@@ -163,9 +166,14 @@ namespace MedLinkPortal.Controllers.Api
                 ? (int)(now - request.AssignedAt.Value).TotalMinutes
                 : 0;
 
+            var settings = await _platformSettings.GetAsync();
+            decimal totalTriageFee = settings.TriageSessionFee;
+            decimal platformShare = Math.Round(totalTriageFee * (settings.TriageCommissionPercent / 100m), 2);
+            decimal doctorShare = totalTriageFee - platformShare;
+
             request.Status = TriageStatus.Completed;
             request.CompletedAt = now;
-            request.RevenueAmount = 499m;
+            request.RevenueAmount = totalTriageFee;
 
             var triageSession = new TriageSession
             {
@@ -175,9 +183,9 @@ namespace MedLinkPortal.Controllers.Api
                 StartedAt = request.AssignedAt ?? now,
                 EndedAt = now,
                 DurationMinutes = durationMinutes,
-                TotalRevenue = 499m,
-                DoctorShare = 299.40m,
-                PlatformShare = 199.60m,
+                TotalRevenue = totalTriageFee,
+                DoctorShare = doctorShare,
+                PlatformShare = platformShare,
                 DoctorPaid = false,
                 CreatedAt = now
             };
@@ -188,19 +196,19 @@ namespace MedLinkPortal.Controllers.Api
             var doctorUser = await _userManager.FindByIdAsync(doctorUserId);
             if (doctorUser != null)
             {
-                doctorUser.WalletBalance += 299.40m;
+                doctorUser.WalletBalance += doctorShare;
                 await _userManager.UpdateAsync(doctorUser);
 
                 _context.WalletTransactions.Add(new WalletTransaction
                 {
                     DoctorId = doctorUserId,
-                    Amount = 299.40m,
+                    Amount = doctorShare,
                     TransactionType = "EARNING",
                     Description = $"Triage session revenue – Session #{request.SessionId[..8]}",
                     TransactionDate = now,
                     Status = "Completed",
-                    NetAmount = 299.40m,
-                    PlatformFee = 199.60m
+                    NetAmount = doctorShare,
+                    PlatformFee = platformShare
                 });
             }
 
@@ -210,7 +218,7 @@ namespace MedLinkPortal.Controllers.Api
                 doctorUserId,
                 NotificationType.General,
                 "💰 Triage Revenue Credited",
-                "PKR 299.40 has been credited to your wallet for completing the triage session.",
+                $"PKR {doctorShare:N2} has been credited to your wallet for completing the triage session.",
                 "wallet",
                 "green"
             );

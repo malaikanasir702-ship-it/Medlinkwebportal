@@ -1,0 +1,334 @@
+@model MedLinkPortal.Areas.Admin.Controllers.PricingSettingsViewModel
+@{
+    ViewData["Title"] = "Commissions & Subscription Pricing";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+    var s = Model.Settings;
+}
+
+<div class="max-w-7xl mx-auto space-y-6">
+    <!-- Header -->
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">ADMIN · FINANCIAL CONTROLS</p>
+            <h1 class="text-2xl font-bold text-slate-900 tracking-tight mt-0.5">Commissions &amp; Subscription Pricing</h1>
+            <p class="text-sm text-slate-500 mt-1">Configure dynamic platform commission percentages, triage fees, and doctor subscription plan pricing.</p>
+        </div>
+        <div class="flex items-center gap-2">
+            <a href="@Url.Action("Revenue", "Admin")" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-slate-200 bg-white text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors">
+                <i class="fas fa-coins text-slate-500"></i>
+                <span>View Company Revenue</span>
+            </a>
+        </div>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="flex items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+            <div class="flex items-center gap-2.5">
+                <i class="fas fa-check-circle text-emerald-600"></i>
+                <span>@TempData["SuccessMessage"]</span>
+            </div>
+        </div>
+    }
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="flex items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+            <div class="flex items-center gap-2.5">
+                <i class="fas fa-exclamation-circle text-red-600"></i>
+                <span>@TempData["ErrorMessage"]</span>
+            </div>
+        </div>
+    }
+
+    <!-- Section 1: Dynamic Platform Commission Rates -->
+    <div class="bg-white border border-slate-200 rounded-xl overflow-hidden">
+        <div class="px-6 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <div>
+                <h2 class="text-base font-semibold text-slate-900">Platform Commission Rates</h2>
+                <p class="text-xs text-slate-500 mt-0.5">Changes take effect immediately for all new consultations, triage sessions, lab bookings, pharmacy orders, and withdrawals.</p>
+            </div>
+            <div class="text-xs text-slate-400 tabular-nums">
+                Last updated: @s.UpdatedAt.ToLocalTime().ToString("MMM dd, yyyy HH:mm") @(!string.IsNullOrEmpty(s.UpdatedBy) ? $"by {s.UpdatedBy}" : "")
+            </div>
+        </div>
+
+        <form asp-action="UpdateCommissions" asp-controller="Admin" asp-area="Admin" method="post" class="p-6 space-y-6">
+            @Html.AntiForgeryToken()
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                <!-- Doctor Consultation Commission -->
+                <div class="border border-slate-200 rounded-xl p-4 bg-slate-50/40">
+                    <div class="flex items-center justify-between mb-2">
+                        <label for="ConsultationCommissionPercent" class="text-xs font-semibold uppercase tracking-wider text-slate-600">Doctor Consultation</label>
+                        <span class="text-[11px] font-medium px-2 py-0.5 rounded bg-slate-100 text-slate-600">Appointments</span>
+                    </div>
+                    <div class="relative mt-1">
+                        <input type="number" step="0.01" min="0" max="100" id="ConsultationCommissionPercent" name="ConsultationCommissionPercent" value="@s.ConsultationCommissionPercent.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)"
+                               class="w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 pr-10 text-sm font-semibold text-slate-900 tabular-nums focus:outline-none focus:border-slate-900" oninput="updatePreviews()" />
+                        <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400">%</span>
+                    </div>
+                    <p class="text-xs text-slate-500 mt-2 tabular-nums" id="preview-consult">
+                        On PKR 2,000 fee: Company gets <strong>PKR @((2000m * s.ConsultationCommissionPercent / 100m).ToString("N0"))</strong>, Doctor gets <strong>PKR @((2000m * (100m - s.ConsultationCommissionPercent) / 100m).ToString("N0"))</strong>.
+                    </p>
+                </div>
+
+                <!-- Live Triage Commission -->
+                <div class="border border-slate-200 rounded-xl p-4 bg-slate-50/40">
+                    <div class="flex items-center justify-between mb-2">
+                        <label for="TriageCommissionPercent" class="text-xs font-semibold uppercase tracking-wider text-slate-600">Live Triage Split</label>
+                        <span class="text-[11px] font-medium px-2 py-0.5 rounded bg-slate-100 text-slate-600">Emergency / Instant</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2.5 mt-1">
+                        <div class="relative">
+                            <input type="number" step="1" min="0" id="TriageSessionFee" name="TriageSessionFee" value="@s.TriageSessionFee.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)"
+                                   class="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 pr-11 text-sm font-semibold text-slate-900 tabular-nums focus:outline-none focus:border-slate-900" oninput="updatePreviews()" />
+                            <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-slate-400">PKR</span>
+                        </div>
+                        <div class="relative">
+                            <input type="number" step="0.01" min="0" max="100" id="TriageCommissionPercent" name="TriageCommissionPercent" value="@s.TriageCommissionPercent.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)"
+                                   class="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 pr-8 text-sm font-semibold text-slate-900 tabular-nums focus:outline-none focus:border-slate-900" oninput="updatePreviews()" />
+                            <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400">%</span>
+                        </div>
+                    </div>
+                    <p class="text-xs text-slate-500 mt-2 tabular-nums" id="preview-triage">
+                        Company: <strong>PKR @((s.TriageSessionFee * s.TriageCommissionPercent / 100m).ToString("N2"))</strong> · Doctor: <strong>PKR @((s.TriageSessionFee * (100m - s.TriageCommissionPercent) / 100m).ToString("N2"))</strong>.
+                    </p>
+                </div>
+
+                <!-- Lab Diagnostics Commission -->
+                <div class="border border-slate-200 rounded-xl p-4 bg-slate-50/40">
+                    <div class="flex items-center justify-between mb-2">
+                        <label for="LabCommissionPercent" class="text-xs font-semibold uppercase tracking-wider text-slate-600">Lab Diagnostics</label>
+                        <span class="text-[11px] font-medium px-2 py-0.5 rounded bg-slate-100 text-slate-600">Lab Bookings</span>
+                    </div>
+                    <div class="relative mt-1">
+                        <input type="number" step="0.01" min="0" max="100" id="LabCommissionPercent" name="LabCommissionPercent" value="@s.LabCommissionPercent.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)"
+                               class="w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 pr-10 text-sm font-semibold text-slate-900 tabular-nums focus:outline-none focus:border-slate-900" oninput="updatePreviews()" />
+                        <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400">%</span>
+                    </div>
+                    <p class="text-xs text-slate-500 mt-2 tabular-nums" id="preview-lab">
+                        On PKR 5,000 test booking: Company earns <strong>PKR @((5000m * s.LabCommissionPercent / 100m).ToString("N0"))</strong>.
+                    </p>
+                </div>
+
+                <!-- Pharmacy Orders Commission -->
+                <div class="border border-slate-200 rounded-xl p-4 bg-slate-50/40">
+                    <div class="flex items-center justify-between mb-2">
+                        <label for="PharmacyCommissionPercent" class="text-xs font-semibold uppercase tracking-wider text-slate-600">Pharmacy Orders</label>
+                        <span class="text-[11px] font-medium px-2 py-0.5 rounded bg-slate-100 text-slate-600">Medicines</span>
+                    </div>
+                    <div class="relative mt-1">
+                        <input type="number" step="0.01" min="0" max="100" id="PharmacyCommissionPercent" name="PharmacyCommissionPercent" value="@s.PharmacyCommissionPercent.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)"
+                               class="w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 pr-10 text-sm font-semibold text-slate-900 tabular-nums focus:outline-none focus:border-slate-900" oninput="updatePreviews()" />
+                        <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400">%</span>
+                    </div>
+                    <p class="text-xs text-slate-500 mt-2 tabular-nums" id="preview-pharmacy">
+                        On PKR 3,000 order: Company earns <strong>PKR @((3000m * s.PharmacyCommissionPercent / 100m).ToString("N0"))</strong>.
+                    </p>
+                </div>
+
+                <!-- Doctor Withdrawal Processing Fee -->
+                <div class="border border-slate-200 rounded-xl p-4 bg-slate-50/40">
+                    <div class="flex items-center justify-between mb-2">
+                        <label for="WithdrawalFeePercent" class="text-xs font-semibold uppercase tracking-wider text-slate-600">Withdrawal Fee</label>
+                        <span class="text-[11px] font-medium px-2 py-0.5 rounded bg-slate-100 text-slate-600">Doctor Payouts</span>
+                    </div>
+                    <div class="relative mt-1">
+                        <input type="number" step="0.01" min="0" max="100" id="WithdrawalFeePercent" name="WithdrawalFeePercent" value="@s.WithdrawalFeePercent.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)"
+                               class="w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 pr-10 text-sm font-semibold text-slate-900 tabular-nums focus:outline-none focus:border-slate-900" oninput="updatePreviews()" />
+                        <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400">%</span>
+                    </div>
+                    <p class="text-xs text-slate-500 mt-2 tabular-nums" id="preview-withdrawal">
+                        On PKR 10,000 payout: Fee <strong>PKR @((10000m * s.WithdrawalFeePercent / 100m).ToString("N0"))</strong>, Net payout <strong>PKR @((10000m * (100m - s.WithdrawalFeePercent) / 100m).ToString("N0"))</strong>.
+                    </p>
+                </div>
+
+                <!-- Medical Tourism Commission -->
+                <div class="border border-slate-200 rounded-xl p-4 bg-slate-50/40">
+                    <div class="flex items-center justify-between mb-2">
+                        <label for="TourismCommissionPercent" class="text-xs font-semibold uppercase tracking-wider text-slate-600">Medical Tourism</label>
+                        <span class="text-[11px] font-medium px-2 py-0.5 rounded bg-slate-100 text-slate-600">Packages</span>
+                    </div>
+                    <div class="relative mt-1">
+                        <input type="number" step="0.01" min="0" max="100" id="TourismCommissionPercent" name="TourismCommissionPercent" value="@s.TourismCommissionPercent.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)"
+                               class="w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 pr-10 text-sm font-semibold text-slate-900 tabular-nums focus:outline-none focus:border-slate-900" oninput="updatePreviews()" />
+                        <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400">%</span>
+                    </div>
+                    <p class="text-xs text-slate-500 mt-2 tabular-nums" id="preview-tourism">
+                        On PKR 250,000 package: Company earns <strong>PKR @((250000m * s.TourismCommissionPercent / 100m).ToString("N0"))</strong>.
+                    </p>
+                </div>
+            </div>
+
+            <div class="flex items-center justify-end pt-2 border-t border-slate-100">
+                <button type="submit" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-sm font-medium transition-colors cursor-pointer">
+                    <i class="fas fa-save text-xs"></i>
+                    <span>Save Commission Rates</span>
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Section 2: Subscription Plans & Pricing -->
+    <div class="bg-white border border-slate-200 rounded-xl overflow-hidden">
+        <div class="px-6 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <div>
+                <h2 class="text-base font-semibold text-slate-900">Doctor Subscription Plans</h2>
+                <p class="text-xs text-slate-500 mt-0.5">Edit plan pricing, patient limits, features, or toggle availability directly.</p>
+            </div>
+            <span class="text-xs font-medium text-slate-500 tabular-nums">@Model.Plans.Count plans configured</span>
+        </div>
+
+        <div class="p-6 space-y-5">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                @foreach (var plan in Model.Plans)
+                {
+                    <form asp-action="UpdateSubscriptionPlan" asp-controller="Admin" asp-area="Admin" method="post" class="border border-slate-200 rounded-xl p-5 bg-white space-y-4">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@plan.Id" />
+
+                        <div class="flex items-center justify-between gap-3">
+                            <div class="flex items-center gap-2.5">
+                                <span class="text-xs font-semibold text-slate-400 tabular-nums">#@plan.Id</span>
+                                <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium @(plan.IsActive ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "bg-slate-100 text-slate-600 border border-slate-200")">
+                                    @(plan.IsActive ? "Active" : "Inactive")
+                                </span>
+                            </div>
+                            <label class="inline-flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
+                                <input type="checkbox" name="isActive" value="true" @(plan.IsActive ? "checked" : "") class="rounded border-slate-300 text-slate-900 focus:ring-slate-900" />
+                                <span>Plan Active</span>
+                            </label>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <div>
+                                <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1">Plan Name</label>
+                                <input type="text" name="name" value="@plan.Name" required
+                                       class="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-900 focus:outline-none focus:border-slate-900" />
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1">Price (PKR)</label>
+                                <input type="number" step="0.01" min="0" name="price" value="@plan.Price.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)" required
+                                       class="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-900 tabular-nums focus:outline-none focus:border-slate-900" />
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1">Patient Limit</label>
+                                <input type="number" step="1" min="0" name="patientLimit" value="@plan.PatientLimit" required
+                                       class="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-900 tabular-nums focus:outline-none focus:border-slate-900" />
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1">Description</label>
+                            <input type="text" name="description" value="@plan.Description"
+                                   class="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:outline-none focus:border-slate-900" />
+                        </div>
+
+                        <div>
+                            <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1">Features</label>
+                            <input type="text" name="features" value="@plan.Features" placeholder="Comma-separated features..."
+                                   class="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:outline-none focus:border-slate-900" />
+                        </div>
+
+                        <div class="flex justify-end pt-2 border-t border-slate-100">
+                            <button type="submit" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium transition-colors cursor-pointer">
+                                <i class="fas fa-check text-[11px]"></i>
+                                <span>Update Plan</span>
+                            </button>
+                        </div>
+                    </form>
+                }
+            </div>
+
+            <!-- Add New Plan Form -->
+            <form asp-action="UpdateSubscriptionPlan" asp-controller="Admin" asp-area="Admin" method="post" class="border border-dashed border-slate-300 rounded-xl p-5 bg-slate-50/50 space-y-4">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" value="0" />
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h3 class="text-sm font-semibold text-slate-900">Create New Subscription Plan</h3>
+                        <p class="text-xs text-slate-500">Add a new tier for doctors or clinics.</p>
+                    </div>
+                    <label class="inline-flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
+                        <input type="checkbox" name="isActive" value="true" checked class="rounded border-slate-300 text-slate-900 focus:ring-slate-900" />
+                        <span>Active on Launch</span>
+                    </label>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1">Plan Name</label>
+                        <input type="text" name="name" placeholder="e.g. Enterprise Clinic" required
+                               class="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-slate-900" />
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1">Price (PKR)</label>
+                        <input type="number" step="0.01" min="0" name="price" placeholder="5000" required
+                               class="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 tabular-nums focus:outline-none focus:border-slate-900" />
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1">Patient Limit (0 = Unlimited)</label>
+                        <input type="number" step="1" min="0" name="patientLimit" value="0" required
+                               class="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 tabular-nums focus:outline-none focus:border-slate-900" />
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1">Description</label>
+                        <input type="text" name="description" placeholder="Short summary of this plan"
+                               class="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:outline-none focus:border-slate-900" />
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1">Features</label>
+                        <input type="text" name="features" placeholder="Unlimited patients, Priority support, AI notes"
+                               class="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:outline-none focus:border-slate-900" />
+                    </div>
+                </div>
+
+                <div class="flex justify-end">
+                    <button type="submit" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium transition-colors cursor-pointer">
+                        <i class="fas fa-plus text-[11px]"></i>
+                        <span>Add Subscription Plan</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    function updatePreviews() {
+        const consultPct = parseFloat(document.getElementById('ConsultationCommissionPercent').value) || 0;
+        const triageFee = parseFloat(document.getElementById('TriageSessionFee').value) || 0;
+        const triagePct = parseFloat(document.getElementById('TriageCommissionPercent').value) || 0;
+        const labPct = parseFloat(document.getElementById('LabCommissionPercent').value) || 0;
+        const pharmPct = parseFloat(document.getElementById('PharmacyCommissionPercent').value) || 0;
+        const withdrawPct = parseFloat(document.getElementById('WithdrawalFeePercent').value) || 0;
+        const tourismPct = parseFloat(document.getElementById('TourismCommissionPercent').value) || 0;
+
+        const fmt = (n) => Math.round(n).toLocaleString();
+        const fmt2 = (n) => n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+        document.getElementById('preview-consult').innerHTML =
+            `On PKR 2,000 fee: Company gets <strong>PKR ${fmt(2000 * consultPct / 100)}</strong>, Doctor gets <strong>PKR ${fmt(2000 * (100 - consultPct) / 100)}</strong>.`;
+
+        const tPlat = triageFee * triagePct / 100;
+        const tDoc = triageFee - tPlat;
+        document.getElementById('preview-triage').innerHTML =
+            `Company: <strong>PKR ${fmt2(tPlat)}</strong> · Doctor: <strong>PKR ${fmt2(tDoc)}</strong>.`;
+
+        document.getElementById('preview-lab').innerHTML =
+            `On PKR 5,000 test booking: Company earns <strong>PKR ${fmt(5000 * labPct / 100)}</strong>.`;
+
+        document.getElementById('preview-pharmacy').innerHTML =
+            `On PKR 3,000 order: Company earns <strong>PKR ${fmt(3000 * pharmPct / 100)}</strong>.`;
+
+        document.getElementById('preview-withdrawal').innerHTML =
+            `On PKR 10,000 payout: Fee <strong>PKR ${fmt(10000 * withdrawPct / 100)}</strong>, Net payout <strong>PKR ${fmt(10000 * (100 - withdrawPct) / 100)}</strong>.`;
+
+        document.getElementById('preview-tourism').innerHTML =
+            `On PKR 250,000 package: Company earns <strong>PKR ${fmt(250000 * tourismPct / 100)}</strong>.`;
+    }
+</script>
+

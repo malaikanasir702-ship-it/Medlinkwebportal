@@ -29,8 +29,9 @@ namespace MedLinkPortal.Areas.Doctor.Controllers
         private readonly IDbContextFactory<ApplicationDbContext> _contextFactory;
         private readonly IMemoryCache _cache;
         private readonly ICloudinaryService _cloudinaryService;
+        private readonly Services.PlatformSettingsService _platformSettings;
 
-        public DoctorController(ApplicationDbContext context, UserManager<ApplicationUser> userManager, IWebHostEnvironment webHostEnvironment, Services.INotificationService notificationService, IDbContextFactory<ApplicationDbContext> contextFactory, IMemoryCache cache, ICloudinaryService cloudinaryService)
+        public DoctorController(ApplicationDbContext context, UserManager<ApplicationUser> userManager, IWebHostEnvironment webHostEnvironment, Services.INotificationService notificationService, IDbContextFactory<ApplicationDbContext> contextFactory, IMemoryCache cache, ICloudinaryService cloudinaryService, Services.PlatformSettingsService platformSettings)
         {
             _context = context;
             _userManager = userManager;
@@ -39,6 +40,7 @@ namespace MedLinkPortal.Areas.Doctor.Controllers
             _contextFactory = contextFactory;
             _cache = cache;
             _cloudinaryService = cloudinaryService;
+            _platformSettings = platformSettings;
         }
 
         public async Task<IActionResult> TranscriptionHistory()
@@ -417,8 +419,9 @@ namespace MedLinkPortal.Areas.Doctor.Controllers
                         return Json(new { success = false, message = "Invalid amount or insufficient balance." });
                     }
 
-                    // Calculate 2% platform fee
-                    decimal platformFee = Math.Round(amount * 0.02m, 2);
+                    // Calculate dynamic withdrawal platform fee
+                    var settings = await _platformSettings.GetAsync();
+                    decimal platformFee = Math.Round(amount * (settings.WithdrawalFeePercent / 100m), 2);
                     decimal netAmount = amount - platformFee;
 
                     // Deduct balance immediately as per requirement

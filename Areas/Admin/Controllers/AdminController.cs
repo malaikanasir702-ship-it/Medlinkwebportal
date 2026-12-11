@@ -20,17 +20,20 @@ namespace MedLinkPortal.Areas.Admin.Controllers
         private readonly IDbContextFactory<ApplicationDbContext> _contextFactory;
         private readonly UserManager<ApplicationUser> _userManager;
         private readonly INotificationService _notificationService;
+        private readonly PlatformSettingsService _platformSettings;
 
         public AdminController(
             ApplicationDbContext context,
             IDbContextFactory<ApplicationDbContext> contextFactory,
             UserManager<ApplicationUser> userManager,
-            INotificationService notificationService)
+            INotificationService notificationService,
+            PlatformSettingsService platformSettings)
         {
             _context = context;
             _contextFactory = contextFactory;
             _userManager = userManager;
             _notificationService = notificationService;
+            _platformSettings = platformSettings;
         }
         public async Task<IActionResult> Index()
         {
@@ -421,7 +424,7 @@ namespace MedLinkPortal.Areas.Admin.Controllers
         {
             var model = await BuildCompanyRevenueAsync(period, from, to, channel);
             var sb = new System.Text.StringBuilder();
-            sb.AppendLine("Date,Channel,Reference,Party,GrossAmountPKR,CommissionRate,CompanyEarningPKR,Status");
+            sb.AppendLine("Date,Channel,Reference,Party,GrossAmountPKR,CommissionRate,CompanyEarningPKR,PartnerPayoutPKR,Status");
 
             string CsvEsc(string? val) => "\"" + (val ?? "").Replace("\"", "\"\"") + "\"";
 
@@ -435,6 +438,7 @@ namespace MedLinkPortal.Areas.Admin.Controllers
                     item.GrossAmount.ToString("F2", System.Globalization.CultureInfo.InvariantCulture),
                     CsvEsc(item.CommissionRate),
                     item.CompanyEarning.ToString("F2", System.Globalization.CultureInfo.InvariantCulture),
+                    item.PartnerPayout.ToString("F2", System.Globalization.CultureInfo.InvariantCulture),
                     CsvEsc(item.Status)));
             }
 
@@ -486,8 +490,15 @@ namespace MedLinkPortal.Areas.Admin.Controllers
             }
 
             var ledger = new List<RevenueLedgerItem>();
+            var settings = await _platformSettings.GetAsync();
+            var consultRate = settings.ConsultationCommissionPercent;
+            var triageRate = settings.TriageCommissionPercent;
+            var labRate = settings.LabCommissionPercent;
+            var pharmacyRate = settings.PharmacyCommissionPercent;
+            var tourismRate = settings.TourismCommissionPercent;
+            var withdrawalRate = settings.WithdrawalFeePercent;
 
-            // 1. Doctor Consultations (WalletTransactions EARNING platform fee) & Withdrawal 2% Fees
+            // 1. Doctor Consultations (WalletTransactions EARNING platform fee) & Withdrawal Fees
             var walletTxs = await _context.WalletTransactions
                 .Include(w => w.Doctor)
                 .AsNoTracking()
@@ -500,12 +511,12 @@ namespace MedLinkPortal.Areas.Admin.Controllers
                     var fee = tx.PlatformFee > 0 ? tx.PlatformFee : Math.Max(0m, tx.Amount - tx.NetAmount);
                     if (fee <= 0 && tx.Amount > 0)
                     {
-                        // Fallback if PlatformFee wasn't populated separately (15% default consultation commission)
-                        fee = Math.Round(tx.Amount * 0.15m, 2);
+                        // Fallback if PlatformFee wasn't populated separately
+                        fee = Math.Round(tx.Amount * (consultRate / 100m), 2);
                     }
                     if (fee > 0)
                     {
-                        var pct = tx.Amount > 0 ? Math.Round((fee / tx.Amount) * 100m, 1) : 15m;
+                        var pct = tx.Amount > 0 ? Math.Round((fee / tx.Amount) * 100m, 1) : consultRate;
                         ledger.Add(new RevenueLedgerItem
                         {
                             Date = tx.TransactionDate,
@@ -522,6 +533,7 @@ namespace MedLinkPortal.Areas.Admin.Controllers
                 }
                 else if (tx.TransactionType == "WITHDRAWAL" && tx.Status == "Approved" && tx.PlatformFee > 0)
                 {
+                    var wPct = tx.Amount > 0 ? Math.Round((tx.PlatformFee / tx.Amount) * 100m, 1) : withdrawalRate;
                     ledger.Add(new RevenueLedgerItem
                     {
                         Date = tx.ProcessedDate ?? tx.TransactionDate,
@@ -530,7 +542,7 @@ namespace MedLinkPortal.Areas.Admin.Controllers
                         Reference = $"WDR-{tx.Id}",
                         Party = tx.Doctor?.FullName ?? tx.Doctor?.Email ?? "Physician",
                         GrossAmount = tx.Amount,
-                        CommissionRate = "2%",
+                        CommissionRate = $"{wPct:0.##}%",
                         CompanyEarning = tx.PlatformFee,
                         Status = "Completed"
                     });
@@ -544,6 +556,7 @@ namespace MedLinkPortal.Areas.Admin.Controllers
 
             foreach (var ts in triageSessions.Where(s => InRange(s.CreatedAt) && s.PlatformShare > 0))
             {
+                var tPct = ts.TotalRevenue > 0 ? Math.Round((ts.PlatformShare / ts.TotalRevenue) * 100m, 1) : triageRate;
                 ledger.Add(new RevenueLedgerItem
                 {
                     Date = ts.EndedAt ?? ts.CreatedAt,
@@ -552,7 +565,7 @@ namespace MedLinkPortal.Areas.Admin.Controllers
                     Reference = $"TRIAGE-{ts.Id}",
                     Party = $"Req #{ts.TriageRequestId}",
                     GrossAmount = ts.TotalRevenue,
-                    CommissionRate = "40%",
+                    CommissionRate = $"{tPct:0.##}%",
                     CompanyEarning = ts.PlatformShare,
                     Status = ts.DoctorPaid ? "Settled" : "Completed"
                 });
@@ -587,7 +600,7 @@ namespace MedLinkPortal.Areas.Admin.Controllers
                 });
             }
 
-            // 4. Lab Bookings (10% Company Commission)
+            // 4. Lab Bookings (Dynamic Company Commission)
             var labBookings = await _context.LabBookings
                 .Include(b => b.Laboratory)
                 .Include(b => b.BookingItems)
@@ -599,7 +612,7 @@ namespace MedLinkPortal.Areas.Admin.Controllers
             {
                 var gross = lb.BookingItems?.Sum(i => i.MedicalTest != null ? i.MedicalTest.Price : 0m) ?? 0m;
                 if (gross <= 0) continue;
-                var commission = Math.Round(gross * 0.10m, 2);
+                var commission = Math.Round(gross * (labRate / 100m), 2);
 
                 ledger.Add(new RevenueLedgerItem
                 {
@@ -609,13 +622,13 @@ namespace MedLinkPortal.Areas.Admin.Controllers
                     Reference = $"LAB-{lb.Id}",
                     Party = lb.Laboratory?.Name ?? "Diagnostic Lab",
                     GrossAmount = gross,
-                    CommissionRate = "10%",
+                    CommissionRate = $"{labRate:0.##}%",
                     CompanyEarning = commission,
                     Status = lb.Status.ToString()
                 });
             }
 
-            // 5. Pharmacy Orders (10% Company Commission, excluding Cancelled)
+            // 5. Pharmacy Orders (Dynamic Company Commission, excluding Cancelled)
             var pharmacyOrders = await _context.PharmacyOrders
                 .Include(o => o.Patient)
                 .AsNoTracking()
@@ -624,7 +637,7 @@ namespace MedLinkPortal.Areas.Admin.Controllers
 
             foreach (var po in pharmacyOrders.Where(o => InRange(o.CreatedAt) && o.TotalAmount > 0))
             {
-                var commission = Math.Round(po.TotalAmount * 0.10m, 2);
+                var commission = Math.Round(po.TotalAmount * (pharmacyRate / 100m), 2);
                 ledger.Add(new RevenueLedgerItem
                 {
                     Date = po.CreatedAt,
@@ -633,13 +646,45 @@ namespace MedLinkPortal.Areas.Admin.Controllers
                     Reference = $"PHM-{po.Id}",
                     Party = po.Patient?.FullName ?? po.Patient?.Email ?? "Patient Order",
                     GrossAmount = po.TotalAmount,
-                    CommissionRate = "10%",
+                    CommissionRate = $"{pharmacyRate:0.##}%",
                     CompanyEarning = commission,
                     Status = po.Status.ToString()
                 });
             }
 
+            // 6. Medical Tourism Packages (Paid packages: TravelScheduled, TreatmentCompleted, TourCompleted)
+            var tourismRequests = await _context.MedicalTourismRequests
+                .Include(r => r.AssignedPackage)
+                    .ThenInclude(p => p!.Hospital)
+                .AsNoTracking()
+                .Where(r => r.AssignedPackage != null && r.AssignedPackage.TotalPrice > 0)
+                .ToListAsync();
+
+            foreach (var tr in tourismRequests.Where(r =>
+                InRange(r.UpdatedAt ?? r.CreatedAt) &&
+                (r.Status == RequestStatus.TravelScheduled ||
+                 r.Status == RequestStatus.TreatmentCompleted ||
+                 r.Status == RequestStatus.TourCompleted)))
+            {
+                var gross = tr.AssignedPackage!.TotalPrice;
+                var commission = Math.Round(gross * (tourismRate / 100m), 2);
+                var hospName = tr.AssignedPackage.Hospital?.Name ?? tr.PreferredCountry ?? "Medical Tourism";
+                ledger.Add(new RevenueLedgerItem
+                {
+                    Date = tr.UpdatedAt ?? tr.CreatedAt,
+                    Channel = "Medical Tourism",
+                    ChannelKey = "tourism",
+                    Reference = $"MT-{tr.Id}",
+                    Party = $"{hospName} ({tr.TreatmentType})",
+                    GrossAmount = gross,
+                    CommissionRate = $"{tourismRate:0.##}%",
+                    CompanyEarning = commission,
+                    Status = tr.Status.ToString()
+                });
+            }
+
             // Compute channel totals before optional channel filter
+            var totalAllChannelRev = ledger.Sum(x => x.CompanyEarning);
             var vm = new CompanyRevenueViewModel
             {
                 Period = normalizedPeriod,
@@ -647,10 +692,19 @@ namespace MedLinkPortal.Areas.Admin.Controllers
                 ToDate = to,
                 SelectedChannel = normalizedChannel,
 
+                ConsultRatePercent = consultRate,
+                TriageRatePercent = triageRate,
+                LabRatePercent = labRate,
+                PharmacyRatePercent = pharmacyRate,
+                TourismRatePercent = tourismRate,
+                WithdrawalRatePercent = withdrawalRate,
+
                 ConsultationFeeRevenue = ledger.Where(x => x.ChannelKey == "consultation").Sum(x => x.CompanyEarning),
+                ConsultationGrossVolume = ledger.Where(x => x.ChannelKey == "consultation").Sum(x => x.GrossAmount),
                 ConsultationCount = ledger.Count(x => x.ChannelKey == "consultation"),
 
                 TriageRevenue = ledger.Where(x => x.ChannelKey == "triage").Sum(x => x.CompanyEarning),
+                TriageGrossVolume = ledger.Where(x => x.ChannelKey == "triage").Sum(x => x.GrossAmount),
                 TriageCount = ledger.Count(x => x.ChannelKey == "triage"),
 
                 SubscriptionRevenue = ledger.Where(x => x.ChannelKey == "subscription").Sum(x => x.CompanyEarning),
@@ -667,9 +721,67 @@ namespace MedLinkPortal.Areas.Admin.Controllers
                 PharmacyGrossVolume = ledger.Where(x => x.ChannelKey == "pharmacy").Sum(x => x.GrossAmount),
                 PharmacyCount = ledger.Count(x => x.ChannelKey == "pharmacy"),
 
+                TourismCommissionRevenue = ledger.Where(x => x.ChannelKey == "tourism").Sum(x => x.CompanyEarning),
+                TourismGrossVolume = ledger.Where(x => x.ChannelKey == "tourism").Sum(x => x.GrossAmount),
+                TourismCount = ledger.Count(x => x.ChannelKey == "tourism"),
+
                 WithdrawalFeeRevenue = ledger.Where(x => x.ChannelKey == "withdrawal").Sum(x => x.CompanyEarning),
-                WithdrawalCount = ledger.Count(x => x.ChannelKey == "withdrawal")
+                WithdrawalGrossVolume = ledger.Where(x => x.ChannelKey == "withdrawal").Sum(x => x.GrossAmount),
+                WithdrawalCount = ledger.Count(x => x.ChannelKey == "withdrawal"),
+
+                // Pipeline / Pending items (unpaid or awaiting settlement)
+                PendingTourismGross = tourismRequests
+                    .Where(r => r.Status == RequestStatus.PackagePrepared || r.Status == RequestStatus.PaymentPending)
+                    .Sum(r => r.AssignedPackage!.TotalPrice),
+                PendingTourismCount = tourismRequests
+                    .Count(r => r.Status == RequestStatus.PackagePrepared || r.Status == RequestStatus.PaymentPending),
+
+                PendingWithdrawalGross = walletTxs
+                    .Where(w => w.TransactionType == "WITHDRAWAL" && w.Status == "Pending")
+                    .Sum(w => w.Amount),
+                PendingWithdrawalCount = walletTxs
+                    .Count(w => w.TransactionType == "WITHDRAWAL" && w.Status == "Pending"),
+
+                PendingLabGross = labBookings
+                    .Where(b => b.Status != LabBookingStatus.Ready)
+                    .Sum(b => b.BookingItems?.Sum(i => i.MedicalTest != null ? i.MedicalTest.Price : 0m) ?? 0m),
+                PendingLabCount = labBookings.Count(b => b.Status != LabBookingStatus.Ready),
+
+                PendingPharmacyGross = pharmacyOrders
+                    .Where(o => o.Status == PharmacyOrderStatus.Pending)
+                    .Sum(o => o.TotalAmount),
+                PendingPharmacyCount = pharmacyOrders.Count(o => o.Status == PharmacyOrderStatus.Pending)
             };
+
+            // Build Channel Breakdown Table (all 8 channels)
+            void AddChannelSummary(string name, string key, string rateLabel)
+            {
+                var items = ledger.Where(x => x.ChannelKey == key).ToList();
+                var rev = items.Sum(x => x.CompanyEarning);
+                var gross = items.Sum(x => x.GrossAmount);
+                vm.ChannelBreakdown.Add(new ChannelSummaryItem
+                {
+                    Channel = name,
+                    ChannelKey = key,
+                    RateLabel = rateLabel,
+                    Count = items.Count,
+                    GrossVolume = gross,
+                    CompanyRevenue = rev,
+                    PartnerPayout = Math.Max(0m, gross - rev),
+                    SharePercent = totalAllChannelRev > 0 ? Math.Round((rev / totalAllChannelRev) * 100m, 1) : 0m
+                });
+            }
+
+            AddChannelSummary("Doctor Consultations", "consultation", $"{consultRate:0.##}%");
+            AddChannelSummary("Live Triage", "triage", $"{triageRate:0.##}%");
+            AddChannelSummary("Doctor Subscriptions", "subscription", "100%");
+            AddChannelSummary("AI Subscriptions", "ai_subscription", "100%");
+            AddChannelSummary("Lab Diagnostics", "lab", $"{labRate:0.##}%");
+            AddChannelSummary("Pharmacy Orders", "pharmacy", $"{pharmacyRate:0.##}%");
+            AddChannelSummary("Medical Tourism", "tourism", $"{tourismRate:0.##}%");
+            AddChannelSummary("Withdrawal Fees", "withdrawal", $"{withdrawalRate:0.##}%");
+
+            vm.ChannelBreakdown = vm.ChannelBreakdown.OrderByDescending(c => c.CompanyRevenue).ToList();
 
             var filteredLedger = normalizedChannel == "all"
                 ? ledger
@@ -680,7 +792,28 @@ namespace MedLinkPortal.Areas.Admin.Controllers
             vm.Ledger = filteredLedger;
             vm.TotalCompanyRevenue = filteredLedger.Sum(x => x.CompanyEarning);
             vm.TotalGrossVolume = filteredLedger.Sum(x => x.GrossAmount);
+            vm.TotalPartnerPayouts = Math.Max(0m, vm.TotalGrossVolume - vm.TotalCompanyRevenue);
             vm.TotalTransactions = filteredLedger.Count;
+            vm.EffectiveTakeRatePercent = vm.TotalGrossVolume > 0
+                ? Math.Round((vm.TotalCompanyRevenue / vm.TotalGrossVolume) * 100m, 2)
+                : 0m;
+            vm.AverageEarningPerTx = vm.TotalTransactions > 0
+                ? Math.Round(vm.TotalCompanyRevenue / vm.TotalTransactions, 2)
+                : 0m;
+
+            vm.TopParties = filteredLedger
+                .GroupBy(x => x.Party)
+                .Select(g => new TopPartyRevenueItem
+                {
+                    Party = g.Key,
+                    PrimaryChannel = g.GroupBy(x => x.Channel).OrderByDescending(c => c.Count()).First().Key,
+                    Transactions = g.Count(),
+                    GrossVolume = g.Sum(x => x.GrossAmount),
+                    CompanyRevenue = g.Sum(x => x.CompanyEarning)
+                })
+                .OrderByDescending(x => x.CompanyRevenue)
+                .Take(6)
+                .ToList();
 
             // Build Trend Series (by day for weekly/monthly, by month for yearly/all)
             if (normalizedPeriod == "weekly" || normalizedPeriod == "monthly")
@@ -953,5 +1086,96 @@ namespace MedLinkPortal.Areas.Admin.Controllers
 
             return Json(new { doctors = doctorData, patients = patientData, stats });
         }
+
+        // ─────────────────────────────────────────────────────────────────────
+        // DYNAMIC COMMISSION & SUBSCRIPTION PRICING SETTINGS
+        // ─────────────────────────────────────────────────────────────────────
+        [HttpGet]
+        public async Task<IActionResult> PricingSettings()
+        {
+            var settings = await _platformSettings.GetAsync();
+            var plans = await _context.SubscriptionPlans
+                .OrderBy(p => p.Price)
+                .ThenBy(p => p.Id)
+                .ToListAsync();
+
+            var vm = new PricingSettingsViewModel
+            {
+                Settings = settings,
+                Plans = plans
+            };
+
+            return View(vm);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> UpdateCommissions(PlatformSettings input)
+        {
+            if (input == null)
+            {
+                TempData["ErrorMessage"] = "Invalid commission payload.";
+                return RedirectToAction(nameof(PricingSettings));
+            }
+
+            await _platformSettings.UpdateAsync(input, User?.Identity?.Name ?? "Admin");
+            TempData["SuccessMessage"] = "Platform commission rates updated successfully. All new transactions will use these rates.";
+            return RedirectToAction(nameof(PricingSettings));
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> UpdateSubscriptionPlan(int id, string name, decimal price, int patientLimit, string? description, string? features, bool isActive)
+        {
+            if (string.IsNullOrWhiteSpace(name) || price < 0)
+            {
+                TempData["ErrorMessage"] = "Plan name is required and price cannot be negative.";
+                return RedirectToAction(nameof(PricingSettings));
+            }
+
+            if (id == 0)
+            {
+                var newPlan = new SubscriptionPlan
+                {
+                    Name = name.Trim(),
+                    Price = price,
+                    PatientLimit = patientLimit,
+                    Description = description?.Trim(),
+                    Features = features?.Trim(),
+                    IsActive = isActive,
+                    CreatedAt = DateTime.UtcNow
+                };
+                _context.SubscriptionPlans.Add(newPlan);
+                await _context.SaveChangesAsync();
+                TempData["SuccessMessage"] = $"Subscription plan '{newPlan.Name}' created successfully.";
+            }
+            else
+            {
+                var plan = await _context.SubscriptionPlans.FindAsync(id);
+                if (plan == null)
+                {
+                    TempData["ErrorMessage"] = "Subscription plan not found.";
+                    return RedirectToAction(nameof(PricingSettings));
+                }
+
+                plan.Name = name.Trim();
+                plan.Price = price;
+                plan.PatientLimit = patientLimit;
+                plan.Description = description?.Trim();
+                plan.Features = features?.Trim();
+                plan.IsActive = isActive;
+
+                await _context.SaveChangesAsync();
+                TempData["SuccessMessage"] = $"Subscription plan '{plan.Name}' updated successfully.";
+            }
+
+            return RedirectToAction(nameof(PricingSettings));
+        }
+    }
+
+    public class PricingSettingsViewModel
+    {
+        public PlatformSettings Settings { get; set; } = new();
+        public List<SubscriptionPlan> Plans { get; set; } = new();
     }
 }

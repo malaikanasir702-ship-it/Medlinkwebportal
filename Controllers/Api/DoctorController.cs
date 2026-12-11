@@ -24,17 +24,20 @@ namespace MedLinkPortal.Controllers.Api
         private readonly UserManager<ApplicationUser> _userManager;
         private readonly INotificationService _notificationService;
         private readonly ICloudinaryService _cloudinaryService;
+        private readonly PlatformSettingsService _platformSettings;
 
         public DoctorController(
             ApplicationDbContext context,
             UserManager<ApplicationUser> userManager,
             INotificationService notificationService,
-            ICloudinaryService cloudinaryService)
+            ICloudinaryService cloudinaryService,
+            PlatformSettingsService platformSettings)
         {
             _context = context;
             _userManager = userManager;
             _notificationService = notificationService;
             _cloudinaryService = cloudinaryService;
+            _platformSettings = platformSettings;
         }
 
         [HttpGet("suspension-status")]
@@ -535,7 +538,8 @@ namespace MedLinkPortal.Controllers.Api
                 if (amount < 100) return BadRequest("Minimum withdrawal is PKR 100.");
                 if (amount > user.WalletBalance) return BadRequest("Insufficient balance.");
 
-                decimal fee = amount * 0.02m;
+                var settings = await _platformSettings.GetAsync();
+                decimal fee = Math.Round(amount * (settings.WithdrawalFeePercent / 100m), 2);
                 decimal net = amount - fee;
 
                 var transaction = new WalletTransaction

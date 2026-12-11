@@ -283,6 +283,7 @@ builder.Services.AddScoped<MedLinkPortal.Services.TrackingAuditService>();
 builder.Services.AddScoped<MedLinkPortal.Services.ICloudinaryService, MedLinkPortal.Services.CloudinaryService>();
 builder.Services.AddSingleton<MedLinkPortal.Services.AgoraTokenService>();
 builder.Services.AddScoped<MedLinkPortal.Services.TotpService>();
+builder.Services.AddScoped<MedLinkPortal.Services.PlatformSettingsService>();
 builder.Services.AddHostedService<MedLinkPortal.BackgroundServices.NotificationBackgroundService>();
 builder.Services.AddHostedService<MedLinkPortal.Services.TriageEscalationService>();
 

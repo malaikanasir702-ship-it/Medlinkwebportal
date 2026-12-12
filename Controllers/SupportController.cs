@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 
 namespace MedLinkPortal.Controllers
 {
@@ -18,17 +19,39 @@ namespace MedLinkPortal.Controllers
         private readonly UserManager<ApplicationUser> _userManager;
         private readonly SupportTicketService _ticketService;
         private readonly SupportAuditService _auditService;
+        private readonly INotificationService _notificationService;
+        private readonly IConfiguration _configuration;
 
         public SupportController(
             ApplicationDbContext context,
             UserManager<ApplicationUser> userManager,
             SupportTicketService ticketService,
-            SupportAuditService auditService)
+            SupportAuditService auditService,
+            INotificationService notificationService,
+            IConfiguration configuration)
         {
             _context = context;
             _userManager = userManager;
             _ticketService = ticketService;
             _auditService = auditService;
+            _notificationService = notificationService;
+            _configuration = configuration;
+        }
+
+        private async Task<PatientDashboardModel> GetBaseModelAsync()
+        {
+            var userId = _userManager.GetUserId(User);
+            var user = await _userManager.GetUserAsync(User);
+            return new PatientDashboardModel
+            {
+                IsLoading = false,
+                ActiveTab = "support",
+                PatientName = user?.FirstName ?? User.Identity?.Name?.Split('@')[0] ?? "User",
+                PatientId = userId,
+                ProfileImage = user?.ProfileImage ?? "https://picsum.photos/seed/patient/100/100",
+                Notifications = await _notificationService.GetUserNotificationsAsync(userId) ?? new List<Notification>(),
+                VapidPublicKey = _configuration["Vapid:PublicKey"]
+            };
         }
 
         private async Task TouchAgentSessionAsync(string agentId, string? explicitStatus = null)
@@ -354,7 +377,9 @@ namespace MedLinkPortal.Controllers
                 .Take(6)
                 .ToListAsync();
 
-            return View(tickets);
+            ViewBag.Tickets = tickets;
+            var model = await GetBaseModelAsync();
+            return View(model);
         }
 
         [HttpPost]
@@ -390,7 +415,10 @@ namespace MedLinkPortal.Controllers
                 .FirstOrDefaultAsync(t => t.Id == id && t.SubmittedByUserId == userId);
 
             if (ticket == null) return NotFound();
-            return View(ticket);
+
+            ViewBag.Ticket = ticket;
+            var model = await GetBaseModelAsync();
+            return View(model);
         }
 
         [HttpPost]

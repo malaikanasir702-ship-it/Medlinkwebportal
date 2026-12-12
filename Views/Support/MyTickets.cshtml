@@ -1,6 +1,10 @@
-@model List<MedLinkPortal.Models.SupportTicket>
+@model MedLinkPortal.Models.PatientDashboardModel
 @{
+    Layout = "_DashboardLayout";
     ViewData["Title"] = "Help & Support";
+    ViewData["HeaderTitle"] = "Help & Support";
+    ViewData["HeaderSubtitle"] = "Submit a complaint or track your ticket status.";
+    var tickets = ViewBag.Tickets as List<MedLinkPortal.Models.SupportTicket> ?? new();
     var kb = ViewBag.KnowledgeBase as List<MedLinkPortal.Models.SupportKnowledgeBase> ?? new();
 }
 
@@ -57,16 +61,16 @@
         <!-- My Tickets -->
         <div class="lg:col-span-2 bg-white border border-slate-200 rounded-xl overflow-hidden">
             <div class="px-5 py-4 border-b border-slate-200">
-                <h2 class="text-sm font-semibold text-slate-900">My Support Tickets (@Model.Count)</h2>
+                <h2 class="text-sm font-semibold text-slate-900">My Support Tickets (@tickets.Count)</h2>
             </div>
-            @if (!Model.Any())
+            @if (!tickets.Any())
             {
                 <div class="p-10 text-center text-xs text-slate-400">You haven't submitted any support tickets yet.</div>
             }
             else
             {
                 <div class="divide-y divide-slate-200">
-                    @foreach (var t in Model)
+                    @foreach (var t in tickets)
                     {
                         <a href="@Url.Action("ViewTicket", new { id = t.Id })" class="block px-5 py-4 hover:bg-slate-50 transition-colors">
                             <div class="flex items-center justify-between gap-2">

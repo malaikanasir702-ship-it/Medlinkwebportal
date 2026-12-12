@@ -1,12 +1,19 @@
-@model MedLinkPortal.Models.SupportTicket
+@model MedLinkPortal.Models.PatientDashboardModel
 @{
-    ViewData["Title"] = $"Ticket {Model.TicketNumber}";
+    Layout = "_DashboardLayout";
+    var t = ViewBag.Ticket as MedLinkPortal.Models.SupportTicket;
+    if (t != null)
+    {
+        ViewData["Title"] = $"Ticket {t.TicketNumber}";
+        ViewData["HeaderTitle"] = $"Ticket {t.TicketNumber}";
+        ViewData["HeaderSubtitle"] = t.Subject;
+    }
 }
 
 <div class="max-w-3xl mx-auto px-4 sm:px-6 py-8 space-y-5">
     <div class="flex items-center justify-between">
         <a href="@Url.Action("MyTickets")" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700">&larr; My Tickets</a>
-        <span class="px-3 py-1 rounded-lg bg-slate-100 text-xs font-semibold text-slate-800">@Model.Status</span>
+        @if (t != null) { <span class="px-3 py-1 rounded-lg bg-slate-100 text-xs font-semibold text-slate-800">@t.Status</span> }
     </div>
 
     @if (TempData["SuccessMessage"] != null)
@@ -14,68 +21,74 @@
         <div class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-800">@TempData["SuccessMessage"]</div>
     }
 
-    <div class="bg-white border border-slate-200 rounded-xl p-5">
-        <p class="font-mono text-xs text-slate-500">@Model.TicketNumber &middot; @Model.Category &middot; Priority: @Model.Priority</p>
-        <h1 class="text-lg font-bold text-slate-900 mt-1">@Model.Subject</h1>
-        <p class="text-[11px] text-slate-400 mt-1">
-            Submitted: @Model.CreatedAt.ToLocalTime().ToString("MMM dd, hh:mm tt")
-            @if (Model.FirstResponseAt.HasValue) { <span> &rarr; First Reply: @Model.FirstResponseAt.Value.ToLocalTime().ToString("MMM dd, hh:mm tt")</span> }
-            @if (Model.ResolvedAt.HasValue) { <span> &rarr; Resolved: @Model.ResolvedAt.Value.ToLocalTime().ToString("MMM dd, hh:mm tt")</span> }
-        </p>
-    </div>
+    @if (t == null)
+    {
+        <div class="bg-white border border-slate-200 rounded-xl p-10 text-center text-sm text-slate-400">Ticket not found.</div>
+    }
+    else
+    {
+        <div class="bg-white border border-slate-200 rounded-xl p-5">
+            <p class="font-mono text-xs text-slate-500">@t.TicketNumber &middot; @t.Category &middot; Priority: @t.Priority</p>
+            <h1 class="text-lg font-bold text-slate-900 mt-1">@t.Subject</h1>
+            <p class="text-[11px] text-slate-400 mt-1">
+                Submitted: @t.CreatedAt.ToLocalTime().ToString("MMM dd, hh:mm tt")
+                @if (t.FirstResponseAt.HasValue) { <span> &rarr; First Reply: @t.FirstResponseAt.Value.ToLocalTime().ToString("MMM dd, hh:mm tt")</span> }
+                @if (t.ResolvedAt.HasValue) { <span> &rarr; Resolved: @t.ResolvedAt.Value.ToLocalTime().ToString("MMM dd, hh:mm tt")</span> }
+            </p>
+        </div>
 
-    <div class="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
-        @foreach (var r in Model.Replies.OrderBy(x => x.CreatedAt))
-        {
-            var cls = r.SenderRole == "System"
-                ? "bg-slate-100 border-slate-200 text-slate-600 text-center"
-                : r.SenderRole == "User"
-                    ? "bg-emerald-50 border-emerald-200 text-slate-900"
-                    : "bg-blue-50 border-blue-200 text-slate-900";
-            <div class="rounded-xl border p-3.5 text-xs @cls">
-                <div class="flex justify-between mb-1">
-                    <span class="font-semibold">@(r.SenderRole == "User" ? "You" : r.SenderRole == "System" ? "System" : "MedLink Support")</span>
-                    <span class="text-[11px] opacity-70">@r.CreatedAt.ToLocalTime().ToString("MMM dd, hh:mm tt")</span>
+        <div class="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
+            @foreach (var r in t.Replies.OrderBy(x => x.CreatedAt))
+            {
+                var cls = r.SenderRole == "System"
+                    ? "bg-slate-100 border-slate-200 text-slate-600 text-center"
+                    : r.SenderRole == "User"
+                        ? "bg-emerald-50 border-emerald-200 text-slate-900"
+                        : "bg-blue-50 border-blue-200 text-slate-900";
+                <div class="rounded-xl border p-3.5 text-xs @cls">
+                    <div class="flex justify-between mb-1">
+                        <span class="font-semibold">@(r.SenderRole == "User" ? "You" : r.SenderRole == "System" ? "System" : "MedLink Support")</span>
+                        <span class="text-[11px] opacity-70">@r.CreatedAt.ToLocalTime().ToString("MMM dd, hh:mm tt")</span>
+                    </div>
+                    <p class="whitespace-pre-line">@r.Message</p>
                 </div>
-                <p class="whitespace-pre-line">@r.Message</p>
+            }
+        </div>
+
+        @if (t.Status != "Closed")
+        {
+            <form asp-action="UserReply" method="post" class="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="ticketId" value="@t.Id" />
+                <textarea name="message" rows="3" required placeholder="Write a reply..." class="w-full rounded-lg border border-slate-200 p-3 text-xs outline-none focus:border-slate-900"></textarea>
+                <div class="flex justify-end">
+                    <button type="submit" class="px-4 py-2 rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800">Send Reply</button>
+                </div>
+            </form>
+        }
+
+        @if ((t.Status == "Resolved" || t.Status == "Closed") && !t.SatisfactionRating.HasValue)
+        {
+            <form asp-action="RateTicket" method="post" class="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="ticketId" value="@t.Id" />
+                <h3 class="text-sm font-semibold text-slate-900">Rate Your Support Experience</h3>
+                <select name="rating" class="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold">
+                    <option value="5">⭐⭐⭐⭐⭐ (5 - Excellent)</option>
+                    <option value="4">⭐⭐⭐⭐ (4 - Good)</option>
+                    <option value="3">⭐⭐⭐ (3 - Average)</option>
+                    <option value="2">⭐⭐ (2 - Poor)</option>
+                    <option value="1">⭐ (1 - Very Poor)</option>
+                </select>
+                <input type="text" name="comment" placeholder="Optional feedback..." class="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs" />
+                <button type="submit" class="px-4 py-2 rounded-lg bg-slate-900 text-white text-xs font-semibold">Submit Rating</button>
+            </form>
+        }
+        else if (t.SatisfactionRating.HasValue)
+        {
+            <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-4 text-xs text-emerald-800">
+                You rated this ticket <strong>@t.SatisfactionRating / 5</strong>. @t.SatisfactionComment
             </div>
         }
-    </div>
-
-    @if (Model.Status != "Closed")
-    {
-        <form asp-action="UserReply" method="post" class="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
-            @Html.AntiForgeryToken()
-            <input type="hidden" name="ticketId" value="@Model.Id" />
-            <textarea name="message" rows="3" required placeholder="Write a reply..." class="w-full rounded-lg border border-slate-200 p-3 text-xs outline-none focus:border-slate-900"></textarea>
-            <div class="flex justify-end">
-                <button type="submit" class="px-4 py-2 rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800">Send Reply</button>
-            </div>
-        </form>
-    }
-
-    @if ((Model.Status == "Resolved" || Model.Status == "Closed") && !Model.SatisfactionRating.HasValue)
-    {
-        <form asp-action="RateTicket" method="post" class="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
-            @Html.AntiForgeryToken()
-            <input type="hidden" name="ticketId" value="@Model.Id" />
-            <h3 class="text-sm font-semibold text-slate-900">Rate Your Support Experience</h3>
-            <select name="rating" class="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold">
-                <option value="5">⭐⭐⭐⭐⭐ (5 - Excellent)</option>
-                <option value="4">⭐⭐⭐⭐ (4 - Good)</option>
-                <option value="3">⭐⭐⭐ (3 - Average)</option>
-                <option value="2">⭐⭐ (2 - Poor)</option>
-                <option value="1">⭐ (1 - Very Poor)</option>
-            </select>
-            <input type="text" name="comment" placeholder="Optional feedback..." class="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs" />
-            <button type="submit" class="px-4 py-2 rounded-lg bg-slate-900 text-white text-xs font-semibold">Submit Rating</button>
-        </form>
-    }
-    else if (Model.SatisfactionRating.HasValue)
-    {
-        <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-4 text-xs text-emerald-800">
-            You rated this ticket <strong>@Model.SatisfactionRating / 5</strong>. @Model.SatisfactionComment
-        </div>
     }
 </div>
-

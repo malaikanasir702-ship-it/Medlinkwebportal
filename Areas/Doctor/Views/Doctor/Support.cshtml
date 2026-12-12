@@ -1,0 +1,131 @@
+@{
+    ViewData["Title"] = "Help & Support";
+    Layout = "~/Areas/Doctor/Views/Shared/_DocDash.cshtml";
+    var tickets = ViewBag.Tickets as List<MedLinkPortal.Models.SupportTicket> ?? new();
+    var kb = ViewBag.KnowledgeBase as List<MedLinkPortal.Models.SupportKnowledgeBase> ?? new();
+}
+
+<div class="space-y-6 pb-16 reveal">
+
+    <!-- Page Header -->
+    <div class="pb-3 border-b border-slate-100 dark:border-white/5">
+        <h1 class="text-2xl md:text-3xl font-semibold text-slate-900 dark:text-white tracking-tight">Help &amp; Support</h1>
+        <p class="text-xs md:text-sm text-slate-500 dark:text-slate-400 mt-1 font-medium">Submit a complaint or track your existing support tickets.</p>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-800 dark:bg-emerald-900/30 dark:border-emerald-700 dark:text-emerald-300">
+            @TempData["SuccessMessage"]
+        </div>
+    }
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-800 dark:bg-red-900/30 dark:border-red-700 dark:text-red-300">
+            @TempData["ErrorMessage"]
+        </div>
+    }
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+        <!-- Submit Ticket -->
+        <div class="bg-white dark:bg-slate-800/60 border border-slate-200 dark:border-white/5 rounded-2xl p-5">
+            <h2 class="text-sm font-semibold text-slate-900 dark:text-white mb-4">Submit a Complaint / Ticket</h2>
+            <form asp-action="SubmitTicket" asp-controller="Support" method="post" class="space-y-3 text-xs">
+                @Html.AntiForgeryToken()
+                <div>
+                    <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Category</label>
+                    <select name="category"
+                            class="w-full rounded-xl border border-slate-200 dark:border-white/10 px-3 py-2 bg-white dark:bg-slate-900 text-slate-900 dark:text-white">
+                        <option value="Payment">Payment / Billing</option>
+                        <option value="Appointment">Appointment Issue</option>
+                        <option value="Technical">Technical / App Bug</option>
+                        <option value="Account">Account / Security</option>
+                        <option value="Lab">Lab / Diagnostics</option>
+                        <option value="Other">Other</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Subject</label>
+                    <input type="text" name="subject" required placeholder="Brief summary of your issue"
+                           class="w-full rounded-xl border border-slate-200 dark:border-white/10 px-3 py-2 bg-white dark:bg-slate-900 text-slate-900 dark:text-white outline-none focus:border-blue-500" />
+                </div>
+                <div>
+                    <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Description</label>
+                    <textarea name="description" rows="4" required placeholder="Describe what happened in detail..."
+                              class="w-full rounded-xl border border-slate-200 dark:border-white/10 px-3 py-2 bg-white dark:bg-slate-900 text-slate-900 dark:text-white outline-none focus:border-blue-500 resize-none"></textarea>
+                </div>
+                <button type="submit"
+                        class="w-full py-2.5 rounded-xl bg-blue-600 text-white font-semibold text-xs hover:bg-blue-700 transition-colors">
+                    Submit Ticket
+                </button>
+            </form>
+        </div>
+
+        <!-- My Tickets list -->
+        <div class="lg:col-span-2 bg-white dark:bg-slate-800/60 border border-slate-200 dark:border-white/5 rounded-2xl overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-200 dark:border-white/5">
+                <h2 class="text-sm font-semibold text-slate-900 dark:text-white">My Support Tickets (@tickets.Count)</h2>
+            </div>
+
+            @if (!tickets.Any())
+            {
+                <div class="p-12 text-center text-xs text-slate-400">
+                    <i class="fas fa-ticket-alt text-2xl mb-3 opacity-30"></i>
+                    <p>You haven't submitted any support tickets yet.</p>
+                </div>
+            }
+            else
+            {
+                <div class="divide-y divide-slate-100 dark:divide-white/5">
+                    @foreach (var t in tickets)
+                    {
+                        var statusCls = (t.Status == "Resolved" || t.Status == "Closed")
+                            ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400"
+                            : t.Status == "InProgress"
+                                ? "bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400"
+                                : "bg-amber-50 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400";
+                        <a href="@Url.Action("ViewTicket", "Support", new { id = t.Id })"
+                           class="flex items-start justify-between px-5 py-4 hover:bg-slate-50 dark:hover:bg-white/5 transition-colors gap-3">
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <span class="font-mono text-xs font-bold text-slate-900 dark:text-white">@t.TicketNumber</span>
+                                    <span class="px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-white/10 text-[10px] font-semibold text-slate-600 dark:text-slate-300">@t.Category</span>
+                                    @if (t.Priority == "Urgent" || t.Priority == "High")
+                                    {
+                                        <span class="px-2 py-0.5 rounded-lg bg-red-50 text-red-700 dark:bg-red-900/30 dark:text-red-400 text-[10px] font-semibold">@t.Priority</span>
+                                    }
+                                </div>
+                                <p class="text-sm font-medium text-slate-800 dark:text-slate-200 mt-1 truncate">@t.Subject</p>
+                                <p class="text-[11px] text-slate-400 mt-0.5">@t.CreatedAt.ToLocalTime().ToString("MMM dd, yyyy · hh:mm tt")</p>
+                            </div>
+                            <span class="flex-shrink-0 px-2.5 py-0.5 rounded-lg text-[10px] font-semibold @statusCls">@t.Status</span>
+                        </a>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+
+    @if (kb.Any())
+    {
+        <div class="bg-white dark:bg-slate-800/60 border border-slate-200 dark:border-white/5 rounded-2xl p-5">
+            <h2 class="text-sm font-semibold text-slate-900 dark:text-white mb-4">
+                <i class="fas fa-book-open mr-2 text-blue-500"></i>Frequently Asked Questions
+            </h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                @foreach (var art in kb)
+                {
+                    <details class="border border-slate-200 dark:border-white/10 rounded-xl p-3.5 text-xs group">
+                        <summary class="font-semibold text-slate-800 dark:text-slate-200 cursor-pointer list-none flex items-center justify-between">
+                            <span>@art.Title</span>
+                            <i class="fas fa-chevron-down text-slate-400 text-[10px] group-open:rotate-180 transition-transform"></i>
+                        </summary>
+                        <p class="text-slate-500 dark:text-slate-400 mt-2.5 whitespace-pre-line leading-relaxed">@art.Content</p>
+                    </details>
+                }
+            </div>
+        </div>
+    }
+
+</div>

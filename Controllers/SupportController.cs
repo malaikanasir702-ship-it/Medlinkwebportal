@@ -361,6 +361,8 @@ namespace MedLinkPortal.Controllers
 
         // ─────────────────────────────────────────────────────────────────────
         // PORTAL USER SELF-SERVICE: /Support/MyTickets (Patient/Doctor/Pharmacist/Lab)
+        // Each role renders inside its own dashboard layout so the user never
+        // leaves their portal context.
         // ─────────────────────────────────────────────────────────────────────
         [HttpGet]
         public async Task<IActionResult> MyTickets()
@@ -378,6 +380,18 @@ namespace MedLinkPortal.Controllers
                 .ToListAsync();
 
             ViewBag.Tickets = tickets;
+
+            // Route each role into its own portal layout
+            if (User.IsInRole("Doctor"))
+                return View("~/Areas/Doctor/Views/Doctor/Support.cshtml");
+
+            if (User.IsInRole("Pharmacist"))
+                return View("~/Views/Pharmacy/Support.cshtml");
+
+            if (User.IsInRole("LabAdmin"))
+                return View("~/Areas/Lab/Views/Dashboard/Support.cshtml");
+
+            // Patient (default) → patient dashboard layout
             var model = await GetBaseModelAsync();
             return View(model);
         }
@@ -417,6 +431,18 @@ namespace MedLinkPortal.Controllers
             if (ticket == null) return NotFound();
 
             ViewBag.Ticket = ticket;
+
+            // Route each role into its own portal layout
+            if (User.IsInRole("Doctor"))
+                return View("~/Areas/Doctor/Views/Doctor/SupportTicket.cshtml");
+
+            if (User.IsInRole("Pharmacist"))
+                return View("~/Views/Pharmacy/SupportTicket.cshtml");
+
+            if (User.IsInRole("LabAdmin"))
+                return View("~/Areas/Lab/Views/Dashboard/SupportTicket.cshtml");
+
+            // Patient (default) → patient dashboard layout
             var model = await GetBaseModelAsync();
             return View(model);
         }

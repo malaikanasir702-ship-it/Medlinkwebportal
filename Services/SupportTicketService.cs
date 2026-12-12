@@ -339,34 +339,39 @@ namespace MedLinkPortal.Services
             if (ticket == null) return (false, "Ticket not found.");
 
             var perm = await GetOrCreateAgentPermissionAsync(agentId);
-            bool requiresApproval = amount > 3000m || amount > perm.MaxRefundLimit || agentId == ticket.SubmittedByUserId;
+
+            // ── PROTECTED REFUND SYSTEM ──────────────────────────────────────────
+            // All refunds require Admin approval regardless of amount or agent limit.
+            // No refund is automatically processed — this prevents any agent from
+            // issuing refunds without explicit Admin authorization.
+            // ─────────────────────────────────────────────────────────────────────
+            bool requiresApproval = true; // always
+            bool isSelfRefund     = agentId == ticket.SubmittedByUserId;
 
             var refund = new SupportRefundLog
             {
-                TicketId = ticketId,
-                AgentId = agentId,
-                UserId = ticket.SubmittedByUserId,
-                Amount = amount,
-                Reason = reason,
-                OrderId = orderId,
+                TicketId   = ticketId,
+                AgentId    = agentId,
+                UserId     = ticket.SubmittedByUserId,
+                Amount     = amount,
+                Reason     = reason,
+                OrderId    = orderId,
                 AppointmentId = appointmentId,
-                Status = requiresApproval ? "Pending" : "Approved",
-                AdminApprovalRequired = requiresApproval,
-                CreatedAt = DateTime.UtcNow
+                Status     = "Pending",
+                AdminApprovalRequired = true,
+                CreatedAt  = DateTime.UtcNow
             };
 
             _context.SupportRefundLogs.Add(refund);
 
             _context.SupportTicketReplies.Add(new SupportTicketReply
             {
-                TicketId = ticketId,
-                SenderId = agentId,
+                TicketId   = ticketId,
+                SenderId   = agentId,
                 SenderRole = "System",
-                Message = requiresApproval
-                    ? $"Refund of Rs. {amount:N0} initiated (Pending Admin Approval). Reason: {reason}"
-                    : $"Refund of Rs. {amount:N0} approved & processed. Reason: {reason}",
+                Message    = $"Refund of Rs. {amount:N0} submitted — PENDING Admin Approval. Reason: {reason}",
                 IsInternal = true,
-                CreatedAt = DateTime.UtcNow
+                CreatedAt  = DateTime.UtcNow
             });
 
             await _context.SaveChangesAsync();
@@ -374,19 +379,17 @@ namespace MedLinkPortal.Services
             await _auditService.LogAsync(
                 agentId,
                 "REFUND_INITIATED",
-                $"Refund of Rs. {amount:N0} initiated on {ticket.TicketNumber}: {reason}",
+                $"Refund of Rs. {amount:N0} initiated on {ticket.TicketNumber} (Pending Admin Approval): {reason}",
                 ticketId,
                 ticket.SubmittedByUserId,
                 null,
-                $"Rs. {amount:N0} ({refund.Status})",
-                forceFlag: agentId == ticket.SubmittedByUserId,
-                flagReason: agentId == ticket.SubmittedByUserId ? "Agent initiated refund to own user account" : null);
+                $"Rs. {amount:N0} (Pending)",
+                forceFlag: isSelfRefund,
+                flagReason: isSelfRefund ? "Agent attempted refund to own user account" : null);
 
             await _alertService.EvaluateRefundAlertsAsync(agentId, ticket.SubmittedByUserId, ticketId, amount);
 
-            return (true, requiresApproval
-                ? $"Refund of Rs. {amount:N0} submitted for Admin approval."
-                : $"Refund of Rs. {amount:N0} approved.");
+            return (true, $"Refund request of Rs. {amount:N0} submitted. An Admin must approve it before processing.");
         }
 
         public async Task SubmitSatisfactionAsync(int ticketId, string userId, int rating, string? comment)

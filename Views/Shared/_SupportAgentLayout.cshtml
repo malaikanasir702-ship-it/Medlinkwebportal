@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - MedLink Support</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,200..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Bricolage Grotesque', sans-serif;
+            font-optical-sizing: auto;
+            background-color: #f8fafc;
+            color: #1e293b;
+            -webkit-font-smoothing: antialiased;
+            overflow-x: hidden;
+        }
+        ::-webkit-scrollbar { width: 5px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        /* Sidebar active indicator */
+        .nav-active {
+            background-color: rgba(15, 23, 42, 0.06);
+            color: #0f172a;
+            font-weight: 600;
+        }
+        .nav-active i { color: #2563eb; }
+        .nav-item:not(.nav-active):hover {
+            background-color: rgba(15, 23, 42, 0.03);
+            color: #0f172a;
+        }
+        .nav-item:not(.nav-active):hover i { color: #2563eb; }
+
+        /* Status dot pulse */
+        .dot-online { background-color: #10b981; }
+        .dot-away   { background-color: #f59e0b; }
+        .dot-busy   { background-color: #3b82f6; }
+        .dot-offline{ background-color: #94a3b8; }
+
+        /* Notification badge */
+        .badge-pulse { animation: badgePulse 2s infinite; }
+        @@keyframes badgePulse {
+            0%,100% { opacity: 1; }
+            50%      { opacity: 0.6; }
+        }
+    </style>
+</head>
+<body>
+    <div class="min-h-screen flex">
+
+        <!-- ── Mobile backdrop ───────────────────────────────────────── -->
+        <div id="sidebarBackdrop" class="fixed inset-0 bg-black/40 backdrop-blur-sm z-40 hidden lg:hidden"
+             onclick="document.getElementById('sidebar').classList.add('-translate-x-full');this.classList.add('hidden')"></div>
+
+        <!-- ══════════════════════════════════════════════════════════════
+             SIDEBAR
+        ═══════════════════════════════════════════════════════════════ -->
+        @{
+            var ctrl   = ViewContext.RouteData.Values["Controller"]?.ToString();
+            var action = ViewContext.RouteData.Values["Action"]?.ToString();
+            var isQueue    = ctrl == "Support" && (action == "Index" || action == "SetAgentStatus");
+            var isTicket   = ctrl == "Support" && action == "Ticket";
+            var isEscalated = ctrl == "Support" && action == "Index" && (ViewBag.ActiveTab as string) == "escalated";
+            var isResolved  = ctrl == "Support" && action == "Index" && (ViewBag.ActiveTab as string) == "resolved";
+            var agentStatus = (string)(ViewBag.AgentStatus ?? "Online");
+            string DotCss(string s) => s switch {
+                "Online"  => "dot-online",
+                "Away"    => "dot-away",
+                "Busy"    => "dot-busy",
+                _         => "dot-offline"
+            };
+        }
+
+        <aside id="sidebar"
+               class="fixed inset-y-0 left-0 z-50 w-64 bg-white border-r border-slate-200 flex flex-col
+                      transition-transform duration-300 -translate-x-full lg:translate-x-0 lg:static lg:w-64 shrink-0 min-h-screen">
+
+            <!-- Brand -->
+            <div class="px-5 py-5 flex items-center justify-between border-b border-slate-100">
+                <div class="flex items-center gap-3">
+                    <div class="w-9 h-9 rounded-xl overflow-hidden border border-slate-200 flex-shrink-0">
+                        <img src="/images/medlink-logo.png" alt="MedLink" class="w-full h-full object-cover">
+                    </div>
+                    <div>
+                        <span class="text-sm font-bold tracking-tight text-slate-900 block leading-none">MedLink</span>
+                        <span class="text-[10px] font-semibold text-blue-600 uppercase tracking-widest mt-0.5 block">Support Portal</span>
+                    </div>
+                </div>
+                <button id="sidebarClose" class="lg:hidden w-8 h-8 flex items-center justify-center rounded-lg bg-slate-100 text-slate-500">
+                    <i class="fas fa-times text-sm"></i>
+                </button>
+            </div>
+
+            <!-- Agent Status pill -->
+            <div class="px-5 py-3 border-b border-slate-100">
+                <form asp-action="SetAgentStatus" asp-controller="Support" method="post" class="flex items-center gap-2">
+                    @Html.AntiForgeryToken()
+                    <span class="w-2.5 h-2.5 rounded-full flex-shrink-0 @DotCss(agentStatus)"></span>
+                    <select name="status" onchange="this.form.submit()"
+                            class="flex-1 text-xs font-semibold text-slate-800 bg-transparent border-none outline-none cursor-pointer">
+                        @foreach (var s in new[] { "Online", "Away", "Busy", "Offline" })
+                        {
+                            <option value="@s" selected="@(agentStatus == s)">@s</option>
+                        }
+                    </select>
+                </form>
+            </div>
+
+            <!-- Navigation -->
+            <nav class="flex-1 px-4 py-4 space-y-1 overflow-y-auto">
+                <p class="text-[10px] font-semibold text-slate-400 uppercase tracking-widest mb-2 px-3">Queue</p>
+
+                <a href="@Url.Action("Index", "Support", new { tab = "my" })"
+                   class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] text-slate-600 font-medium transition-colors @(isQueue && (ViewBag.ActiveTab as string) != "escalated" && (ViewBag.ActiveTab as string) != "resolved" ? "nav-active" : "")">
+                    <i class="fas fa-inbox w-4 h-4 text-slate-400 shrink-0"></i>
+                    <span>My Queue</span>
+                    @if ((int)(ViewBag.MyCount ?? 0) > 0)
+                    {
+                        <span class="ml-auto px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 text-[10px] font-bold tabular-nums">@ViewBag.MyCount</span>
+                    }
+                </a>
+
+                <a href="@Url.Action("Index", "Support", new { tab = "all" })"
+                   class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] text-slate-600 font-medium transition-colors @(isQueue && (ViewBag.ActiveTab as string) == "all" ? "nav-active" : "")">
+                    <i class="fas fa-list-ul w-4 h-4 text-slate-400 shrink-0"></i>
+                    <span>All Open</span>
+                    @if ((int)(ViewBag.OpenCount ?? 0) > 0)
+                    {
+                        <span class="ml-auto px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-bold tabular-nums">@ViewBag.OpenCount</span>
+                    }
+                </a>
+
+                <a href="@Url.Action("Index", "Support", new { tab = "escalated" })"
+                   class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] font-medium transition-colors @((ViewBag.ActiveTab as string) == "escalated" ? "nav-active" : "text-red-600")">
+                    <i class="fas fa-exclamation-triangle w-4 h-4 shrink-0 @((ViewBag.ActiveTab as string) == "escalated" ? "text-red-600" : "text-red-400")"></i>
+                    <span>Escalated</span>
+                    @if ((int)(ViewBag.EscalatedCount ?? 0) > 0)
+                    {
+                        <span class="ml-auto px-2 py-0.5 rounded-full bg-red-100 text-red-700 text-[10px] font-bold badge-pulse tabular-nums">@ViewBag.EscalatedCount</span>
+                    }
+                </a>
+
+                <a href="@Url.Action("Index", "Support", new { tab = "resolved" })"
+                   class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] text-slate-600 font-medium transition-colors @((ViewBag.ActiveTab as string) == "resolved" ? "nav-active" : "")">
+                    <i class="fas fa-check-circle w-4 h-4 text-slate-400 shrink-0"></i>
+                    <span>Resolved</span>
+                </a>
+
+                <div class="pt-4 pb-1 px-3">
+                    <p class="text-[10px] font-semibold text-slate-400 uppercase tracking-widest">Tools</p>
+                </div>
+
+                <a href="@Url.Action("Index", "Support", new { tab = "my" })"
+                   class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] text-slate-600 font-medium transition-colors">
+                    <i class="fas fa-search w-4 h-4 text-slate-400 shrink-0"></i>
+                    <span>Search Tickets</span>
+                </a>
+
+                <a href="#kbPanel" onclick="document.getElementById('kbPanel')?.scrollIntoView({behavior:'smooth'})"
+                   class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] text-slate-600 font-medium transition-colors">
+                    <i class="fas fa-book-open w-4 h-4 text-slate-400 shrink-0"></i>
+                    <span>Knowledge Base</span>
+                </a>
+
+                @if (User.IsInRole("Admin"))
+                {
+                    <div class="pt-4 pb-1 px-3">
+                        <p class="text-[10px] font-semibold text-slate-400 uppercase tracking-widest">Admin</p>
+                    </div>
+                    <a href="@Url.Action("Index", "Support", new { area = "Admin" })"
+                       class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] text-slate-600 font-medium transition-colors">
+                        <i class="fas fa-shield-alt w-4 h-4 text-slate-400 shrink-0"></i>
+                        <span>Admin Surveillance</span>
+                    </a>
+                    <a href="@Url.Action("Performance", "Support", new { area = "Admin" })"
+                       class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] text-slate-600 font-medium transition-colors">
+                        <i class="fas fa-chart-bar w-4 h-4 text-slate-400 shrink-0"></i>
+                        <span>Performance Report</span>
+                    </a>
+                }
+            </nav>
+
+            <!-- SLA Risk micro-widget -->
+            @{
+                var slaRisk = ViewBag.SlaRiskTickets as List<MedLinkPortal.Models.SupportTicket>;
+                var riskCount = slaRisk?.Count ?? 0;
+            }
+            @if (riskCount > 0)
+            {
+                <div class="mx-4 mb-3 px-3 py-2.5 rounded-xl bg-amber-50 border border-amber-200 text-xs">
+                    <p class="font-semibold text-amber-800">
+                        <i class="fas fa-clock mr-1"></i>@riskCount SLA breach@(riskCount > 1 ? "es" : "") at risk
+                    </p>
+                    <p class="text-amber-600 mt-0.5 text-[11px]">Check the queue above</p>
+                </div>
+            }
+
+            <!-- Sign Out -->
+            <div class="p-4 border-t border-slate-100 mt-auto">
+                <div class="flex items-center gap-3 px-3 py-2 mb-2">
+                    <div class="w-7 h-7 rounded-full bg-slate-200 flex items-center justify-center text-slate-600 text-xs font-bold flex-shrink-0">
+                        @(User.Identity?.Name?.ToUpperInvariant().FirstOrDefault().ToString() ?? "A")
+                    </div>
+                    <div class="min-w-0">
+                        <p class="text-xs font-semibold text-slate-900 truncate">@(User.Identity?.Name ?? "Agent")</p>
+                        <p class="text-[11px] text-slate-400 truncate">Support Agent</p>
+                    </div>
+                </div>
+                <form asp-area="Identity" asp-page="/Account/Logout"
+                      asp-route-returnUrl="@Url.Action("Index", "Home", new { area = "" })" method="post">
+                    <button type="submit"
+                            class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-[13px] font-semibold text-rose-500 hover:bg-rose-50 transition-colors">
+                        <i class="fas fa-sign-out-alt w-4 h-4"></i>
+                        Sign Out
+                    </button>
+                </form>
+            </div>
+        </aside>
+
+        <!-- ══════════════════════════════════════════════════════════════
+             MAIN CONTENT
+        ═══════════════════════════════════════════════════════════════ -->
+        <div class="flex-1 flex flex-col min-w-0">
+
+            <!-- Top bar -->
+            <header class="sticky top-0 z-30 h-14 bg-white/80 backdrop-blur border-b border-slate-200 flex items-center px-4 gap-4">
+                <!-- Mobile hamburger -->
+                <button id="sidebarToggle" class="lg:hidden w-9 h-9 flex items-center justify-center rounded-lg border border-slate-200 text-slate-500 hover:text-slate-900">
+                    <i class="fas fa-bars text-sm"></i>
+                </button>
+
+                <!-- Breadcrumb / page title -->
+                <div class="flex items-center gap-2 text-xs text-slate-500 font-medium min-w-0">
+                    <i class="fas fa-headset text-blue-600"></i>
+                    <span class="text-slate-400">/</span>
+                    <span class="text-slate-900 font-semibold truncate">@(ViewData["Title"] ?? "Support Portal")</span>
+                </div>
+
+                <div class="ml-auto flex items-center gap-3">
+                    <!-- Protected Refund badge -->
+                    <span class="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-[11px] font-semibold text-amber-700">
+                        <i class="fas fa-lock text-[10px]"></i>
+                        Refunds require Admin approval
+                    </span>
+                    @if (User.IsInRole("Admin"))
+                    {
+                        <a href="@Url.Action("Index", "Support", new { area = "Admin" })"
+                           class="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800">
+                            <i class="fas fa-shield-alt text-[11px]"></i>
+                            Admin View
+                        </a>
+                    }
+                </div>
+            </header>
+
+            <!-- Page body -->
+            <main class="flex-1 p-5 lg:p-6">
+                @RenderBody()
+            </main>
+        </div>
+    </div>
+
+    <script>
+        // Sidebar toggle for mobile
+        const toggle   = document.getElementById('sidebarToggle');
+        const sidebar  = document.getElementById('sidebar');
+        const backdrop = document.getElementById('sidebarBackdrop');
+        const close    = document.getElementById('sidebarClose');
+
+        toggle?.addEventListener('click', () => {
+            sidebar.classList.toggle('-translate-x-full');
+            backdrop.classList.toggle('hidden');
+        });
+        close?.addEventListener('click', () => {
+            sidebar.classList.add('-translate-x-full');
+            backdrop.classList.add('hidden');
+        });
+    </script>
+
+    @RenderSection("Scripts", required: false)
+</body>
+</html>

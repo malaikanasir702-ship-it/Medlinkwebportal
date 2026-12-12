@@ -63,10 +63,6 @@
         @{
             var ctrl   = ViewContext.RouteData.Values["Controller"]?.ToString();
             var action = ViewContext.RouteData.Values["Action"]?.ToString();
-            var isQueue    = ctrl == "Support" && (action == "Index" || action == "SetAgentStatus");
-            var isTicket   = ctrl == "Support" && action == "Ticket";
-            var isEscalated = ctrl == "Support" && action == "Index" && (ViewBag.ActiveTab as string) == "escalated";
-            var isResolved  = ctrl == "Support" && action == "Index" && (ViewBag.ActiveTab as string) == "resolved";
             var agentStatus = (string)(ViewBag.AgentStatus ?? "Online");
             string DotCss(string s) => s switch {
                 "Online"  => "dot-online",
@@ -74,6 +70,7 @@
                 "Busy"    => "dot-busy",
                 _         => "dot-offline"
             };
+            bool IsActive(string a) => ctrl == "Support" && action == a;
         }
 
         <aside id="sidebar"
@@ -115,8 +112,8 @@
             <nav class="flex-1 px-4 py-4 space-y-1 overflow-y-auto">
                 <p class="text-[10px] font-semibold text-slate-400 uppercase tracking-widest mb-2 px-3">Queue</p>
 
-                <a href="@Url.Action("Index", "Support", new { tab = "my" })"
-                   class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] text-slate-600 font-medium transition-colors @(isQueue && (ViewBag.ActiveTab as string) != "escalated" && (ViewBag.ActiveTab as string) != "resolved" ? "nav-active" : "")">
+                <a href="@Url.Action("MyQueue", "Support")"
+                   class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] text-slate-600 font-medium transition-colors @(IsActive("MyQueue") || IsActive("Index") ? "nav-active" : "")">
                     <i class="fas fa-inbox w-4 h-4 text-slate-400 shrink-0"></i>
                     <span>My Queue</span>
                     @if ((int)(ViewBag.MyCount ?? 0) > 0)
@@ -125,8 +122,8 @@
                     }
                 </a>
 
-                <a href="@Url.Action("Index", "Support", new { tab = "all" })"
-                   class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] text-slate-600 font-medium transition-colors @(isQueue && (ViewBag.ActiveTab as string) == "all" ? "nav-active" : "")">
+                <a href="@Url.Action("AllOpen", "Support")"
+                   class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] text-slate-600 font-medium transition-colors @(IsActive("AllOpen") ? "nav-active" : "")">
                     <i class="fas fa-list-ul w-4 h-4 text-slate-400 shrink-0"></i>
                     <span>All Open</span>
                     @if ((int)(ViewBag.OpenCount ?? 0) > 0)
@@ -135,9 +132,9 @@
                     }
                 </a>
 
-                <a href="@Url.Action("Index", "Support", new { tab = "escalated" })"
-                   class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] font-medium transition-colors @((ViewBag.ActiveTab as string) == "escalated" ? "nav-active" : "text-red-600")">
-                    <i class="fas fa-exclamation-triangle w-4 h-4 shrink-0 @((ViewBag.ActiveTab as string) == "escalated" ? "text-red-600" : "text-red-400")"></i>
+                <a href="@Url.Action("Escalated", "Support")"
+                   class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] font-medium transition-colors @(IsActive("Escalated") ? "nav-active" : "text-red-600")">
+                    <i class="fas fa-exclamation-triangle w-4 h-4 shrink-0 @(IsActive("Escalated") ? "text-red-600" : "text-red-400")"></i>
                     <span>Escalated</span>
                     @if ((int)(ViewBag.EscalatedCount ?? 0) > 0)
                     {
@@ -145,24 +142,28 @@
                     }
                 </a>
 
-                <a href="@Url.Action("Index", "Support", new { tab = "resolved" })"
-                   class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] text-slate-600 font-medium transition-colors @((ViewBag.ActiveTab as string) == "resolved" ? "nav-active" : "")">
+                <a href="@Url.Action("Resolved", "Support")"
+                   class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] text-slate-600 font-medium transition-colors @(IsActive("Resolved") ? "nav-active" : "")">
                     <i class="fas fa-check-circle w-4 h-4 text-slate-400 shrink-0"></i>
                     <span>Resolved</span>
+                    @if ((int)(ViewBag.ResolvedCount ?? 0) > 0)
+                    {
+                        <span class="ml-auto px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-bold tabular-nums">@ViewBag.ResolvedCount</span>
+                    }
                 </a>
 
                 <div class="pt-4 pb-1 px-3">
                     <p class="text-[10px] font-semibold text-slate-400 uppercase tracking-widest">Tools</p>
                 </div>
 
-                <a href="@Url.Action("Index", "Support", new { tab = "my" })"
-                   class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] text-slate-600 font-medium transition-colors">
+                <a href="@Url.Action("SearchTickets", "Support")"
+                   class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] text-slate-600 font-medium transition-colors @(IsActive("SearchTickets") ? "nav-active" : "")">
                     <i class="fas fa-search w-4 h-4 text-slate-400 shrink-0"></i>
                     <span>Search Tickets</span>
                 </a>
 
-                <a href="#kbPanel" onclick="document.getElementById('kbPanel')?.scrollIntoView({behavior:'smooth'})"
-                   class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] text-slate-600 font-medium transition-colors">
+                <a href="@Url.Action("KnowledgeBase", "Support")"
+                   class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] text-slate-600 font-medium transition-colors @(IsActive("KnowledgeBase") ? "nav-active" : "")">
                     <i class="fas fa-book-open w-4 h-4 text-slate-400 shrink-0"></i>
                     <span>Knowledge Base</span>
                 </a>

@@ -87,16 +87,11 @@ namespace MedLinkPortal.Controllers
         }
 
         // ─────────────────────────────────────────────────────────────────────
-        // AGENT PORTAL: /Support/
+        // SHARED HELPER — fills sidebar counts + agent session ViewBag
         // ─────────────────────────────────────────────────────────────────────
-        [Authorize(Roles = "SupportAgent,Admin")]
-        [HttpGet]
-        public async Task<IActionResult> Index(string tab = "my", string? search = null)
+        private async Task PopulateQueueViewBagAsync(string agentId)
         {
-            var agentId = _userManager.GetUserId(User)!;
-            await TouchAgentSessionAsync(agentId);
-
-            var now = DateTime.UtcNow;
+            var now   = DateTime.UtcNow;
             var today = now.Date;
 
             var allTickets = await _context.SupportTickets
@@ -107,16 +102,63 @@ namespace MedLinkPortal.Controllers
                 .ThenBy(t => t.SlaDeadline)
                 .ToListAsync();
 
-            var myQueue = allTickets.Where(t => t.AssignedToAgentId == agentId && t.Status != "Closed").ToList();
-            var allOpen = allTickets.Where(t => t.Status != "Resolved" && t.Status != "Closed").ToList();
+            var myQueue   = allTickets.Where(t => t.AssignedToAgentId == agentId && t.Status != "Closed").ToList();
+            var allOpen   = allTickets.Where(t => t.Status != "Resolved" && t.Status != "Closed").ToList();
             var escalated = allTickets.Where(t => t.IsEscalated && t.Status != "Closed").ToList();
+            var resolved  = allTickets.Where(t => t.Status == "Resolved" || t.Status == "Closed").ToList();
+
+            var myFirstResp = allTickets
+                .Where(t => t.AssignedToAgentId == agentId && t.FirstResponseAt.HasValue)
+                .Select(t => (t.FirstResponseAt!.Value - t.CreatedAt).TotalHours).ToList();
+
+            var myCsat = allTickets
+                .Where(t => t.AssignedToAgentId == agentId && t.SatisfactionRating.HasValue)
+                .Select(t => (double)t.SatisfactionRating!.Value).ToList();
+
+            var activeSess = await _context.SupportAgentSessions
+                .Where(s => s.AgentId == agentId && s.LogoutAt == null)
+                .OrderByDescending(s => s.LoginAt).FirstOrDefaultAsync();
+
+            ViewBag.AllTickets         = allTickets;
+            ViewBag.MyQueue            = myQueue;
+            ViewBag.AllOpen            = allOpen;
+            ViewBag.EscalatedList      = escalated;
+            ViewBag.ResolvedList       = resolved;
+            ViewBag.MyCount            = myQueue.Count;
+            ViewBag.OpenCount          = allOpen.Count;
+            ViewBag.EscalatedCount     = escalated.Count;
+            ViewBag.ResolvedCount      = resolved.Count;
+            ViewBag.ResolvedTodayCount = allTickets.Count(t => t.AssignedToAgentId == agentId && t.ResolvedAt.HasValue && t.ResolvedAt.Value.Date == today);
+            ViewBag.AvgRespHours       = myFirstResp.Any() ? Math.Round(myFirstResp.Average(), 1) : 0.0;
+            ViewBag.CsatScore          = myCsat.Any() ? Math.Round(myCsat.Average(), 1) : 0.0;
+            ViewBag.AgentStatus        = activeSess?.Status ?? "Online";
+            ViewBag.SlaRiskTickets     = allOpen.Where(t => t.SlaDeadline <= now.AddHours(2)).Take(5).ToList();
+            ViewBag.KnowledgeBase      = await _context.SupportKnowledgeBase.OrderByDescending(k => k.Views).Take(10).ToListAsync();
+        }
+
+        // ─────────────────────────────────────────────────────────────────────
+        // AGENT PORTAL: /Support/
+        // ─────────────────────────────────────────────────────────────────────
+        [Authorize(Roles = "SupportAgent,Admin")]
+        [HttpGet]
+        public async Task<IActionResult> Index(string tab = "my", string? search = null)
+        {
+            var agentId = _userManager.GetUserId(User)!;
+            await TouchAgentSessionAsync(agentId);
+            await PopulateQueueViewBagAsync(agentId);
+
+            var now       = DateTime.UtcNow;
+            var allTickets = (List<SupportTicket>)ViewBag.AllTickets;
+            var myQueue    = (List<SupportTicket>)ViewBag.MyQueue;
+            var allOpen    = (List<SupportTicket>)ViewBag.AllOpen;
+            var escalated  = (List<SupportTicket>)ViewBag.EscalatedList;
 
             var filtered = tab switch
             {
-                "all" => allOpen,
+                "all"       => allOpen,
                 "escalated" => escalated,
-                "resolved" => allTickets.Where(t => t.Status == "Resolved" || t.Status == "Closed").ToList(),
-                _ => myQueue
+                "resolved"  => (List<SupportTicket>)ViewBag.ResolvedList,
+                _           => myQueue
             };
 
             if (!string.IsNullOrWhiteSpace(search))
@@ -129,34 +171,234 @@ namespace MedLinkPortal.Controllers
                     t.Category.ToLowerInvariant().Contains(q)).ToList();
             }
 
-            var myFirstResp = allTickets
-                .Where(t => t.AssignedToAgentId == agentId && t.FirstResponseAt.HasValue)
-                .Select(t => (t.FirstResponseAt!.Value - t.CreatedAt).TotalHours)
-                .ToList();
+            ViewBag.ActiveTab = tab;
+            ViewBag.Search    = search;
 
-            var myCsat = allTickets
-                .Where(t => t.AssignedToAgentId == agentId && t.SatisfactionRating.HasValue)
-                .Select(t => (double)t.SatisfactionRating!.Value)
-                .ToList();
+            return View(filtered);
+        }
+
+        // ─────────────────────────────────────────────────────────────────────
+        // MY QUEUE: /Support/MyQueue
+        // ─────────────────────────────────────────────────────────────────────
+        [Authorize(Roles = "SupportAgent,Admin")]
+        [HttpGet]
+        public async Task<IActionResult> MyQueue(string? search = null)
+        {
+            var agentId = _userManager.GetUserId(User)!;
+            await TouchAgentSessionAsync(agentId);
+            await PopulateQueueViewBagAsync(agentId);
+
+            var tickets = (List<SupportTicket>)ViewBag.MyQueue;
+            if (!string.IsNullOrWhiteSpace(search))
+            {
+                var q = search.Trim().ToLowerInvariant();
+                tickets = tickets.Where(t =>
+                    t.TicketNumber.ToLowerInvariant().Contains(q) ||
+                    t.Subject.ToLowerInvariant().Contains(q) ||
+                    (t.SubmittedByUser?.FullName?.ToLowerInvariant().Contains(q) ?? false)).ToList();
+            }
+            ViewBag.ActiveTab = "my";
+            ViewBag.Search    = search;
+            return View(tickets);
+        }
+
+        // ─────────────────────────────────────────────────────────────────────
+        // ALL OPEN: /Support/AllOpen
+        // ─────────────────────────────────────────────────────────────────────
+        [Authorize(Roles = "SupportAgent,Admin")]
+        [HttpGet]
+        public async Task<IActionResult> AllOpen(string? search = null, string? category = null, string? priority = null)
+        {
+            var agentId = _userManager.GetUserId(User)!;
+            await TouchAgentSessionAsync(agentId);
+            await PopulateQueueViewBagAsync(agentId);
+
+            var tickets = (List<SupportTicket>)ViewBag.AllOpen;
+            if (!string.IsNullOrWhiteSpace(search))
+            {
+                var q = search.Trim().ToLowerInvariant();
+                tickets = tickets.Where(t =>
+                    t.TicketNumber.ToLowerInvariant().Contains(q) ||
+                    t.Subject.ToLowerInvariant().Contains(q) ||
+                    (t.SubmittedByUser?.FullName?.ToLowerInvariant().Contains(q) ?? false)).ToList();
+            }
+            if (!string.IsNullOrWhiteSpace(category)) tickets = tickets.Where(t => t.Category == category).ToList();
+            if (!string.IsNullOrWhiteSpace(priority))  tickets = tickets.Where(t => t.Priority == priority).ToList();
+
+            ViewBag.ActiveTab    = "all";
+            ViewBag.Search       = search;
+            ViewBag.FilterCat    = category;
+            ViewBag.FilterPri    = priority;
+            return View(tickets);
+        }
+
+        // ─────────────────────────────────────────────────────────────────────
+        // ESCALATED: /Support/Escalated
+        // ─────────────────────────────────────────────────────────────────────
+        [Authorize(Roles = "SupportAgent,Admin")]
+        [HttpGet]
+        public async Task<IActionResult> Escalated(string? search = null)
+        {
+            var agentId = _userManager.GetUserId(User)!;
+            await TouchAgentSessionAsync(agentId);
+            await PopulateQueueViewBagAsync(agentId);
+
+            var tickets = (List<SupportTicket>)ViewBag.EscalatedList;
+            if (!string.IsNullOrWhiteSpace(search))
+            {
+                var q = search.Trim().ToLowerInvariant();
+                tickets = tickets.Where(t =>
+                    t.TicketNumber.ToLowerInvariant().Contains(q) ||
+                    t.Subject.ToLowerInvariant().Contains(q) ||
+                    (t.SubmittedByUser?.FullName?.ToLowerInvariant().Contains(q) ?? false)).ToList();
+            }
+            ViewBag.ActiveTab = "escalated";
+            ViewBag.Search    = search;
+            return View(tickets);
+        }
+
+        // ─────────────────────────────────────────────────────────────────────
+        // RESOLVED: /Support/Resolved
+        // ─────────────────────────────────────────────────────────────────────
+        [Authorize(Roles = "SupportAgent,Admin")]
+        [HttpGet]
+        public async Task<IActionResult> Resolved(string? search = null, string? category = null)
+        {
+            var agentId = _userManager.GetUserId(User)!;
+            await TouchAgentSessionAsync(agentId);
+            await PopulateQueueViewBagAsync(agentId);
+
+            var tickets = (List<SupportTicket>)ViewBag.ResolvedList;
+            if (!string.IsNullOrWhiteSpace(search))
+            {
+                var q = search.Trim().ToLowerInvariant();
+                tickets = tickets.Where(t =>
+                    t.TicketNumber.ToLowerInvariant().Contains(q) ||
+                    t.Subject.ToLowerInvariant().Contains(q) ||
+                    (t.SubmittedByUser?.FullName?.ToLowerInvariant().Contains(q) ?? false)).ToList();
+            }
+            if (!string.IsNullOrWhiteSpace(category)) tickets = tickets.Where(t => t.Category == category).ToList();
+
+            ViewBag.ActiveTab = "resolved";
+            ViewBag.Search    = search;
+            ViewBag.FilterCat = category;
+            return View(tickets);
+        }
+
+        // ─────────────────────────────────────────────────────────────────────
+        // SEARCH TICKETS: /Support/SearchTickets
+        // ─────────────────────────────────────────────────────────────────────
+        [Authorize(Roles = "SupportAgent,Admin")]
+        [HttpGet]
+        public async Task<IActionResult> SearchTickets(
+            string? q = null,
+            string? category = null,
+            string? priority = null,
+            string? status = null,
+            string? userRole = null)
+        {
+            var agentId = _userManager.GetUserId(User)!;
+            await TouchAgentSessionAsync(agentId);
+            var now = DateTime.UtcNow;
+
+            var query = _context.SupportTickets
+                .Include(t => t.SubmittedByUser)
+                .Include(t => t.AssignedToAgent)
+                .AsQueryable();
+
+            if (!string.IsNullOrWhiteSpace(q))
+            {
+                var lower = q.Trim().ToLowerInvariant();
+                query = query.Where(t =>
+                    t.TicketNumber.ToLower().Contains(lower) ||
+                    t.Subject.ToLower().Contains(lower) ||
+                    (t.SubmittedByUser != null && t.SubmittedByUser.Email != null && t.SubmittedByUser.Email.ToLower().Contains(lower)) ||
+                    (t.SubmittedByUser != null && (t.SubmittedByUser.FirstName + " " + t.SubmittedByUser.LastName).ToLower().Contains(lower)));
+            }
+            if (!string.IsNullOrWhiteSpace(category))  query = query.Where(t => t.Category == category);
+            if (!string.IsNullOrWhiteSpace(priority))   query = query.Where(t => t.Priority == priority);
+            if (!string.IsNullOrWhiteSpace(status))     query = query.Where(t => t.Status == status);
+            if (!string.IsNullOrWhiteSpace(userRole))   query = query.Where(t => t.UserRole == userRole);
+
+            var results = await query
+                .OrderByDescending(t => t.CreatedAt)
+                .Take(100)
+                .ToListAsync();
+
+            // Sidebar counts
+            var allTickets = await _context.SupportTickets
+                .Include(t => t.SubmittedByUser)
+                .ToListAsync();
+            var myQueue   = allTickets.Where(t => t.AssignedToAgentId == agentId && t.Status != "Closed").ToList();
+            var allOpen   = allTickets.Where(t => t.Status != "Resolved" && t.Status != "Closed").ToList();
+            var escalated = allTickets.Where(t => t.IsEscalated && t.Status != "Closed").ToList();
 
             var activeSess = await _context.SupportAgentSessions
                 .Where(s => s.AgentId == agentId && s.LogoutAt == null)
-                .OrderByDescending(s => s.LoginAt)
-                .FirstOrDefaultAsync();
+                .OrderByDescending(s => s.LoginAt).FirstOrDefaultAsync();
 
-            ViewBag.ActiveTab = tab;
-            ViewBag.Search = search;
-            ViewBag.MyCount = myQueue.Count;
+            ViewBag.Q        = q;
+            ViewBag.Category = category;
+            ViewBag.Priority = priority;
+            ViewBag.Status   = status;
+            ViewBag.UserRole = userRole;
+            ViewBag.Results  = results;
+            ViewBag.MyCount  = myQueue.Count;
             ViewBag.OpenCount = allOpen.Count;
             ViewBag.EscalatedCount = escalated.Count;
-            ViewBag.ResolvedTodayCount = allTickets.Count(t => t.AssignedToAgentId == agentId && t.ResolvedAt.HasValue && t.ResolvedAt.Value.Date == today);
-            ViewBag.AvgRespHours = myFirstResp.Any() ? Math.Round(myFirstResp.Average(), 1) : 0.0;
-            ViewBag.CsatScore = myCsat.Any() ? Math.Round(myCsat.Average(), 1) : 0.0;
-            ViewBag.AgentStatus = activeSess?.Status ?? "Online";
+            ViewBag.AgentStatus    = activeSess?.Status ?? "Online";
             ViewBag.SlaRiskTickets = allOpen.Where(t => t.SlaDeadline <= now.AddHours(2)).Take(5).ToList();
-            ViewBag.KnowledgeBase = await _context.SupportKnowledgeBase.OrderByDescending(k => k.Views).Take(10).ToListAsync();
+            ViewBag.ActiveTab      = "search";
 
-            return View(filtered);
+            return View();
+        }
+
+        // ─────────────────────────────────────────────────────────────────────
+        // KNOWLEDGE BASE: /Support/KnowledgeBase
+        // ─────────────────────────────────────────────────────────────────────
+        [Authorize(Roles = "SupportAgent,Admin")]
+        [HttpGet]
+        public async Task<IActionResult> KnowledgeBase(string? q = null, string? cat = null)
+        {
+            var agentId = _userManager.GetUserId(User)!;
+            await TouchAgentSessionAsync(agentId);
+            var now = DateTime.UtcNow;
+
+            var kbQuery = _context.SupportKnowledgeBase.AsQueryable();
+            if (!string.IsNullOrWhiteSpace(cat)) kbQuery = kbQuery.Where(k => k.Category == cat);
+            if (!string.IsNullOrWhiteSpace(q))
+            {
+                var lower = q.Trim().ToLowerInvariant();
+                kbQuery = kbQuery.Where(k =>
+                    k.Title.ToLower().Contains(lower) ||
+                    k.Content.ToLower().Contains(lower) ||
+                    k.Category.ToLower().Contains(lower));
+            }
+            var articles  = await kbQuery.OrderByDescending(k => k.Views).ToListAsync();
+            var allCats   = await _context.SupportKnowledgeBase.Select(k => k.Category).Distinct().OrderBy(c => c).ToListAsync();
+
+            // Sidebar counts
+            var allTickets = await _context.SupportTickets.ToListAsync();
+            var myQueue    = allTickets.Where(t => t.AssignedToAgentId == agentId && t.Status != "Closed").ToList();
+            var allOpen    = allTickets.Where(t => t.Status != "Resolved" && t.Status != "Closed").ToList();
+            var escalated  = allTickets.Where(t => t.IsEscalated && t.Status != "Closed").ToList();
+
+            var activeSess = await _context.SupportAgentSessions
+                .Where(s => s.AgentId == agentId && s.LogoutAt == null)
+                .OrderByDescending(s => s.LoginAt).FirstOrDefaultAsync();
+
+            ViewBag.Articles       = articles;
+            ViewBag.AllCategories  = allCats;
+            ViewBag.Q              = q;
+            ViewBag.Cat            = cat;
+            ViewBag.MyCount        = myQueue.Count;
+            ViewBag.OpenCount      = allOpen.Count;
+            ViewBag.EscalatedCount = escalated.Count;
+            ViewBag.AgentStatus    = activeSess?.Status ?? "Online";
+            ViewBag.SlaRiskTickets = allOpen.Where(t => t.SlaDeadline <= now.AddHours(2)).Take(5).ToList();
+            ViewBag.ActiveTab      = "kb";
+
+            return View();
         }
 
         [Authorize(Roles = "SupportAgent,Admin")]

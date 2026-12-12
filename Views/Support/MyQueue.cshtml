@@ -1,0 +1,106 @@
+@model List<MedLinkPortal.Models.SupportTicket>
+@{
+    Layout = "~/Views/Shared/_SupportAgentLayout.cshtml";
+    ViewData["Title"] = "My Queue";
+    var search   = (string?)(ViewBag.Search) ?? "";
+    var slaRisk  = ViewBag.SlaRiskTickets as List<MedLinkPortal.Models.SupportTicket> ?? new();
+    var now      = DateTime.UtcNow;
+    var urgent   = Model.Count(t => t.Priority == "Urgent");
+    var high     = Model.Count(t => t.Priority == "High");
+    var breached = Model.Count(t => t.SlaDeadline < now && t.Status != "Resolved" && t.Status != "Closed");
+}
+
+<div class="space-y-5">
+
+    <!-- Page header -->
+    <div class="bg-white border border-slate-200 rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Queue</p>
+            <h1 class="text-xl font-bold text-slate-900 mt-0.5">My Queue</h1>
+            <p class="text-xs text-slate-500 mt-0.5">Tickets assigned to you that are not yet closed.</p>
+        </div>
+        <div class="flex items-center gap-2 text-xs">
+            <span class="px-3 py-1.5 rounded-xl bg-slate-900 text-white font-bold tabular-nums">@Model.Count total</span>
+            @if (urgent > 0)
+            {
+                <span class="px-3 py-1.5 rounded-xl bg-red-50 text-red-700 border border-red-200 font-bold">@urgent Urgent</span>
+            }
+            @if (breached > 0)
+            {
+                <span class="px-3 py-1.5 rounded-xl bg-red-600 text-white font-bold animate-pulse">@breached Breached</span>
+            }
+        </div>
+    </div>
+
+    <!-- KPI strip -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white border border-slate-200 rounded-xl p-4">
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Open in Queue</p>
+            <p class="text-2xl font-bold text-slate-900 mt-1 tabular-nums">@Model.Count</p>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-4">
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Avg First Response</p>
+            <p class="text-2xl font-bold text-slate-900 mt-1 tabular-nums">@ViewBag.AvgRespHours hrs</p>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-4">
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Resolved Today</p>
+            <p class="text-2xl font-bold text-emerald-700 mt-1 tabular-nums">@ViewBag.ResolvedTodayCount</p>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-4">
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">CSAT Score</p>
+            <p class="text-2xl font-bold text-slate-900 mt-1 tabular-nums">@ViewBag.CsatScore / 5.0</p>
+        </div>
+    </div>
+
+    <!-- SLA breach risk -->
+    @if (slaRisk.Any())
+    {
+        <div class="bg-amber-50 border border-amber-200 rounded-xl p-4 space-y-2">
+            <p class="text-xs font-semibold text-amber-800 uppercase tracking-wider">
+                <i class="fas fa-clock mr-1.5"></i>SLA Breach Risk (next 2 hours)
+            </p>
+            @foreach (var r in slaRisk)
+            {
+                var mins = (int)Math.Round((r.SlaDeadline - now).TotalMinutes);
+                <a href="@Url.Action("Ticket", "Support", new { id = r.Id })"
+                   class="flex items-center justify-between px-3 py-2 rounded-lg bg-white border border-amber-200 hover:bg-amber-50 text-xs">
+                    <span class="font-semibold text-slate-900">@r.TicketNumber — @r.Subject</span>
+                    <span class="font-bold tabular-nums @(mins <= 0 ? "text-red-600" : "text-amber-700")">
+                        @(mins <= 0 ? "BREACHED" : $"{mins}m left")
+                    </span>
+                </a>
+            }
+        </div>
+    }
+
+    <!-- Search bar -->
+    <div class="bg-white border border-slate-200 rounded-xl p-4">
+        <form method="get" asp-action="MyQueue" class="flex gap-2">
+            <div class="relative flex-1">
+                <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                <input type="text" name="search" value="@search"
+                       placeholder="Search ticket #, subject, user…"
+                       class="w-full pl-9 pr-4 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:border-slate-900" />
+            </div>
+            <button type="submit" class="px-5 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800">Search</button>
+            @if (!string.IsNullOrWhiteSpace(search))
+            {
+                <a href="@Url.Action("MyQueue")" class="px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50">Clear</a>
+            }
+        </form>
+    </div>
+
+    <!-- Ticket table -->
+    <div class="bg-white border border-slate-200 rounded-xl overflow-hidden">
+        <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
+            <h2 class="text-sm font-semibold text-slate-900">
+                @(string.IsNullOrWhiteSpace(search) ? $"All tickets in my queue ({Model.Count})" : $"Results for "{search}" ({Model.Count})")
+            </h2>
+            @if (high > 0 || urgent > 0)
+            {
+                <span class="text-[11px] text-slate-400">Sorted by urgency → SLA deadline</span>
+            }
+        </div>
+        <partial name="_QueueTable" model="Model" />
+    </div>
+</div>

@@ -1,0 +1,114 @@
+@model List<MedLinkPortal.Models.SupportTicket>
+@{
+    Layout = "~/Views/Shared/_SupportAgentLayout.cshtml";
+    ViewData["Title"] = "Escalated Tickets";
+    var search  = (string?)(ViewBag.Search) ?? "";
+    var now     = DateTime.UtcNow;
+    var urgent  = Model.Count(t => t.Priority == "Urgent");
+    var breached= Model.Count(t => t.SlaDeadline < now);
+}
+
+<div class="space-y-5">
+
+    <!-- Page header — red accent -->
+    <div class="bg-red-50 border border-red-200 rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-red-500">
+                <i class="fas fa-exclamation-triangle mr-1"></i>Escalated
+            </p>
+            <h1 class="text-xl font-bold text-slate-900 mt-0.5">Escalated Tickets</h1>
+            <p class="text-xs text-slate-500 mt-0.5">These tickets have been escalated to Admin and require urgent attention.</p>
+        </div>
+        <div class="flex items-center gap-2 text-xs">
+            <span class="px-3 py-1.5 rounded-xl bg-red-600 text-white font-bold tabular-nums">@Model.Count escalated</span>
+            @if (breached > 0)
+            {
+                <span class="px-3 py-1.5 rounded-xl bg-red-900 text-white font-bold animate-pulse">@breached SLA breached</span>
+            }
+        </div>
+    </div>
+
+    @if (!Model.Any() && string.IsNullOrWhiteSpace(search))
+    {
+        <!-- Empty state — no escalations is good -->
+        <div class="bg-white border border-slate-200 rounded-xl py-20 text-center">
+            <div class="w-16 h-16 mx-auto rounded-2xl bg-emerald-50 flex items-center justify-center mb-4">
+                <i class="fas fa-check-circle text-emerald-500 text-2xl"></i>
+            </div>
+            <p class="text-sm font-semibold text-slate-700">No escalated tickets</p>
+            <p class="text-xs text-slate-400 mt-1">All tickets are being handled within normal flow.</p>
+        </div>
+    }
+    else
+    {
+        <!-- Escalation reasons list (quick glance) -->
+        @if (Model.Any())
+        {
+            <div class="bg-white border border-slate-200 rounded-xl overflow-hidden">
+                <div class="px-5 py-3.5 border-b border-slate-100">
+                    <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-500">Escalation Reasons</h2>
+                </div>
+                <div class="divide-y divide-slate-100">
+                    @foreach (var t in Model.Take(5))
+                    {
+                        var minsLeft = (int)Math.Round((t.SlaDeadline - now).TotalMinutes);
+                        <div class="px-5 py-3 flex items-start justify-between gap-4 text-xs">
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-2">
+                                    <span class="font-mono font-bold text-slate-900">@t.TicketNumber</span>
+                                    <span class="px-2 py-0.5 rounded bg-red-50 text-red-700 text-[10px] font-bold border border-red-200">@t.Priority</span>
+                                </div>
+                                <p class="text-slate-800 font-medium mt-0.5 truncate">@t.Subject</p>
+                                @if (!string.IsNullOrWhiteSpace(t.EscalatedReason))
+                                {
+                                    <p class="text-slate-500 mt-0.5 italic">"@t.EscalatedReason"</p>
+                                }
+                            </div>
+                            <div class="text-right flex-shrink-0">
+                                <p class="font-bold tabular-nums @(minsLeft <= 0 ? "text-red-600" : "text-amber-600")">
+                                    @(minsLeft <= 0 ? "BREACHED" : $"{(minsLeft >= 60 ? $"{minsLeft/60}h" : $"{minsLeft}m")} left")
+                                </p>
+                                <a href="@Url.Action("Ticket", "Support", new { id = t.Id })"
+                                   class="mt-1 inline-block px-3 py-1 rounded-lg bg-red-600 text-white text-[10px] font-bold hover:bg-red-700 transition-colors">
+                                    Open →
+                                </a>
+                            </div>
+                        </div>
+                    }
+                    @if (Model.Count > 5)
+                    {
+                        <div class="px-5 py-2.5 text-center text-[11px] text-slate-400">
+                            + @(Model.Count - 5) more in table below
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+
+        <!-- Search bar -->
+        <div class="bg-white border border-slate-200 rounded-xl p-4">
+            <form method="get" asp-action="Escalated" class="flex gap-2">
+                <div class="relative flex-1">
+                    <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                    <input type="text" name="search" value="@search"
+                           placeholder="Search ticket #, subject, user…"
+                           class="w-full pl-9 pr-4 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:border-red-400" />
+                </div>
+                <button type="submit" class="px-5 py-2.5 rounded-xl bg-red-600 text-white text-xs font-semibold hover:bg-red-700">Search</button>
+                @if (!string.IsNullOrWhiteSpace(search))
+                {
+                    <a href="@Url.Action("Escalated")" class="px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50">Clear</a>
+                }
+            </form>
+        </div>
+
+        <!-- Full table -->
+        <div class="bg-white border border-red-200 rounded-xl overflow-hidden">
+            <div class="px-5 py-3.5 border-b border-red-100 bg-red-50/40 flex items-center justify-between">
+                <h2 class="text-sm font-semibold text-slate-900">All Escalated Tickets (@Model.Count)</h2>
+                <span class="text-[11px] text-red-500 font-semibold">Admin review required</span>
+            </div>
+            <partial name="_QueueTable" model="Model" />
+        </div>
+    }
+</div>

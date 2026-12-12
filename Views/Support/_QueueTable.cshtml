@@ -1,0 +1,95 @@
+@* Shared partial — renders a ticket table from IEnumerable<SupportTicket>
+   Required ViewBag: none (all passed via model)
+   Usage: <partial name="_QueueTable" model="tickets" />
+*@
+@model IEnumerable<MedLinkPortal.Models.SupportTicket>
+@{
+    var now = DateTime.UtcNow;
+}
+
+<div class="overflow-x-auto">
+    <table class="w-full text-left border-collapse text-xs">
+        <thead class="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+            <tr>
+                <th class="px-4 py-3 whitespace-nowrap">Ticket #</th>
+                <th class="px-4 py-3">User</th>
+                <th class="px-4 py-3">Category / Subject</th>
+                <th class="px-4 py-3">Priority</th>
+                <th class="px-4 py-3">Status</th>
+                <th class="px-4 py-3 whitespace-nowrap">SLA</th>
+                <th class="px-4 py-3 text-right">Action</th>
+            </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+            @if (!Model.Any())
+            {
+                <tr>
+                    <td colspan="7" class="px-4 py-14 text-center text-slate-400">
+                        <i class="fas fa-inbox text-2xl mb-2 opacity-30"></i>
+                        <p class="mt-2 text-sm font-medium">No tickets in this queue.</p>
+                    </td>
+                </tr>
+            }
+            else
+            {
+                @foreach (var t in Model)
+                {
+                    var rem     = t.SlaDeadline - now;
+                    var isDone  = t.Status == "Resolved" || t.Status == "Closed";
+                    var slaText = isDone                    ? "Done"
+                                : rem.TotalMinutes <= 0    ? "BREACHED"
+                                : rem.TotalHours   >= 1    ? $"{(int)rem.TotalHours}h left"
+                                : $"{(int)rem.TotalMinutes}m left";
+                    var slaCls  = slaText == "BREACHED"    ? "text-red-600 font-bold"
+                                : isDone                   ? "text-emerald-600"
+                                : rem.TotalHours < 1       ? "text-amber-600 font-semibold"
+                                : "text-slate-500";
+                    var priCls  = t.Priority == "Urgent"   ? "bg-red-50 text-red-700 border border-red-200"
+                                : t.Priority == "High"     ? "bg-amber-50 text-amber-700 border border-amber-200"
+                                : t.Priority == "Medium"   ? "bg-blue-50 text-blue-700 border border-blue-200"
+                                : "bg-slate-100 text-slate-600";
+                    var stCls   = t.Status == "Open"       ? "bg-slate-100 text-slate-700"
+                                : t.Status == "InProgress" ? "bg-blue-50 text-blue-700"
+                                : t.Status == "Pending"    ? "bg-amber-50 text-amber-700"
+                                : t.Status == "Resolved"   ? "bg-emerald-50 text-emerald-700"
+                                : "bg-slate-100 text-slate-500";
+
+                    <tr class="hover:bg-slate-50/60 transition-colors @(t.IsEscalated ? "bg-red-50/30" : "")">
+                        <td class="px-4 py-3">
+                            <div class="flex items-center gap-1.5">
+                                @if (t.IsEscalated)
+                                {
+                                    <i class="fas fa-exclamation-circle text-red-500 text-[11px]" title="Escalated"></i>
+                                }
+                                <span class="font-mono font-semibold text-slate-900">@t.TicketNumber</span>
+                            </div>
+                        </td>
+                        <td class="px-4 py-3">
+                            <p class="font-semibold text-slate-900 truncate max-w-[140px]">
+                                @(t.SubmittedByUser?.FullName ?? t.SubmittedByUser?.Email ?? "User")
+                            </p>
+                            <p class="text-[11px] text-slate-400">@t.UserRole</p>
+                        </td>
+                        <td class="px-4 py-3 max-w-xs">
+                            <span class="px-2 py-0.5 rounded bg-slate-100 text-[10px] font-semibold text-slate-600 mr-1.5">@t.Category</span>
+                            <span class="font-medium text-slate-800">@t.Subject</span>
+                        </td>
+                        <td class="px-4 py-3">
+                            <span class="px-2 py-0.5 rounded text-[10px] font-semibold @priCls">@t.Priority</span>
+                        </td>
+                        <td class="px-4 py-3">
+                            <span class="px-2 py-0.5 rounded text-[10px] font-semibold @stCls">@t.Status</span>
+                        </td>
+                        <td class="px-4 py-3 tabular-nums font-semibold @slaCls whitespace-nowrap">@slaText</td>
+                        <td class="px-4 py-3 text-right">
+                            <a href="@Url.Action("Ticket", "Support", new { id = t.Id })"
+                               class="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-[11px] font-semibold hover:bg-slate-800 transition-colors">
+                                Open
+                            </a>
+                        </td>
+                    </tr>
+                }
+            }
+        </tbody>
+    </table>
+</div>

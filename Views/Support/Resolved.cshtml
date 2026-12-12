@@ -1,0 +1,112 @@
+@model List<MedLinkPortal.Models.SupportTicket>
+@{
+    Layout = "~/Views/Shared/_SupportAgentLayout.cshtml";
+    ViewData["Title"] = "Resolved Tickets";
+    var search  = (string?)(ViewBag.Search)    ?? "";
+    var filterC = (string?)(ViewBag.FilterCat) ?? "";
+    var now     = DateTime.UtcNow;
+
+    // Resolution time stats
+    var withResTime = Model.Where(t => t.ResolvedAt.HasValue).ToList();
+    var avgResHours = withResTime.Any()
+        ? Math.Round(withResTime.Average(t => (t.ResolvedAt!.Value - t.CreatedAt).TotalHours), 1)
+        : 0.0;
+    var resolvedToday = Model.Count(t => t.ResolvedAt.HasValue && t.ResolvedAt.Value.Date == now.Date);
+    var csatRated     = Model.Where(t => t.SatisfactionRating.HasValue).ToList();
+    var avgCsat       = csatRated.Any() ? Math.Round(csatRated.Average(t => (double)t.SatisfactionRating!.Value), 1) : 0.0;
+    var slaBreached   = Model.Count(t => t.ResolvedAt.HasValue && t.ResolvedAt.Value > t.SlaDeadline);
+
+    var byCategory = Model.GroupBy(t => t.Category)
+                         .Select(g => (Cat: g.Key, Count: g.Count()))
+                         .OrderByDescending(x => x.Count).ToList();
+}
+
+<div class="space-y-5">
+
+    <!-- Page header -->
+    <div class="bg-white border border-slate-200 rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Queue</p>
+            <h1 class="text-xl font-bold text-slate-900 mt-0.5">Resolved Tickets</h1>
+            <p class="text-xs text-slate-500 mt-0.5">All tickets that have been resolved or closed.</p>
+        </div>
+        <div class="flex items-center gap-2 text-xs">
+            <span class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white font-bold tabular-nums">@Model.Count resolved</span>
+            @if (resolvedToday > 0)
+            {
+                <span class="px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold">@resolvedToday today</span>
+            }
+        </div>
+    </div>
+
+    <!-- Resolution stats strip -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white border border-slate-200 rounded-xl p-4">
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Total Resolved</p>
+            <p class="text-2xl font-bold text-emerald-700 mt-1 tabular-nums">@Model.Count</p>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-4">
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Avg Resolution</p>
+            <p class="text-2xl font-bold text-slate-900 mt-1 tabular-nums">@avgResHours<span class="text-sm font-medium text-slate-400 ml-1">hrs</span></p>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-4">
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Avg CSAT</p>
+            <p class="text-2xl font-bold text-slate-900 mt-1 tabular-nums">
+                @(csatRated.Any() ? $"{avgCsat}" : "—")<span class="text-sm font-medium text-slate-400 ml-1">/ 5</span>
+            </p>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-4">
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">SLA Breached</p>
+            <p class="text-2xl font-bold @(slaBreached > 0 ? "text-red-600" : "text-slate-900") mt-1 tabular-nums">@slaBreached</p>
+        </div>
+    </div>
+
+    <!-- Category breakdown -->
+    @if (byCategory.Any())
+    {
+        <div class="bg-white border border-slate-200 rounded-xl p-4">
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-3">Filter by Category</p>
+            <div class="flex flex-wrap gap-2">
+                <a href="@Url.Action("Resolved", new { search, category = "" })"
+                   class="px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors @(string.IsNullOrWhiteSpace(filterC) ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200")">
+                    All
+                </a>
+                @foreach (var (cat, cnt) in byCategory)
+                {
+                    <a href="@Url.Action("Resolved", new { search, category = filterC == cat ? "" : cat })"
+                       class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors @(filterC == cat ? "bg-emerald-700 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200")">
+                        @cat
+                        <span class="tabular-nums opacity-70">@cnt</span>
+                    </a>
+                }
+            </div>
+        </div>
+    }
+
+    <!-- Search bar -->
+    <div class="bg-white border border-slate-200 rounded-xl p-4">
+        <form method="get" asp-action="Resolved" class="flex gap-2">
+            <div class="relative flex-1">
+                <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                <input type="text" name="search" value="@search"
+                       placeholder="Search ticket #, subject, user…"
+                       class="w-full pl-9 pr-4 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:border-slate-900" />
+            </div>
+            <input type="hidden" name="category" value="@filterC" />
+            <button type="submit" class="px-5 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800">Search</button>
+            @if (!string.IsNullOrWhiteSpace(search) || !string.IsNullOrWhiteSpace(filterC))
+            {
+                <a href="@Url.Action("Resolved")" class="px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50">Clear</a>
+            }
+        </form>
+    </div>
+
+    <!-- Ticket table -->
+    <div class="bg-white border border-slate-200 rounded-xl overflow-hidden">
+        <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
+            <h2 class="text-sm font-semibold text-slate-900">@Model.Count ticket@(Model.Count != 1 ? "s" : "")</h2>
+            <span class="text-[11px] text-slate-400">Most recently resolved first</span>
+        </div>
+        <partial name="_QueueTable" model="@(Model.OrderByDescending(t => t.ResolvedAt ?? t.ClosedAt).ToList())" />
+    </div>
+</div>

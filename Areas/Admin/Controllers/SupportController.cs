@@ -75,10 +75,60 @@ namespace MedLinkPortal.Areas.Admin.Controllers
                     Status = sess != null && sess.LogoutAt == null ? sess.Status : "Offline",
                     OnlineMinutes = sess?.TotalOnlineMin ?? 0,
                     LastActivityAt = sess?.LastActivityAt,
+                    CurrentRoute = sess?.CurrentRoute ?? "—",
+                    IpAddress = sess?.IpAddress ?? "—",
+                    DeviceInfo = sess?.DeviceInfo ?? "—",
                     TicketsCount = agTickets.Count(t => t.CreatedAt.Date == now.Date || t.Status != "Closed"),
+                    OpenCount = agTickets.Count(t => t.Status != "Resolved" && t.Status != "Closed"),
+                    UrgentCount = agTickets.Count(t => t.Priority == "Urgent" && t.Status != "Closed"),
+                    BreachedCount = agTickets.Count(t => t.Status != "Resolved" && t.Status != "Closed" && t.SlaDeadline < now),
+                    ResolvedToday = agTickets.Count(t => t.ResolvedAt.HasValue && t.ResolvedAt.Value.Date == now.Date),
                     AvgCsat = agCsat.Any() ? Math.Round(agCsat.Average(), 1) : 0.0
                 };
             }).ToList();
+
+            var deptStats = tickets
+                .GroupBy(t => t.Category)
+                .Select(g => new DepartmentStatRow
+                {
+                    Department = g.Key,
+                    Total = g.Count(),
+                    Open = g.Count(x => x.Status == "Open" || x.Status == "Pending"),
+                    InProgress = g.Count(x => x.Status == "InProgress"),
+                    Resolved = g.Count(x => x.Status == "Resolved" || x.Status == "Closed"),
+                    Breached = g.Count(x => x.Status != "Resolved" && x.Status != "Closed" && x.SlaDeadline < now)
+                })
+                .OrderByDescending(d => d.Total)
+                .ToList();
+
+            var dataAccessAudits = await _context.DataAccessLogs
+                .Include(d => d.AccessedByUser)
+                .Include(d => d.PatientUser)
+                .Where(d => d.AccessedByRole == "SupportAgent")
+                .OrderByDescending(d => d.Timestamp)
+                .Take(40)
+                .ToListAsync();
+
+            var loginAttempts = await _context.SupportLoginAttempts
+                .OrderByDescending(l => l.Timestamp)
+                .Take(40)
+                .ToListAsync();
+
+            var permHistory = await _context.SupportPermissionChangeLogs
+                .Include(p => p.Agent)
+                .Include(p => p.ChangedByAdmin)
+                .OrderByDescending(p => p.Timestamp)
+                .Take(30)
+                .ToListAsync();
+
+            var pendingActionRequests = await _context.SupportAdminActionRequests
+                .Include(r => r.Agent)
+                .Include(r => r.TargetUser)
+                .Where(r => r.Status == "Pending")
+                .OrderByDescending(r => r.CreatedAt)
+                .ToListAsync();
+
+            var agentComparison = await _reportService.GetAgentPerformanceAsync(7);
 
             var alerts = await _context.SupportAlerts
                 .Include(a => a.Agent)
@@ -109,6 +159,12 @@ namespace MedLinkPortal.Areas.Admin.Controllers
             ViewBag.EscalatedTickets = escalatedTickets;
             ViewBag.PendingRefunds = pendingRefunds;
             ViewBag.RecentTickets = tickets.OrderByDescending(t => t.CreatedAt).Take(15).ToList();
+            ViewBag.DepartmentStats = deptStats;
+            ViewBag.DataAccessAudits = dataAccessAudits;
+            ViewBag.LoginAttempts = loginAttempts;
+            ViewBag.PermissionHistory = permHistory;
+            ViewBag.PendingActionRequests = pendingActionRequests;
+            ViewBag.AgentComparison = agentComparison;
 
             return View();
         }
@@ -208,10 +264,42 @@ namespace MedLinkPortal.Areas.Admin.Controllers
             decimal maxRefundLimit,
             bool canCancelOrders,
             bool canSuspendAccounts,
-            bool canUnlockAccounts)
+            bool canUnlockAccounts,
+            bool canViewSensitiveMedicalInfo = false,
+            bool canManageAppointments = true,
+            bool canViewPayments = true)
         {
             var adminId = _userManager.GetUserId(User)!;
             var perm = await _ticketService.GetOrCreateAgentPermissionAsync(agentId);
+
+            void Track(string name, string oldVal, string newVal)
+            {
+                if (oldVal != newVal)
+                {
+                    _context.SupportPermissionChangeLogs.Add(new SupportPermissionChangeLog
+                    {
+                        AgentId = agentId,
+                        ChangedByAdminId = adminId,
+                        PermissionName = name,
+                        OldValue = oldVal,
+                        NewValue = newVal,
+                        Timestamp = DateTime.UtcNow
+                    });
+                }
+            }
+
+            Track("CanViewTickets", perm.CanViewTickets.ToString(), canViewTickets.ToString());
+            Track("CanReplyToUser", perm.CanReplyToUser.ToString(), canReplyToUser.ToString());
+            Track("CanChangeStatus", perm.CanChangeStatus.ToString(), canChangeStatus.ToString());
+            Track("CanAddInternalNotes", perm.CanAddInternalNotes.ToString(), canAddInternalNotes.ToString());
+            Track("CanEscalateToAdmin", perm.CanEscalateToAdmin.ToString(), canEscalateToAdmin.ToString());
+            Track("MaxRefundLimit", perm.MaxRefundLimit.ToString("0.00"), Math.Max(0, maxRefundLimit).ToString("0.00"));
+            Track("CanCancelOrders", perm.CanCancelOrders.ToString(), canCancelOrders.ToString());
+            Track("CanSuspendAccounts", perm.CanSuspendAccounts.ToString(), canSuspendAccounts.ToString());
+            Track("CanUnlockAccounts", perm.CanUnlockAccounts.ToString(), canUnlockAccounts.ToString());
+            Track("CanViewSensitiveMedicalInfo", perm.CanViewSensitiveMedicalInfo.ToString(), canViewSensitiveMedicalInfo.ToString());
+            Track("CanManageAppointments", perm.CanManageAppointments.ToString(), canManageAppointments.ToString());
+            Track("CanViewPayments", perm.CanViewPayments.ToString(), canViewPayments.ToString());
 
             perm.CanViewTickets = canViewTickets;
             perm.CanReplyToUser = canReplyToUser;
@@ -222,14 +310,111 @@ namespace MedLinkPortal.Areas.Admin.Controllers
             perm.CanCancelOrders = canCancelOrders;
             perm.CanSuspendAccounts = canSuspendAccounts;
             perm.CanUnlockAccounts = canUnlockAccounts;
+            perm.CanViewSensitiveMedicalInfo = canViewSensitiveMedicalInfo;
+            perm.CanManageAppointments = canManageAppointments;
+            perm.CanViewPayments = canViewPayments;
             perm.UpdatedAt = DateTime.UtcNow;
             perm.UpdatedByAdminId = adminId;
 
             await _context.SaveChangesAsync();
 
-            await _auditService.LogAsync(adminId, "PERMISSION_CHANGED", $"Admin updated permissions for Agent {agentId} (MaxRefund: Rs. {perm.MaxRefundLimit:N0})", null, agentId);
-            TempData["SuccessMessage"] = "Agent permissions updated in real time.";
+            await _auditService.LogAsync(adminId, "PERMISSION_CHANGED", $"Admin updated permissions for Agent {agentId} (MedicalAccess: {perm.CanViewSensitiveMedicalInfo}, MaxRefund: Rs. {perm.MaxRefundLimit:N0})", null, agentId);
+            TempData["SuccessMessage"] = "Agent permissions updated and logged to Permission Change History.";
             return RedirectToAction(nameof(AgentProfile), new { id = agentId });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ReviewActionRequest(int requestId, bool approve, string? adminNote)
+        {
+            var adminId = _userManager.GetUserId(User)!;
+            var req = await _context.SupportAdminActionRequests.FindAsync(requestId);
+            if (req == null) return NotFound();
+
+            req.Status = approve ? "Approved" : "Rejected";
+            req.ReviewedByAdminId = adminId;
+            req.AdminNote = adminNote?.Trim();
+            req.ReviewedAt = DateTime.UtcNow;
+
+            if (approve && req.ActionType == "MEDICAL_RECORD_ACCESS")
+            {
+                var perm = await _ticketService.GetOrCreateAgentPermissionAsync(req.AgentId);
+                if (!perm.CanViewSensitiveMedicalInfo)
+                {
+                    _context.SupportPermissionChangeLogs.Add(new SupportPermissionChangeLog
+                    {
+                        AgentId = req.AgentId,
+                        ChangedByAdminId = adminId,
+                        PermissionName = "CanViewSensitiveMedicalInfo",
+                        OldValue = "False",
+                        NewValue = "True",
+                        Timestamp = DateTime.UtcNow
+                    });
+                    perm.CanViewSensitiveMedicalInfo = true;
+                    perm.UpdatedAt = DateTime.UtcNow;
+                    perm.UpdatedByAdminId = adminId;
+                }
+            }
+
+            await _context.SaveChangesAsync();
+            await _auditService.LogAsync(adminId, "ADMIN_ACTION_REVIEWED", $"Admin {(approve ? "approved" : "rejected")} {req.ActionType} request #{req.Id} for Agent {req.AgentId}", null, req.TargetUserId);
+            TempData["SuccessMessage"] = $"Action request #{requestId} {(approve ? "approved" : "rejected")}.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> ExportDataAccessAuditCsv()
+        {
+            var logs = await _context.DataAccessLogs
+                .Include(d => d.AccessedByUser)
+                .Include(d => d.PatientUser)
+                .Where(d => d.AccessedByRole == "SupportAgent")
+                .OrderByDescending(d => d.Timestamp)
+                .ToListAsync();
+
+            var sb = new StringBuilder();
+            sb.AppendLine("TimestampUTC,Agent,Patient,Resource,AccessType,Purpose,IpAddress");
+            string Esc(string? s) => "\"" + (s ?? "").Replace("\"", "\"\"") + "\"";
+            foreach (var l in logs)
+            {
+                sb.AppendLine(string.Join(",",
+                    Esc(l.Timestamp.ToString("yyyy-MM-dd HH:mm:ss")),
+                    Esc(l.AccessedByUser?.FullName ?? l.AccessedByUserId),
+                    Esc(l.PatientUser?.FullName ?? l.PatientUserId),
+                    Esc(l.ResourceName),
+                    Esc(l.AccessType),
+                    Esc(l.Purpose),
+                    Esc(l.IpAddress)));
+            }
+            return File(Encoding.UTF8.GetBytes(sb.ToString()), "text/csv; charset=utf-8", $"DataAccess_Audit_{DateTime.UtcNow:yyyyMMdd}.csv");
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> ExportAllAgentAuditsCsv()
+        {
+            var logs = await _context.SupportAgentAuditLogs
+                .Include(l => l.Agent)
+                .OrderByDescending(l => l.Timestamp)
+                .Take(2000)
+                .ToListAsync();
+
+            var sb = new StringBuilder();
+            sb.AppendLine("TimestampUTC,Agent,Action,TicketId,TargetUserId,Description,IpAddress,IsFlagged,FlagReason");
+            string Esc(string? s) => "\"" + (s ?? "").Replace("\"", "\"\"") + "\"";
+            foreach (var l in logs)
+            {
+                sb.AppendLine(string.Join(",",
+                    Esc(l.Timestamp.ToString("yyyy-MM-dd HH:mm:ss")),
+                    Esc(l.Agent?.FullName ?? l.AgentId),
+                    Esc(l.Action),
+                    l.TicketId?.ToString() ?? "",
+                    Esc(l.TargetUserId),
+                    Esc(l.Description),
+                    Esc(l.IpAddress),
+                    l.IsFlagged ? "TRUE" : "FALSE",
+                    Esc(l.FlagReason)));
+            }
+            return File(Encoding.UTF8.GetBytes(sb.ToString()), "text/csv; charset=utf-8", $"All_Support_Audits_{DateTime.UtcNow:yyyyMMdd}.csv");
         }
 
         [HttpPost]
@@ -442,8 +627,25 @@ namespace MedLinkPortal.Areas.Admin.Controllers
         public string Status { get; set; } = "Offline";
         public int OnlineMinutes { get; set; }
         public DateTime? LastActivityAt { get; set; }
+        public string CurrentRoute { get; set; } = "—";
+        public string IpAddress { get; set; } = "—";
+        public string DeviceInfo { get; set; } = "—";
         public int TicketsCount { get; set; }
+        public int OpenCount { get; set; }
+        public int UrgentCount { get; set; }
+        public int BreachedCount { get; set; }
+        public int ResolvedToday { get; set; }
         public double AvgCsat { get; set; }
+    }
+
+    public class DepartmentStatRow
+    {
+        public string Department { get; set; } = string.Empty;
+        public int Total { get; set; }
+        public int Open { get; set; }
+        public int InProgress { get; set; }
+        public int Resolved { get; set; }
+        public int Breached { get; set; }
     }
 }
 

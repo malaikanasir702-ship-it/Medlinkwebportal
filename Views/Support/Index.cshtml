@@ -16,28 +16,72 @@
         <div>
             <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">MEDLINK &middot; CUSTOMER CARE PORTAL</p>
             <h1 class="text-xl font-bold text-slate-900 mt-0.5">Good day, @(User.Identity?.Name ?? "Agent")</h1>
-            <p class="text-xs text-slate-500 mt-0.5">Manage patient, doctor, pharmacy &amp; lab tickets with live SLA tracking.</p>
+            <p class="text-xs text-slate-500 mt-0.5">Telemedicine support command center: tickets, patients, appointments, doctors, payments &amp; emergencies.</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+            <a href="@Url.Action("LiveInbox", "Support")" class="px-3.5 py-2 rounded-lg bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700"><i class="fas fa-comments mr-1.5"></i>Live Inbox</a>
+            <a href="@Url.Action("Patients", "Support")" class="px-3.5 py-2 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50"><i class="fas fa-search mr-1.5"></i>Find Patient</a>
+            <a href="@Url.Action("Appointments", "Support")" class="px-3.5 py-2 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50"><i class="fas fa-calendar-check mr-1.5"></i>Appointments</a>
+            <a href="@Url.Action("Emergencies", "Support")" class="px-3.5 py-2 rounded-lg bg-red-600 text-white text-xs font-semibold hover:bg-red-700"><i class="fas fa-ambulance mr-1.5"></i>Emergency Queue (@(ViewBag.EmergencyCount ?? 0))</a>
         </div>
     </div>
 
-    <!-- Agent KPI Strip -->
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div class="bg-white border border-slate-200 rounded-xl p-4">
-            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">My Open Queue</p>
-            <p class="text-2xl font-bold text-slate-900 mt-1 tabular-nums">@ViewBag.MyCount</p>
+    @if ((int)(ViewBag.EmergencyCount ?? 0) > 0)
+    {
+        <div class="bg-red-50 border border-red-200 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <span class="w-9 h-9 rounded-xl bg-red-600 text-white flex items-center justify-center shrink-0"><i class="fas fa-exclamation-triangle"></i></span>
+                <div>
+                    <p class="text-xs font-bold text-red-900 uppercase tracking-wider">Separate Emergency Queue Active (@ViewBag.EmergencyCount cases)</p>
+                    <p class="text-xs text-red-700 mt-0.5">Critical medical emergencies are isolated from normal support queues. Follow the Emergency Escalation Protocol immediately.</p>
+                </div>
+            </div>
+            <a href="@Url.Action("Emergencies", "Support")" class="px-4 py-2 rounded-lg bg-red-600 text-white text-xs font-semibold hover:bg-red-700 shrink-0 text-center">Open Emergency Center</a>
         </div>
+    }
+
+    <!-- 8 Dashboard Cards -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <a href="@Url.Action("MyQueue", "Support")" class="bg-white border border-slate-200 rounded-xl p-4 hover:border-blue-300 transition-colors">
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Total Assigned Tickets</p>
+            <p class="text-2xl font-bold text-slate-900 mt-1 tabular-nums">@(ViewBag.TotalAssignedCount ?? 0)</p>
+            <p class="text-[11px] text-slate-400 mt-0.5">Agent assigned complaints</p>
+        </a>
+        <a href="@Url.Action("AllOpen", "Support")" class="bg-white border border-slate-200 rounded-xl p-4 hover:border-blue-300 transition-colors">
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Open Tickets</p>
+            <p class="text-2xl font-bold text-amber-600 mt-1 tabular-nums">@(ViewBag.OpenTicketsCount ?? 0)</p>
+            <p class="text-[11px] text-slate-400 mt-0.5">Pending support requests</p>
+        </a>
         <div class="bg-white border border-slate-200 rounded-xl p-4">
-            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Avg First Response</p>
-            <p class="text-2xl font-bold text-slate-900 mt-1 tabular-nums">@ViewBag.AvgRespHours hrs</p>
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">In Progress</p>
+            <p class="text-2xl font-bold text-blue-600 mt-1 tabular-nums">@(ViewBag.InProgressCount ?? 0)</p>
+            <p class="text-[11px] text-slate-400 mt-0.5">Currently handled cases</p>
         </div>
-        <div class="bg-white border border-slate-200 rounded-xl p-4">
+        <a href="@Url.Action("Resolved", "Support")" class="bg-white border border-slate-200 rounded-xl p-4 hover:border-emerald-300 transition-colors">
             <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Resolved Today</p>
-            <p class="text-2xl font-bold text-emerald-700 mt-1 tabular-nums">@ViewBag.ResolvedTodayCount</p>
-        </div>
+            <p class="text-2xl font-bold text-emerald-600 mt-1 tabular-nums">@(ViewBag.ResolvedTodayCount ?? 0)</p>
+            <p class="text-[11px] text-slate-400 mt-0.5">Cases resolved today</p>
+        </a>
         <div class="bg-white border border-slate-200 rounded-xl p-4">
-            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">CSAT Score</p>
-            <p class="text-2xl font-bold text-slate-900 mt-1 tabular-nums">@ViewBag.CsatScore / 5.0</p>
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Waiting for Response</p>
+            <p class="text-2xl font-bold text-purple-600 mt-1 tabular-nums">@(ViewBag.WaitingForResponseCount ?? 0)</p>
+            <p class="text-[11px] text-slate-400 mt-0.5">Awaiting patient reply</p>
         </div>
+        <a href="@Url.Action("Escalated", "Support")" class="bg-white border border-red-200 rounded-xl p-4 hover:border-red-400 transition-colors">
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-red-600">Urgent Cases</p>
+            <p class="text-2xl font-bold text-red-600 mt-1 tabular-nums">@(ViewBag.UrgentCasesCount ?? 0)</p>
+            <p class="text-[11px] text-red-400 mt-0.5">Emergency / priority support</p>
+        </a>
+        <a href="@Url.Action("Appointments", "Support", new { date = DateTime.UtcNow.ToString("yyyy-MM-dd") })" class="bg-white border border-slate-200 rounded-xl p-4 hover:border-blue-300 transition-colors">
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Today's Appointments</p>
+            <p class="text-2xl font-bold text-slate-900 mt-1 tabular-nums">@(ViewBag.TodaysAppointmentsCount ?? 0)</p>
+            <p class="text-[11px] text-slate-400 mt-0.5">Scheduled for today</p>
+        </a>
+        <a href="@Url.Action("Appointments", "Support", new { status = "Missed" })" class="bg-white border border-amber-200 rounded-xl p-4 hover:border-amber-400 transition-colors">
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-amber-700">Missed Consultations</p>
+            <p class="text-2xl font-bold text-amber-700 mt-1 tabular-nums">@(ViewBag.MissedConsultationsCount ?? 0)</p>
+            <p class="text-[11px] text-amber-500 mt-0.5">Missed doctor consultations</p>
+        </a>
     </div>
 
     <!-- SLA Breach Risk + Knowledge Base -->

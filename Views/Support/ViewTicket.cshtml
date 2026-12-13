@@ -51,6 +51,19 @@
                         <span class="text-[11px] opacity-70">@r.CreatedAt.ToLocalTime().ToString("MMM dd, hh:mm tt")</span>
                     </div>
                     <p class="whitespace-pre-line">@r.Message</p>
+                    @if (!string.IsNullOrEmpty(r.AttachmentUrl))
+                    {
+                        <div class="mt-2">
+                            @if (r.AttachmentType == "Image")
+                            {
+                                <a href="@r.AttachmentUrl" target="_blank"><img src="@r.AttachmentUrl" alt="Attachment" class="max-h-48 rounded-lg border border-slate-200" /></a>
+                            }
+                            else
+                            {
+                                <a href="@r.AttachmentUrl" target="_blank" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-white border border-slate-200 text-blue-700 font-semibold">Download Attachment</a>
+                            }
+                        </div>
+                    }
                 </div>
             }
         </div>

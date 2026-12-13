@@ -2,11 +2,17 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using System.IO;
+using System.Text;
+using MedLinkPortal.Hubs;
 using MedLinkPortal.Models;
 using MedLinkPortal.Services;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 
@@ -21,6 +27,10 @@ namespace MedLinkPortal.Controllers
         private readonly SupportAuditService _auditService;
         private readonly INotificationService _notificationService;
         private readonly IConfiguration _configuration;
+        private readonly IWebHostEnvironment _env;
+        private readonly SupportAlertService _alertService;
+        private readonly SupportReportService _reportService;
+        private readonly IHubContext<SupportHub> _hubContext;
 
         public SupportController(
             ApplicationDbContext context,
@@ -28,7 +38,11 @@ namespace MedLinkPortal.Controllers
             SupportTicketService ticketService,
             SupportAuditService auditService,
             INotificationService notificationService,
-            IConfiguration configuration)
+            IConfiguration configuration,
+            IWebHostEnvironment env,
+            SupportAlertService alertService,
+            SupportReportService reportService,
+            IHubContext<SupportHub> hubContext)
         {
             _context = context;
             _userManager = userManager;
@@ -36,6 +50,10 @@ namespace MedLinkPortal.Controllers
             _auditService = auditService;
             _notificationService = notificationService;
             _configuration = configuration;
+            _env = env;
+            _alertService = alertService;
+            _reportService = reportService;
+            _hubContext = hubContext;
         }
 
         private async Task<PatientDashboardModel> GetBaseModelAsync()
@@ -119,21 +137,39 @@ namespace MedLinkPortal.Controllers
                 .Where(s => s.AgentId == agentId && s.LogoutAt == null)
                 .OrderByDescending(s => s.LoginAt).FirstOrDefaultAsync();
 
-            ViewBag.AllTickets         = allTickets;
-            ViewBag.MyQueue            = myQueue;
-            ViewBag.AllOpen            = allOpen;
-            ViewBag.EscalatedList      = escalated;
-            ViewBag.ResolvedList       = resolved;
-            ViewBag.MyCount            = myQueue.Count;
-            ViewBag.OpenCount          = allOpen.Count;
-            ViewBag.EscalatedCount     = escalated.Count;
-            ViewBag.ResolvedCount      = resolved.Count;
-            ViewBag.ResolvedTodayCount = allTickets.Count(t => t.AssignedToAgentId == agentId && t.ResolvedAt.HasValue && t.ResolvedAt.Value.Date == today);
-            ViewBag.AvgRespHours       = myFirstResp.Any() ? Math.Round(myFirstResp.Average(), 1) : 0.0;
-            ViewBag.CsatScore          = myCsat.Any() ? Math.Round(myCsat.Average(), 1) : 0.0;
-            ViewBag.AgentStatus        = activeSess?.Status ?? "Online";
-            ViewBag.SlaRiskTickets     = allOpen.Where(t => t.SlaDeadline <= now.AddHours(2)).Take(5).ToList();
-            ViewBag.KnowledgeBase      = await _context.SupportKnowledgeBase.OrderByDescending(k => k.Views).Take(10).ToListAsync();
+            var todaysAppts = await _context.Appointments.CountAsync(a => a.AppointmentDate.Date == today);
+            var missedAppts = await _context.Appointments.CountAsync(a =>
+                a.Status == "Missed" ||
+                (a.AppointmentDate.Date < today && (a.Status == "Pending" || a.Status == "Confirmed" || a.Status == "Waiting")));
+
+            var emergencyTriages = await _context.TriageRequests.CountAsync(tr =>
+                tr.Status == TriageStatus.Pending || tr.Status == TriageStatus.Escalated || tr.Status == TriageStatus.NoDoctorAvailable);
+            var emergencyTickets = allOpen.Count(t => t.Category == "Emergency");
+
+            ViewBag.AllTickets              = allTickets;
+            ViewBag.MyQueue                 = myQueue;
+            ViewBag.AllOpen                 = allOpen;
+            ViewBag.EscalatedList           = escalated;
+            ViewBag.ResolvedList            = resolved;
+            ViewBag.MyCount                 = myQueue.Count;
+            ViewBag.TotalAssignedCount      = allTickets.Count(t => t.AssignedToAgentId == agentId);
+            ViewBag.OpenTicketsCount        = allTickets.Count(t => t.Status == "Open");
+            ViewBag.InProgressCount         = allTickets.Count(t => t.Status == "InProgress");
+            ViewBag.WaitingForResponseCount = allTickets.Count(t => t.Status == "Pending");
+            ViewBag.UrgentCasesCount        = allOpen.Count(t => t.Priority == "Urgent" || t.IsEscalated);
+            ViewBag.TodaysAppointmentsCount = todaysAppts;
+            ViewBag.MissedConsultationsCount = missedAppts;
+            ViewBag.EmergencyCount          = emergencyTriages + emergencyTickets;
+            ViewBag.OpenCount               = allOpen.Count;
+            ViewBag.EscalatedCount          = escalated.Count;
+            ViewBag.ResolvedCount           = resolved.Count;
+            ViewBag.ResolvedTodayCount      = allTickets.Count(t => t.AssignedToAgentId == agentId && t.ResolvedAt.HasValue && t.ResolvedAt.Value.Date == today);
+            ViewBag.AvgRespHours            = myFirstResp.Any() ? Math.Round(myFirstResp.Average(), 1) : 0.0;
+            ViewBag.CsatScore               = myCsat.Any() ? Math.Round(myCsat.Average(), 1) : 0.0;
+            ViewBag.AgentStatus             = activeSess?.Status ?? "Online";
+            ViewBag.SlaRiskTickets          = allOpen.Where(t => t.SlaDeadline <= now.AddHours(2)).Take(5).ToList();
+            ViewBag.KnowledgeBase           = await _context.SupportKnowledgeBase.OrderByDescending(k => k.Views).Take(10).ToListAsync();
+            ViewBag.Permissions             = await _ticketService.GetOrCreateAgentPermissionAsync(agentId);
         }
 
         // ─────────────────────────────────────────────────────────────────────
@@ -461,28 +497,62 @@ namespace MedLinkPortal.Controllers
         [Authorize(Roles = "SupportAgent,Admin")]
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Reply(int ticketId, string message, bool isInternal = false)
+        public async Task<IActionResult> Reply(int ticketId, string? message, bool isInternal = false, IFormFile? attachment = null, string? redirectTo = null)
         {
-            if (string.IsNullOrWhiteSpace(message)) return RedirectToAction(nameof(Ticket), new { id = ticketId });
+            if (string.IsNullOrWhiteSpace(message) && (attachment == null || attachment.Length == 0))
+                return RedirectToAction(redirectTo == "LiveInbox" ? nameof(LiveInbox) : nameof(Ticket), redirectTo == "LiveInbox" ? new { ticketId } : new { id = ticketId });
+
             var agentId = _userManager.GetUserId(User)!;
             var perm = await _ticketService.GetOrCreateAgentPermissionAsync(agentId);
 
             if (!isInternal && !perm.CanReplyToUser && !User.IsInRole("Admin"))
             {
                 TempData["ErrorMessage"] = "Permission denied: Your ability to reply to users has been revoked by Admin.";
-                return RedirectToAction(nameof(Ticket), new { id = ticketId });
+                return RedirectToAction(redirectTo == "LiveInbox" ? nameof(LiveInbox) : nameof(Ticket), redirectTo == "LiveInbox" ? new { ticketId } : new { id = ticketId });
             }
             if (isInternal && !perm.CanAddInternalNotes && !User.IsInRole("Admin"))
             {
                 TempData["ErrorMessage"] = "Permission denied: Internal notes are disabled for your account.";
-                return RedirectToAction(nameof(Ticket), new { id = ticketId });
+                return RedirectToAction(redirectTo == "LiveInbox" ? nameof(LiveInbox) : nameof(Ticket), redirectTo == "LiveInbox" ? new { ticketId } : new { id = ticketId });
+            }
+
+            string? attachmentUrl = null;
+            string? attachmentType = null;
+
+            if (attachment != null && attachment.Length > 0)
+            {
+                if (attachment.Length > 10 * 1024 * 1024)
+                {
+                    TempData["ErrorMessage"] = "Attachment exceeds 10 MB limit.";
+                    return RedirectToAction(redirectTo == "LiveInbox" ? nameof(LiveInbox) : nameof(Ticket), redirectTo == "LiveInbox" ? new { ticketId } : new { id = ticketId });
+                }
+                var ext = Path.GetExtension(attachment.FileName).ToLowerInvariant();
+                var imageExts = new[] { ".jpg", ".jpeg", ".png", ".gif", ".webp" };
+                var docExts = new[] { ".pdf", ".doc", ".docx", ".txt", ".csv" };
+                if (!imageExts.Contains(ext) && !docExts.Contains(ext))
+                {
+                    TempData["ErrorMessage"] = "Unsupported file type. Allowed: JPG, PNG, GIF, WEBP, PDF, DOC, DOCX, TXT, CSV.";
+                    return RedirectToAction(redirectTo == "LiveInbox" ? nameof(LiveInbox) : nameof(Ticket), redirectTo == "LiveInbox" ? new { ticketId } : new { id = ticketId });
+                }
+
+                var uploadsDir = Path.Combine(_env.WebRootPath, "uploads", "support");
+                Directory.CreateDirectory(uploadsDir);
+                var safeName = $"{Guid.NewGuid():N}{ext}";
+                var fullPath = Path.Combine(uploadsDir, safeName);
+                using (var stream = new FileStream(fullPath, FileMode.Create))
+                {
+                    await attachment.CopyToAsync(stream);
+                }
+                attachmentUrl = $"/uploads/support/{safeName}";
+                attachmentType = imageExts.Contains(ext) ? "Image" : "Document";
             }
 
             var role = User.IsInRole("Admin") ? "Admin" : "Agent";
-            await _ticketService.AddReplyAsync(ticketId, agentId, role, message.Trim(), isInternal);
+            var text = string.IsNullOrWhiteSpace(message) ? $"Sent {(attachmentType ?? "file")}: {attachment?.FileName}" : message.Trim();
+            await _ticketService.AddReplyAsync(ticketId, agentId, role, text, isInternal, attachmentUrl, attachmentType);
             await TouchAgentSessionAsync(agentId);
 
-            return RedirectToAction(nameof(Ticket), new { id = ticketId });
+            return RedirectToAction(redirectTo == "LiveInbox" ? nameof(LiveInbox) : nameof(Ticket), redirectTo == "LiveInbox" ? new { ticketId } : new { id = ticketId });
         }
 
         [Authorize(Roles = "SupportAgent,Admin")]
@@ -599,6 +669,765 @@ namespace MedLinkPortal.Controllers
             await _auditService.LogAsync(agentId, "TICKET_MERGED", $"Merged {source.TicketNumber} into {target.TicketNumber}", source.Id, source.SubmittedByUserId, null, target.TicketNumber);
             TempData["SuccessMessage"] = $"Ticket merged into {target.TicketNumber}.";
             return RedirectToAction(nameof(Ticket), new { id = target.Id });
+        }
+
+        // ─────────────────────────────────────────────────────────────────────
+        // TRANSFER CHAT / TICKET & KB QUICK REPLY
+        // ─────────────────────────────────────────────────────────────────────
+        [Authorize(Roles = "SupportAgent,Admin")]
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> TransferTicket(int ticketId, string toAgentId, string? reason, string? redirectTo = null)
+        {
+            var agentId = _userManager.GetUserId(User)!;
+            if (string.IsNullOrWhiteSpace(toAgentId))
+            {
+                TempData["ErrorMessage"] = "Please select a target agent.";
+                return RedirectToAction(redirectTo == "LiveInbox" ? nameof(LiveInbox) : nameof(Ticket), redirectTo == "LiveInbox" ? new { ticketId } : new { id = ticketId });
+            }
+            await _ticketService.TransferTicketAsync(ticketId, agentId, toAgentId, string.IsNullOrWhiteSpace(reason) ? "Transferred by agent" : reason.Trim());
+            TempData["SuccessMessage"] = "Conversation transferred successfully.";
+            return RedirectToAction(redirectTo == "LiveInbox" ? nameof(LiveInbox) : nameof(Ticket), redirectTo == "LiveInbox" ? new { ticketId } : new { id = ticketId });
+        }
+
+        [Authorize(Roles = "SupportAgent,Admin")]
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> SendKbReply(int ticketId, int kbId, string? redirectTo = null)
+        {
+            var agentId = _userManager.GetUserId(User)!;
+            var kb = await _context.SupportKnowledgeBase.FindAsync(kbId);
+            if (kb == null) return NotFound();
+
+            kb.Views += 1;
+            await _context.SaveChangesAsync();
+
+            var role = User.IsInRole("Admin") ? "Admin" : "Agent";
+            var formatted = $"[{kb.Title}]\n{kb.Content}";
+            await _ticketService.AddReplyAsync(ticketId, agentId, role, formatted, false);
+            TempData["SuccessMessage"] = $"Sent Knowledge Base answer '{kb.Title}' to patient.";
+            return RedirectToAction(redirectTo == "LiveInbox" ? nameof(LiveInbox) : nameof(Ticket), redirectTo == "LiveInbox" ? new { ticketId } : new { id = ticketId });
+        }
+
+        // ─────────────────────────────────────────────────────────────────────
+        // LIVE CUSTOMER SUPPORT INBOX: /Support/LiveInbox
+        // ─────────────────────────────────────────────────────────────────────
+        [Authorize(Roles = "SupportAgent,Admin")]
+        [HttpGet]
+        public async Task<IActionResult> LiveInbox(int? ticketId = null, string? filter = "open")
+        {
+            var agentId = _userManager.GetUserId(User)!;
+            await TouchAgentSessionAsync(agentId);
+            await PopulateQueueViewBagAsync(agentId);
+
+            var allTickets = (List<SupportTicket>)ViewBag.AllTickets;
+            var conversations = filter switch
+            {
+                "my" => allTickets.Where(t => t.AssignedToAgentId == agentId && t.Status != "Closed").ToList(),
+                "closed" => allTickets.Where(t => t.Status == "Resolved" || t.Status == "Closed").ToList(),
+                _ => allTickets.Where(t => t.Status != "Closed").ToList()
+            };
+
+            SupportTicket? activeTicket = null;
+            var targetId = ticketId ?? conversations.FirstOrDefault()?.Id;
+            if (targetId.HasValue)
+            {
+                activeTicket = await _context.SupportTickets
+                    .Include(t => t.SubmittedByUser)
+                    .Include(t => t.AssignedToAgent)
+                    .Include(t => t.Replies.OrderBy(r => r.CreatedAt))
+                        .ThenInclude(r => r.Sender)
+                    .FirstOrDefaultAsync(t => t.Id == targetId.Value);
+            }
+
+            ViewBag.Conversations = conversations;
+            ViewBag.ActiveTicket = activeTicket;
+            ViewBag.Filter = filter;
+            ViewBag.Agents = await _userManager.GetUsersInRoleAsync("SupportAgent");
+            ViewBag.AllKbArticles = await _context.SupportKnowledgeBase.OrderBy(k => k.Category).ThenBy(k => k.Title).ToListAsync();
+            return View();
+        }
+
+        // ─────────────────────────────────────────────────────────────────────
+        // PATIENT MANAGEMENT: /Support/Patients & /Support/PatientProfile/{id}
+        // ─────────────────────────────────────────────────────────────────────
+        [Authorize(Roles = "SupportAgent,Admin")]
+        [HttpGet]
+        public async Task<IActionResult> Patients(string? q = null)
+        {
+            var agentId = _userManager.GetUserId(User)!;
+            await TouchAgentSessionAsync(agentId);
+            await PopulateQueueViewBagAsync(agentId);
+
+            var patientUsers = await _userManager.GetUsersInRoleAsync("Patient");
+            IEnumerable<Areas.Identity.Pages.Account.ApplicationUser> filtered = patientUsers;
+
+            if (!string.IsNullOrWhiteSpace(q))
+            {
+                var lower = q.Trim().ToLowerInvariant();
+                filtered = filtered.Where(u =>
+                    u.Id.ToLowerInvariant().Contains(lower) ||
+                    u.FullName.ToLowerInvariant().Contains(lower) ||
+                    (u.Email?.ToLowerInvariant().Contains(lower) ?? false) ||
+                    (u.PhoneNumber?.ToLowerInvariant().Contains(lower) ?? false));
+            }
+
+            var list = filtered.OrderBy(u => u.FirstName).Take(100).ToList();
+            ViewBag.Query = q;
+            return View(list);
+        }
+
+        [Authorize(Roles = "SupportAgent,Admin")]
+        [HttpGet]
+        public async Task<IActionResult> PatientProfile(string id)
+        {
+            var agentId = _userManager.GetUserId(User)!;
+            await TouchAgentSessionAsync(agentId);
+            await PopulateQueueViewBagAsync(agentId);
+
+            var patient = await _userManager.FindByIdAsync(id);
+            if (patient == null) return NotFound();
+
+            var perm = await _ticketService.GetOrCreateAgentPermissionAsync(agentId);
+            bool canViewMedical = User.IsInRole("Admin") || perm.CanViewSensitiveMedicalInfo;
+
+            await _auditService.LogDataAccessAsync(
+                agentId,
+                id,
+                canViewMedical ? "PatientProfile+MedicalRecords" : "PatientProfileBasic",
+                "Read",
+                "Customer Care Support Verification",
+                id,
+                isSensitive: canViewMedical);
+
+            var appointments = await _context.Appointments
+                .Include(a => a.Doctor)
+                .Where(a => a.UserId == id)
+                .OrderByDescending(a => a.AppointmentDate)
+                .Take(30)
+                .ToListAsync();
+
+            var tickets = await _context.SupportTickets
+                .Where(t => t.SubmittedByUserId == id)
+                .OrderByDescending(t => t.CreatedAt)
+                .Take(30)
+                .ToListAsync();
+
+            var refunds = await _context.SupportRefundLogs
+                .Where(r => r.UserId == id)
+                .OrderByDescending(r => r.CreatedAt)
+                .ToListAsync();
+
+            var pharmacyOrders = await _context.PharmacyOrders
+                .Where(o => o.PatientId == id)
+                .OrderByDescending(o => o.CreatedAt)
+                .Take(20)
+                .ToListAsync();
+
+            var labBookings = await _context.LabBookings
+                .Where(l => l.PatientId == id)
+                .OrderByDescending(l => l.BookingDate)
+                .Take(20)
+                .ToListAsync();
+
+            var firstSession = await _context.UserSessions
+                .Where(s => s.UserId == id)
+                .OrderBy(s => s.LoginTime)
+                .FirstOrDefaultAsync();
+
+            var pendingAccessReq = await _context.SupportAdminActionRequests
+                .AnyAsync(r => r.AgentId == agentId && r.TargetUserId == id && r.ActionType == "MEDICAL_RECORD_ACCESS" && r.Status == "Pending");
+
+            ViewBag.Patient = patient;
+            ViewBag.CanViewMedical = canViewMedical;
+            ViewBag.PendingAccessReq = pendingAccessReq;
+            ViewBag.Appointments = appointments;
+            ViewBag.Tickets = tickets;
+            ViewBag.Refunds = refunds;
+            ViewBag.PharmacyOrders = pharmacyOrders;
+            ViewBag.LabBookings = labBookings;
+            ViewBag.RegistrationDate = firstSession?.LoginTime ?? appointments.LastOrDefault()?.CreatedAt;
+
+            if (canViewMedical)
+            {
+                ViewBag.HealthRecords = await _context.HealthRecords
+                    .Where(h => h.UserId == id)
+                    .OrderByDescending(h => h.Date)
+                    .Take(20)
+                    .ToListAsync();
+                ViewBag.Prescriptions = await _context.Prescriptions
+                    .Where(p => p.PatientId == id)
+                    .OrderByDescending(p => p.CreatedAt)
+                    .Take(20)
+                    .ToListAsync();
+            }
+
+            return View();
+        }
+
+        [Authorize(Roles = "SupportAgent,Admin")]
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> RequestAdminAction(string actionType, string? targetUserId, int? relatedEntityId, string reason, string? returnUrl = null)
+        {
+            var agentId = _userManager.GetUserId(User)!;
+            if (string.IsNullOrWhiteSpace(reason))
+            {
+                TempData["ErrorMessage"] = "Please provide a clear reason for this Admin approval request.";
+                return Redirect(returnUrl ?? Url.Action(nameof(Index))!);
+            }
+
+            _context.SupportAdminActionRequests.Add(new SupportAdminActionRequest
+            {
+                AgentId = agentId,
+                ActionType = actionType,
+                TargetUserId = targetUserId,
+                RelatedEntityId = relatedEntityId,
+                Reason = reason.Trim(),
+                Status = "Pending",
+                CreatedAt = DateTime.UtcNow
+            });
+            await _context.SaveChangesAsync();
+
+            await _alertService.CreateAlertAsync(
+                "ADMIN_ACTION_REQUEST",
+                "Warning",
+                $"Agent requested Admin approval for {actionType}: {reason.Trim()}",
+                agentId);
+            await _auditService.LogAsync(agentId, "ADMIN_ACTION_REQUESTED", $"Requested {actionType}: {reason.Trim()}", null, targetUserId);
+
+            TempData["SuccessMessage"] = $"Request ({actionType}) submitted to Admin for approval.";
+            return Redirect(returnUrl ?? Url.Action(nameof(Index))!);
+        }
+
+        // ─────────────────────────────────────────────────────────────────────
+        // APPOINTMENT MANAGEMENT: /Support/Appointments
+        // ─────────────────────────────────────────────────────────────────────
+        [Authorize(Roles = "SupportAgent,Admin")]
+        [HttpGet]
+        public async Task<IActionResult> Appointments(string? q = null, string? status = null, string? date = null)
+        {
+            var agentId = _userManager.GetUserId(User)!;
+            await TouchAgentSessionAsync(agentId);
+            await PopulateQueueViewBagAsync(agentId);
+
+            var query = _context.Appointments
+                .Include(a => a.Doctor)
+                .Include(a => a.Patient)
+                .AsQueryable();
+
+            if (!string.IsNullOrWhiteSpace(q))
+            {
+                var lower = q.Trim().ToLowerInvariant();
+                if (int.TryParse(q.Trim(), out int apptId))
+                {
+                    query = query.Where(a => a.Id == apptId || a.PatientName.ToLower().Contains(lower));
+                }
+                else
+                {
+                    query = query.Where(a =>
+                        a.PatientName.ToLower().Contains(lower) ||
+                        a.Email.ToLower().Contains(lower) ||
+                        (a.PhoneNumber != null && a.PhoneNumber.ToLower().Contains(lower)) ||
+                        (a.Doctor != null && a.Doctor.Name.ToLower().Contains(lower)));
+                }
+            }
+
+            if (!string.IsNullOrWhiteSpace(status))
+            {
+                if (status == "Missed")
+                {
+                    var today = DateTime.UtcNow.Date;
+                    query = query.Where(a => a.Status == "Missed" || (a.AppointmentDate.Date < today && (a.Status == "Pending" || a.Status == "Confirmed" || a.Status == "Waiting")));
+                }
+                else
+                {
+                    query = query.Where(a => a.Status == status);
+                }
+            }
+
+            if (DateTime.TryParse(date, out var parsedDate))
+            {
+                query = query.Where(a => a.AppointmentDate.Date == parsedDate.Date);
+            }
+
+            var appointments = await query
+                .OrderByDescending(a => a.AppointmentDate)
+                .Take(120)
+                .ToListAsync();
+
+            ViewBag.Q = q;
+            ViewBag.Status = status;
+            ViewBag.Date = date;
+            ViewBag.Doctors = await _context.Doctors.Where(d => !d.IsSuspended).OrderBy(d => d.Name).ToListAsync();
+            ViewBag.Patients = await _userManager.GetUsersInRoleAsync("Patient");
+            return View(appointments);
+        }
+
+        [Authorize(Roles = "SupportAgent,Admin")]
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> RescheduleAppointment(int appointmentId, DateTime newDate, string newTimeSlot, string? reason)
+        {
+            var agentId = _userManager.GetUserId(User)!;
+            var perm = await _ticketService.GetOrCreateAgentPermissionAsync(agentId);
+            if (!perm.CanManageAppointments && !User.IsInRole("Admin"))
+            {
+                TempData["ErrorMessage"] = "Permission denied: Appointment management is disabled.";
+                return RedirectToAction(nameof(Appointments));
+            }
+
+            var appt = await _context.Appointments.Include(a => a.Doctor).FirstOrDefaultAsync(a => a.Id == appointmentId);
+            if (appt == null) return NotFound();
+
+            var oldVal = $"{appt.AppointmentDate:yyyy-MM-dd} {appt.TimeSlot}";
+            appt.AppointmentDate = newDate;
+            appt.TimeSlot = newTimeSlot.Trim();
+            if (appt.Status == "Missed") appt.Status = "Confirmed";
+            await _context.SaveChangesAsync();
+
+            await _auditService.LogAsync(agentId, "APPOINTMENT_RESCHEDULED", $"Rescheduled Appointment #{appt.Id} ({reason})", null, appt.UserId, oldVal, $"{newDate:yyyy-MM-dd} {newTimeSlot}");
+            TempData["SuccessMessage"] = $"Appointment #{appt.Id} rescheduled to {newDate:MMM dd, yyyy} at {newTimeSlot}.";
+            return RedirectToAction(nameof(Appointments));
+        }
+
+        [Authorize(Roles = "SupportAgent,Admin")]
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> UpdateAppointmentStatus(int appointmentId, string status, string? reason)
+        {
+            var agentId = _userManager.GetUserId(User)!;
+            var appt = await _context.Appointments.FindAsync(appointmentId);
+            if (appt == null) return NotFound();
+
+            var oldStatus = appt.Status;
+            appt.Status = status;
+            await _context.SaveChangesAsync();
+
+            await _auditService.LogAsync(agentId, "APPOINTMENT_STATUS_CHANGED", $"Appointment #{appt.Id} status {oldStatus} -> {status}. {reason}", null, appt.UserId, oldStatus, status);
+            TempData["SuccessMessage"] = $"Appointment #{appt.Id} marked as {status}.";
+            return RedirectToAction(nameof(Appointments));
+        }
+
+        [Authorize(Roles = "SupportAgent,Admin")]
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> BookAppointmentForPatient(string patientUserId, int doctorId, DateTime appointmentDate, string timeSlot, string consultationType, string? notes)
+        {
+            var agentId = _userManager.GetUserId(User)!;
+            var patient = await _userManager.FindByIdAsync(patientUserId);
+            var doctor = await _context.Doctors.FindAsync(doctorId);
+            if (patient == null || doctor == null)
+            {
+                TempData["ErrorMessage"] = "Invalid patient or doctor selected.";
+                return RedirectToAction(nameof(Appointments));
+            }
+
+            var appt = new Appointment
+            {
+                UserId = patient.Id,
+                PatientName = patient.FullName,
+                Email = patient.Email ?? "",
+                PhoneNumber = patient.PhoneNumber,
+                DoctorId = doctor.Id,
+                AppointmentDate = appointmentDate,
+                TimeSlot = timeSlot.Trim(),
+                ConsultationType = string.IsNullOrWhiteSpace(consultationType) ? "Video" : consultationType,
+                Notes = $"[Booked by Support Agent] {notes}".Trim(),
+                Status = "Confirmed",
+                CreatedAt = DateTime.UtcNow
+            };
+            _context.Appointments.Add(appt);
+            await _context.SaveChangesAsync();
+
+            await _auditService.LogAsync(agentId, "APPOINTMENT_BOOKED", $"Booked Appointment #{appt.Id} for {patient.FullName} with Dr. {doctor.Name}", null, patient.Id);
+            TempData["SuccessMessage"] = $"Appointment #{appt.Id} booked for {patient.FullName} with Dr. {doctor.Name}.";
+            return RedirectToAction(nameof(Appointments));
+        }
+
+        [Authorize(Roles = "SupportAgent,Admin")]
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> HandleDoctorUnavailable(int appointmentId, int? alternativeDoctorId, string reason)
+        {
+            var agentId = _userManager.GetUserId(User)!;
+            var appt = await _context.Appointments.Include(a => a.Doctor).FirstOrDefaultAsync(a => a.Id == appointmentId);
+            if (appt == null) return NotFound();
+
+            var oldDoc = appt.Doctor?.Name ?? "Unknown";
+            if (alternativeDoctorId.HasValue)
+            {
+                var altDoc = await _context.Doctors.FindAsync(alternativeDoctorId.Value);
+                if (altDoc != null)
+                {
+                    appt.DoctorId = altDoc.Id;
+                    appt.Notes = $"{appt.Notes} [Reassigned from {oldDoc} due to unavailability: {reason}]".Trim();
+                    await _context.SaveChangesAsync();
+                    await _auditService.LogAsync(agentId, "DOCTOR_REASSIGNED", $"Reassigned Appt #{appt.Id} from {oldDoc} to {altDoc.Name}: {reason}", null, appt.UserId);
+                    TempData["SuccessMessage"] = $"Appointment #{appt.Id} reassigned to Dr. {altDoc.Name}.";
+                    return RedirectToAction(nameof(Appointments));
+                }
+            }
+
+            await _alertService.CreateAlertAsync("DOCTOR_UNAVAILABLE", "Warning", $"Doctor {oldDoc} unavailable for Appt #{appt.Id}: {reason}", agentId);
+            await _auditService.LogAsync(agentId, "DOCTOR_UNAVAILABLE_REPORTED", $"Reported {oldDoc} unavailable for Appt #{appt.Id}: {reason}", null, appt.UserId);
+            TempData["SuccessMessage"] = $"Doctor unavailability logged and Admin notified for Appointment #{appt.Id}.";
+            return RedirectToAction(nameof(Appointments));
+        }
+
+        // ─────────────────────────────────────────────────────────────────────
+        // DOCTOR COORDINATION: /Support/Doctors
+        // (Strictly NO diagnosis or treatment modification allowed)
+        // ─────────────────────────────────────────────────────────────────────
+        [Authorize(Roles = "SupportAgent,Admin")]
+        [HttpGet]
+        public async Task<IActionResult> Doctors(string? q = null, string? specialty = null)
+        {
+            var agentId = _userManager.GetUserId(User)!;
+            await TouchAgentSessionAsync(agentId);
+            await PopulateQueueViewBagAsync(agentId);
+
+            var query = _context.Doctors.AsQueryable();
+            if (!string.IsNullOrWhiteSpace(q))
+            {
+                var lower = q.Trim().ToLowerInvariant();
+                query = query.Where(d =>
+                    d.Name.ToLower().Contains(lower) ||
+                    d.Specialty.ToLower().Contains(lower) ||
+                    (d.ClinicName != null && d.ClinicName.ToLower().Contains(lower)) ||
+                    (d.PmdcRegistrationNumber != null && d.PmdcRegistrationNumber.ToLower().Contains(lower)));
+            }
+            if (!string.IsNullOrWhiteSpace(specialty))
+            {
+                query = query.Where(d => d.Specialty == specialty);
+            }
+
+            var doctors = await query.OrderByDescending(d => d.Online).ThenBy(d => d.Name).Take(80).ToListAsync();
+            var today = DateTime.UtcNow.Date;
+            var todayAppts = await _context.Appointments
+                .Where(a => a.AppointmentDate.Date == today)
+                .ToListAsync();
+
+            ViewBag.Q = q;
+            ViewBag.Specialty = specialty;
+            ViewBag.Specialties = await _context.Doctors.Select(d => d.Specialty).Distinct().OrderBy(s => s).ToListAsync();
+            ViewBag.TodayAppointments = todayAppts;
+            return View(doctors);
+        }
+
+        [Authorize(Roles = "SupportAgent,Admin")]
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ContactDoctor(int doctorId, string subject, string message)
+        {
+            var agentId = _userManager.GetUserId(User)!;
+            var doc = await _context.Doctors.FindAsync(doctorId);
+            if (doc == null) return NotFound();
+
+            if (!string.IsNullOrEmpty(doc.UserId))
+            {
+                await _notificationService.CreateAndSendNotificationAsync(
+                    doc.UserId,
+                    $"Support Coordination: {subject}",
+                    message,
+                    "headset",
+                    "blue");
+            }
+            await _auditService.LogAsync(agentId, "DOCTOR_CONTACTED", $"Contacted Dr. {doc.Name}: {subject}", null, doc.UserId);
+            TempData["SuccessMessage"] = $"Coordination message sent to Dr. {doc.Name}.";
+            return RedirectToAction(nameof(Doctors));
+        }
+
+        [Authorize(Roles = "SupportAgent,Admin")]
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ReportDoctorUnavailability(int doctorId, string reason)
+        {
+            var agentId = _userManager.GetUserId(User)!;
+            var doc = await _context.Doctors.FindAsync(doctorId);
+            if (doc == null) return NotFound();
+
+            await _alertService.CreateAlertAsync(
+                "DOCTOR_UNAVAILABLE",
+                "Warning",
+                $"Support Agent reported Dr. {doc.Name} (#{doc.Id}) unavailable: {reason}",
+                agentId);
+            await _auditService.LogAsync(agentId, "DOCTOR_UNAVAILABLE_REPORTED", $"Reported Dr. {doc.Name} unavailable: {reason}", null, doc.UserId);
+            TempData["SuccessMessage"] = $"Unavailability report for Dr. {doc.Name} sent to Admin.";
+            return RedirectToAction(nameof(Doctors));
+        }
+
+        // ─────────────────────────────────────────────────────────────────────
+        // PAYMENT & REFUND SUPPORT: /Support/Payments
+        // (ONLY Admin can approve refunds!)
+        // ─────────────────────────────────────────────────────────────────────
+        [Authorize(Roles = "SupportAgent,Admin")]
+        [HttpGet]
+        public async Task<IActionResult> Payments(string? q = null, string? filter = null)
+        {
+            var agentId = _userManager.GetUserId(User)!;
+            await TouchAgentSessionAsync(agentId);
+            await PopulateQueueViewBagAsync(agentId);
+
+            var refunds = await _context.SupportRefundLogs
+                .Include(r => r.User)
+                .Include(r => r.Agent)
+                .Include(r => r.Ticket)
+                .OrderByDescending(r => r.CreatedAt)
+                .Take(100)
+                .ToListAsync();
+
+            var appointments = await _context.Appointments
+                .Include(a => a.Doctor)
+                .Include(a => a.Patient)
+                .OrderByDescending(a => a.CreatedAt)
+                .Take(80)
+                .ToListAsync();
+
+            var walletTx = await _context.WalletTransactions
+                .Include(w => w.Doctor)
+                .OrderByDescending(w => w.TransactionDate)
+                .Take(60)
+                .ToListAsync();
+
+            var pharmacyOrders = await _context.PharmacyOrders
+                .Include(p => p.Patient)
+                .OrderByDescending(p => p.CreatedAt)
+                .Take(60)
+                .ToListAsync();
+
+            if (!string.IsNullOrWhiteSpace(q))
+            {
+                var lower = q.Trim().ToLowerInvariant();
+                refunds = refunds.Where(r => (r.User?.FullName?.ToLowerInvariant().Contains(lower) ?? false) || r.Reason.ToLowerInvariant().Contains(lower) || r.Id.ToString() == q.Trim()).ToList();
+                appointments = appointments.Where(a => a.PatientName.ToLowerInvariant().Contains(lower) || (a.StripeSessionId?.ToLowerInvariant().Contains(lower) ?? false) || a.Id.ToString() == q.Trim()).ToList();
+                walletTx = walletTx.Where(w => (w.Description?.ToLowerInvariant().Contains(lower) ?? false) || w.Id.ToString() == q.Trim()).ToList();
+            }
+
+            if (filter == "failed")
+            {
+                walletTx = walletTx.Where(w => w.Status == "Failed").ToList();
+                appointments = appointments.Where(a => string.IsNullOrEmpty(a.StripeSessionId) && a.Status == "Pending").ToList();
+            }
+
+            ViewBag.Q = q;
+            ViewBag.Filter = filter;
+            ViewBag.Refunds = refunds;
+            ViewBag.Appointments = appointments;
+            ViewBag.WalletTransactions = walletTx;
+            ViewBag.PharmacyOrders = pharmacyOrders;
+            ViewBag.Tickets = await _context.SupportTickets.OrderByDescending(t => t.CreatedAt).Take(50).ToListAsync();
+            ViewBag.Patients = await _userManager.GetUsersInRoleAsync("Patient");
+            return View();
+        }
+
+        [Authorize(Roles = "SupportAgent,Admin")]
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> SubmitRefundFromPayments(int? ticketId, string userId, decimal amount, string reason, int? orderId, int? appointmentId)
+        {
+            var agentId = _userManager.GetUserId(User)!;
+            if (amount <= 0 || string.IsNullOrWhiteSpace(reason) || string.IsNullOrWhiteSpace(userId))
+            {
+                TempData["ErrorMessage"] = "Patient, valid amount, and reason are required.";
+                return RedirectToAction(nameof(Payments));
+            }
+
+            int resolvedTicketId;
+            if (ticketId.HasValue && ticketId.Value > 0)
+            {
+                resolvedTicketId = ticketId.Value;
+            }
+            else
+            {
+                var ticket = await _ticketService.CreateTicketAsync(
+                    userId, "Patient", "Payment", "Refund Request",
+                    $"Refund Request: Rs. {amount:N0}",
+                    reason.Trim(),
+                    appointmentId.HasValue ? "Appointment" : (orderId.HasValue ? "Order" : null),
+                    appointmentId ?? orderId);
+                resolvedTicketId = ticket.Id;
+            }
+
+            var (ok, msg) = await _ticketService.InitiateRefundAsync(resolvedTicketId, agentId, amount, reason.Trim(), orderId, appointmentId);
+            TempData[ok ? "SuccessMessage" : "ErrorMessage"] = msg;
+            return RedirectToAction(nameof(Payments));
+        }
+
+        [Authorize(Roles = "SupportAgent,Admin")]
+        [HttpGet]
+        public async Task<IActionResult> ExportPaymentsCsv()
+        {
+            var agentId = _userManager.GetUserId(User)!;
+            await _auditService.LogAsync(agentId, "PAYMENT_REPORT_EXPORTED", "Agent exported Payment & Refund CSV report");
+
+            var refunds = await _context.SupportRefundLogs
+                .Include(r => r.User)
+                .Include(r => r.Agent)
+                .OrderByDescending(r => r.CreatedAt)
+                .ToListAsync();
+
+            var sb = new StringBuilder();
+            sb.AppendLine("RefundId,DateUTC,Patient,Agent,AmountPKR,Status,AdminApprovalRequired,ApprovedAt,Reason");
+            string Esc(string? s) => "\"" + (s ?? "").Replace("\"", "\"\"") + "\"";
+            foreach (var r in refunds)
+            {
+                sb.AppendLine(string.Join(",",
+                    r.Id,
+                    Esc(r.CreatedAt.ToString("yyyy-MM-dd HH:mm")),
+                    Esc(r.User?.FullName ?? r.UserId),
+                    Esc(r.Agent?.FullName ?? r.AgentId),
+                    r.Amount,
+                    Esc(r.Status),
+                    r.AdminApprovalRequired ? "YES" : "NO",
+                    Esc(r.ApprovedAt?.ToString("yyyy-MM-dd HH:mm") ?? ""),
+                    Esc(r.Reason)));
+            }
+            return File(Encoding.UTF8.GetBytes(sb.ToString()), "text/csv; charset=utf-8", $"MedLink_Payments_Refunds_{DateTime.UtcNow:yyyyMMdd}.csv");
+        }
+
+        // ─────────────────────────────────────────────────────────────────────
+        // EMERGENCY SUPPORT: /Support/Emergencies
+        // ─────────────────────────────────────────────────────────────────────
+        [Authorize(Roles = "SupportAgent,Admin")]
+        [HttpGet]
+        public async Task<IActionResult> Emergencies()
+        {
+            var agentId = _userManager.GetUserId(User)!;
+            await TouchAgentSessionAsync(agentId);
+            await PopulateQueueViewBagAsync(agentId);
+
+            var triages = await _context.TriageRequests
+                .Include(t => t.Patient)
+                .OrderByDescending(t => t.CreatedAt)
+                .Take(50)
+                .ToListAsync();
+
+            var emergencyTickets = await _context.SupportTickets
+                .Include(t => t.SubmittedByUser)
+                .Where(t => t.Category == "Emergency" || t.Priority == "Urgent")
+                .OrderByDescending(t => t.CreatedAt)
+                .Take(40)
+                .ToListAsync();
+
+            var patientIds = triages.Select(t => t.PatientUserId).Distinct().ToList();
+            var familyLinks = await _context.FamilyLinks
+                .Include(f => f.MemberUser)
+                .Where(f => patientIds.Contains(f.RequesterId))
+                .ToListAsync();
+            var consents = await _context.ConsentRecords
+                .Where(c => patientIds.Contains(c.PatientUserId) && c.IsGranted)
+                .ToListAsync();
+
+            ViewBag.Triages = triages;
+            ViewBag.EmergencyTickets = emergencyTickets;
+            ViewBag.FamilyLinks = familyLinks;
+            ViewBag.Consents = consents;
+            return View();
+        }
+
+        [Authorize(Roles = "SupportAgent,Admin")]
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> EscalateEmergency(int? triageId, int? ticketId, string notes)
+        {
+            var agentId = _userManager.GetUserId(User)!;
+            if (triageId.HasValue)
+            {
+                var tr = await _context.TriageRequests.FindAsync(triageId.Value);
+                if (tr != null)
+                {
+                    tr.Status = TriageStatus.Escalated;
+                    tr.EscalationCount += 1;
+                    await _context.SaveChangesAsync();
+                }
+            }
+            if (ticketId.HasValue)
+            {
+                await _ticketService.EscalateTicketAsync(ticketId.Value, agentId, $"EMERGENCY ESCALATION: {notes}");
+            }
+
+            await _alertService.CreateAlertAsync(
+                "MEDICAL_EMERGENCY",
+                "Critical",
+                $"Agent escalated emergency (Triage #{triageId}, Ticket #{ticketId}) to Emergency Response Team: {notes}",
+                agentId,
+                ticketId);
+            await _auditService.LogAsync(agentId, "EMERGENCY_ESCALATED", $"Escalated emergency to Emergency Response Team: {notes}", ticketId);
+
+            TempData["SuccessMessage"] = "Emergency escalated to Emergency Response Team & Admin immediately.";
+            return RedirectToAction(nameof(Emergencies));
+        }
+
+        // ─────────────────────────────────────────────────────────────────────
+        // AGENT PERFORMANCE & REPORTS: /Support/Performance
+        // ─────────────────────────────────────────────────────────────────────
+        [Authorize(Roles = "SupportAgent,Admin")]
+        [HttpGet]
+        public async Task<IActionResult> Performance(int days = 7)
+        {
+            var agentId = _userManager.GetUserId(User)!;
+            await TouchAgentSessionAsync(agentId);
+            await PopulateQueueViewBagAsync(agentId);
+
+            var allReports = await _reportService.GetAgentPerformanceAsync(days);
+            var myReport = allReports.FirstOrDefault(r => r.AgentId == agentId);
+
+            var since = DateTime.UtcNow.AddDays(-days);
+            var myTickets = await _context.SupportTickets
+                .Where(t => t.AssignedToAgentId == agentId && t.CreatedAt >= since)
+                .ToListAsync();
+
+            var activityLogs = await _context.SupportAgentAuditLogs
+                .Where(l => l.AgentId == agentId)
+                .OrderByDescending(l => l.Timestamp)
+                .Take(100)
+                .ToListAsync();
+
+            ViewBag.Days = days;
+            ViewBag.MyReport = myReport;
+            ViewBag.PendingCount = myTickets.Count(t => t.Status == "Open" || t.Status == "Pending" || t.Status == "InProgress");
+            ViewBag.EscalatedCountPeriod = myTickets.Count(t => t.IsEscalated);
+            ViewBag.ActivityLogs = activityLogs;
+            return View();
+        }
+
+        // ─────────────────────────────────────────────────────────────────────
+        // LIVE AGENT ACTIVITY HEARTBEAT (Surveillance)
+        // ─────────────────────────────────────────────────────────────────────
+        [Authorize(Roles = "SupportAgent,Admin")]
+        [HttpPost]
+        public async Task<IActionResult> UpdateAgentActivity(string route, int? ticketId = null)
+        {
+            var agentId = _userManager.GetUserId(User)!;
+            var sess = await _context.SupportAgentSessions
+                .Where(s => s.AgentId == agentId && s.LogoutAt == null)
+                .OrderByDescending(s => s.LoginAt)
+                .FirstOrDefaultAsync();
+
+            if (sess != null)
+            {
+                sess.LastActivityAt = DateTime.UtcNow;
+                sess.CurrentRoute = route?.Length > 180 ? route[..180] : route;
+                sess.CurrentTicketId = ticketId;
+                sess.TotalOnlineMin = (int)Math.Max(0, (DateTime.UtcNow - sess.LoginAt).TotalMinutes);
+                if (sess.MonitoringConsentAcceptedAt == null) sess.MonitoringConsentAcceptedAt = DateTime.UtcNow;
+                await _context.SaveChangesAsync();
+
+                try
+                {
+                    await _hubContext.Clients.Group("SupportAdmins").SendAsync("AgentActivityUpdated", new
+                    {
+                        agentId,
+                        route = sess.CurrentRoute,
+                        ticketId,
+                        status = sess.Status,
+                        lastActivityAt = sess.LastActivityAt
+                    });
+                }
+                catch { }
+            }
+            return Ok(new { ok = true });
         }
 
         // ─────────────────────────────────────────────────────────────────────

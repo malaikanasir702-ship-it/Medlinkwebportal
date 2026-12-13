@@ -14,6 +14,9 @@ using Microsoft.AspNetCore.Identity.UI.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.Extensions.Logging;
+using Microsoft.EntityFrameworkCore;
+using MedLinkPortal.Models;
+using MedLinkPortal.Services;
 
 namespace MedLinkPortal.Areas.Identity.Pages.Account
 {
@@ -22,15 +25,24 @@ namespace MedLinkPortal.Areas.Identity.Pages.Account
         private readonly SignInManager<ApplicationUser> _signInManager;
         private readonly UserManager<ApplicationUser> _userManager;
         private readonly ILogger<LoginModel> _logger;
+        private readonly ApplicationDbContext _context;
+        private readonly SupportAlertService _alertService;
+        private readonly SupportAuditService _auditService;
 
         public LoginModel(
             SignInManager<ApplicationUser> signInManager,
             UserManager<ApplicationUser> userManager,
-            ILogger<LoginModel> logger)
+            ILogger<LoginModel> logger,
+            ApplicationDbContext context,
+            SupportAlertService alertService,
+            SupportAuditService auditService)
         {
             _signInManager = signInManager;
             _userManager = userManager;
             _logger = logger;
+            _context = context;
+            _alertService = alertService;
+            _auditService = auditService;
         }
 
         /// <summary>
@@ -123,6 +135,47 @@ namespace MedLinkPortal.Areas.Identity.Pages.Account
                     
                     var user = await _userManager.FindByEmailAsync(Input.Email);
                     var roles = await _userManager.GetRolesAsync(user);
+                    var ip = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+                    var ua = Request.Headers["User-Agent"].ToString();
+                    if (ua.Length > 500) ua = ua[..500];
+
+                    if (roles.Contains("SupportAgent"))
+                    {
+                        var pktNow = DateTime.UtcNow.AddHours(5);
+                        bool offHours = pktNow.Hour >= 23 || pktNow.Hour < 6;
+                        bool knownIp = await _context.SupportLoginAttempts
+                            .AnyAsync(a => a.UserId == user.Id && a.IsSuccess && a.IpAddress == ip);
+                        bool hasPriorLogins = await _context.SupportLoginAttempts
+                            .AnyAsync(a => a.UserId == user.Id && a.IsSuccess);
+                        bool newIp = hasPriorLogins && !knownIp;
+                        bool isSuspicious = offHours || newIp;
+                        var suspReason = new List<string>();
+                        if (newIp) suspReason.Add($"New IP ({ip})");
+                        if (offHours) suspReason.Add($"Off-hours login ({pktNow:HH:mm} PKT)");
+
+                        _context.SupportLoginAttempts.Add(new SupportLoginAttempt
+                        {
+                            Email = Input.Email,
+                            UserId = user.Id,
+                            IpAddress = ip,
+                            UserAgent = ua,
+                            IsSuccess = true,
+                            IsSuspicious = isSuspicious,
+                            SuspiciousReason = isSuspicious ? string.Join("; ", suspReason) : null,
+                            Timestamp = DateTime.UtcNow
+                        });
+                        await _context.SaveChangesAsync();
+
+                        if (isSuspicious)
+                        {
+                            await _alertService.CreateAlertAsync(
+                                "SUSPICIOUS_LOGIN",
+                                newIp ? "Critical" : "Warning",
+                                $"Suspicious SupportAgent login for {user.FullName} ({user.Email}): {string.Join("; ", suspReason)}.",
+                                user.Id);
+                            await _auditService.LogAsync(user.Id, "SUSPICIOUS_LOGIN", $"Suspicious login detected: {string.Join("; ", suspReason)}", forceFlag: true, flagReason: string.Join("; ", suspReason));
+                        }
+                    }
 
                     if (roles.Contains("Admin"))
                     {
@@ -167,6 +220,39 @@ namespace MedLinkPortal.Areas.Identity.Pages.Account
                 else
                 {
                     var user = await _userManager.FindByEmailAsync(Input.Email);
+                    var ip = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+                    var ua = Request.Headers["User-Agent"].ToString();
+                    if (ua.Length > 500) ua = ua[..500];
+
+                    _context.SupportLoginAttempts.Add(new SupportLoginAttempt
+                    {
+                        Email = Input.Email,
+                        UserId = user?.Id,
+                        IpAddress = ip,
+                        UserAgent = ua,
+                        IsSuccess = false,
+                        FailureReason = user == null ? "Unknown email" : "Invalid password",
+                        Timestamp = DateTime.UtcNow
+                    });
+                    await _context.SaveChangesAsync();
+
+                    var windowStart = DateTime.UtcNow.AddMinutes(-15);
+                    var recentFailures = await _context.SupportLoginAttempts
+                        .CountAsync(a => !a.IsSuccess && a.Timestamp >= windowStart && (a.Email == Input.Email || a.IpAddress == ip));
+                    if (recentFailures >= 3)
+                    {
+                        bool isAgent = user != null && await _userManager.IsInRoleAsync(user, "SupportAgent");
+                        await _alertService.CreateAlertAsync(
+                            "MULTIPLE_FAILED_LOGINS",
+                            isAgent ? "Critical" : "Warning",
+                            $"Multiple failed login attempts ({recentFailures} in 15m) for {Input.Email} from IP {ip}.",
+                            user?.Id);
+                        if (user != null && isAgent)
+                        {
+                            await _auditService.LogAsync(user.Id, "FAILED_LOGIN_SPIKE", $"{recentFailures} failed login attempts from IP {ip}", forceFlag: true, flagReason: "Brute-force / failed login spike");
+                        }
+                    }
+
                     if (user == null)
                     {
                         ModelState.AddModelError(string.Empty, "Email address not found.");

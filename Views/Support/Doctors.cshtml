@@ -1,0 +1,112 @@
+@model List<MedLinkPortal.Models.Doctor>
+@{
+    Layout = "~/Views/Shared/_SupportAgentLayout.cshtml";
+    ViewData["Title"] = "Doctor Coordination";
+    var q = (string?)ViewBag.Q ?? "";
+    var spec = (string?)ViewBag.Specialty ?? "";
+    var specialties = ViewBag.Specialties as List<string> ?? new();
+    var todayAppts = ViewBag.TodayAppointments as List<MedLinkPortal.Models.Appointment> ?? new();
+}
+
+<div class="space-y-5">
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-800">@TempData["SuccessMessage"]</div>
+    }
+
+    <div class="bg-white border border-slate-200 rounded-xl p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">CUSTOMER CARE &middot; DOCTOR COORDINATION</p>
+            <h1 class="text-xl font-bold text-slate-900 mt-0.5">Doctor Coordination</h1>
+            <p class="text-xs text-slate-500 mt-0.5">Check availability, live consultation status, schedules, contact doctors, or report unavailability. <strong class="text-red-600">Agents cannot modify diagnosis or treatment.</strong></p>
+        </div>
+        <form method="get" class="flex flex-wrap items-center gap-2">
+            <input type="text" name="q" value="@q" placeholder="Search Doctor, Specialty, PMDC..." class="px-3 py-2 rounded-xl border border-slate-200 text-xs w-56" />
+            <select name="specialty" class="px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white">
+                <option value="">All Specialties</option>
+                @foreach (var s in specialties)
+                {
+                    <option value="@s" selected="@(spec == s)">@s</option>
+                }
+            </select>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold">Search</button>
+        </form>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        @foreach (var d in Model)
+        {
+            var docTodayCount = todayAppts.Count(a => a.DoctorId == d.Id);
+            <div class="bg-white border border-slate-200 rounded-xl p-4 space-y-3 flex flex-col justify-between">
+                <div>
+                    <div class="flex items-start justify-between gap-2">
+                        <div>
+                            <h3 class="text-sm font-bold text-slate-900">Dr. @d.Name</h3>
+                            <p class="text-xs text-blue-600 font-semibold">@d.Specialty</p>
+                            <p class="text-[11px] text-slate-500 mt-0.5">@(d.ClinicName ?? "Online Telemedicine") &middot; PMDC: @(d.PmdcRegistrationNumber ?? "N/A")</p>
+                        </div>
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold @(d.IsInConsultation ? "bg-blue-100 text-blue-700" : d.Online ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-500")">
+                            @(d.IsInConsultation ? "In Consultation" : d.Online ? "Online" : "Offline")
+                        </span>
+                    </div>
+                    <div class="mt-3 p-2.5 rounded-lg bg-slate-50 border border-slate-100 text-[11px] text-slate-600 space-y-1">
+                        <p><strong>Availability:</strong> @d.Availability</p>
+                        <p><strong>Today's Appointments:</strong> @docTodayCount scheduled</p>
+                    </div>
+                </div>
+
+                <div class="pt-2 border-t border-slate-100 flex flex-wrap gap-2 text-xs">
+                    <button onclick="openContactDoc(@d.Id, '@d.Name.Replace("'", "")')" class="flex-1 px-3 py-1.5 rounded-lg bg-slate-900 text-white font-semibold text-[11px]">Contact Doctor</button>
+                    <button onclick="openReportDoc(@d.Id, '@d.Name.Replace("'", "")')" class="flex-1 px-3 py-1.5 rounded-lg border border-amber-200 bg-amber-50 text-amber-800 font-semibold text-[11px]">Report Unavailable</button>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+<!-- Contact Doctor Modal -->
+<div id="contactDocModal" class="hidden fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 space-y-3">
+        <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold text-slate-900">Contact <span id="contactDocName"></span></h3>
+            <button onclick="document.getElementById('contactDocModal').classList.add('hidden')" class="text-slate-400"><i class="fas fa-times"></i></button>
+        </div>
+        <form asp-action="ContactDoctor" method="post" class="space-y-3 text-xs">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="doctorId" id="contactDocId" />
+            <input type="text" name="subject" required placeholder="Subject (e.g., Patient waiting in room)" class="w-full px-3 py-2 rounded-xl border border-slate-200" />
+            <textarea name="message" rows="3" required placeholder="Coordination message (no clinical/diagnosis edits)..." class="w-full px-3 py-2 rounded-xl border border-slate-200"></textarea>
+            <button type="submit" class="w-full py-2 rounded-xl bg-slate-900 text-white font-semibold">Send Notification</button>
+        </form>
+    </div>
+</div>
+
+<!-- Report Unavailability Modal -->
+<div id="reportDocModal" class="hidden fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 space-y-3">
+        <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold text-slate-900">Report Unavailability: <span id="reportDocName"></span></h3>
+            <button onclick="document.getElementById('reportDocModal').classList.add('hidden')" class="text-slate-400"><i class="fas fa-times"></i></button>
+        </div>
+        <form asp-action="ReportDoctorUnavailability" method="post" class="space-y-3 text-xs">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="doctorId" id="reportDocId" />
+            <textarea name="reason" rows="3" required placeholder="Reason / missed consultation details..." class="w-full px-3 py-2 rounded-xl border border-slate-200"></textarea>
+            <button type="submit" class="w-full py-2 rounded-xl bg-amber-600 text-white font-semibold">Report to Admin</button>
+        </form>
+    </div>
+</div>
+
+<script>
+    function openContactDoc(id, name) {
+        document.getElementById('contactDocId').value = id;
+        document.getElementById('contactDocName').textContent = 'Dr. ' + name;
+        document.getElementById('contactDocModal').classList.remove('hidden');
+    }
+    function openReportDoc(id, name) {
+        document.getElementById('reportDocId').value = id;
+        document.getElementById('reportDocName').textContent = 'Dr. ' + name;
+        document.getElementById('reportDocModal').classList.remove('hidden');
+    }
+</script>
+

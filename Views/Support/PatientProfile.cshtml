@@ -1,0 +1,205 @@
+@{
+    Layout = "~/Views/Shared/_SupportAgentLayout.cshtml";
+    ViewData["Title"] = "Patient Profile";
+    var p = ViewBag.Patient as MedLinkPortal.Areas.Identity.Pages.Account.ApplicationUser;
+    bool canViewMedical = (bool)(ViewBag.CanViewMedical ?? false);
+    bool pendingAccessReq = (bool)(ViewBag.PendingAccessReq ?? false);
+    var appointments = ViewBag.Appointments as List<MedLinkPortal.Models.Appointment> ?? new();
+    var tickets = ViewBag.Tickets as List<MedLinkPortal.Models.SupportTicket> ?? new();
+    var refunds = ViewBag.Refunds as List<MedLinkPortal.Models.SupportRefundLog> ?? new();
+    var orders = ViewBag.PharmacyOrders as List<MedLinkPortal.Models.PharmacyOrder> ?? new();
+    var labs = ViewBag.LabBookings as List<MedLinkPortal.Models.LabBooking> ?? new();
+    var healthRecords = ViewBag.HealthRecords as List<MedLinkPortal.Models.HealthRecord> ?? new();
+    var prescriptions = ViewBag.Prescriptions as List<MedLinkPortal.Models.Prescription> ?? new();
+    DateTime? regDate = ViewBag.RegistrationDate as DateTime?;
+    bool isLocked = p != null && p.LockoutEnd.HasValue && p.LockoutEnd.Value > DateTimeOffset.UtcNow;
+}
+
+<div class="space-y-5">
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-800">@TempData["SuccessMessage"]</div>
+    }
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-800">@TempData["ErrorMessage"]</div>
+    }
+
+    <div class="bg-white border border-slate-200 rounded-xl p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">AUDITED PATIENT PROFILE &middot; ID: @p?.Id</p>
+            <h1 class="text-xl font-bold text-slate-900 mt-0.5">@p?.FullName</h1>
+            <p class="text-xs text-slate-500 mt-0.5">@p?.Email &middot; @(p?.PhoneNumber ?? "No phone") &middot; @(p?.City ?? "Location N/A")</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+            <span class="px-3 py-1.5 rounded-lg text-xs font-semibold @(isLocked ? "bg-red-100 text-red-700" : "bg-emerald-100 text-emerald-700")">
+                Account: @(isLocked ? "Locked" : "Active")
+            </span>
+            <span class="px-3 py-1.5 rounded-lg text-xs font-semibold @(p?.EmailConfirmed == true ? "bg-blue-100 text-blue-700" : "bg-amber-100 text-amber-700")">
+                Verification: @(p?.EmailConfirmed == true ? "Verified" : "Unverified")
+            </span>
+            @if (p?.TwoFactorEnabled == true)
+            {
+                <span class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-xs font-semibold">2FA Enabled</span>
+            }
+        </div>
+    </div>
+
+    <!-- Account Summary Strip -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white border border-slate-200 rounded-xl p-4">
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Registration / First Seen</p>
+            <p class="text-sm font-bold text-slate-900 mt-1">@(regDate.HasValue ? regDate.Value.ToString("MMM dd, yyyy") : "Recorded at signup")</p>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-4">
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Appointments</p>
+            <p class="text-2xl font-bold text-slate-900 mt-1 tabular-nums">@appointments.Count</p>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-4">
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Support Tickets</p>
+            <p class="text-2xl font-bold text-slate-900 mt-1 tabular-nums">@tickets.Count</p>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-4">
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Orders &amp; Labs</p>
+            <p class="text-2xl font-bold text-slate-900 mt-1 tabular-nums">@(orders.Count + labs.Count)</p>
+        </div>
+    </div>
+
+    <!-- Authorized Medical Info Gate -->
+    <div class="bg-white border border-slate-200 rounded-xl p-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
+            <div>
+                <h2 class="text-sm font-bold text-slate-900"><i class="fas fa-shield-alt text-blue-600 mr-1.5"></i>Medical Information (Restricted Access)</h2>
+                <p class="text-xs text-slate-500">Visible only with explicit Admin authorization. All views are logged to DataAccessLogs.</p>
+            </div>
+        </div>
+
+        @if (!canViewMedical)
+        {
+            <div class="rounded-xl bg-slate-50 border border-slate-200 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="text-xs text-slate-700">
+                    <p class="font-semibold"><i class="fas fa-lock text-amber-600 mr-1.5"></i>Medical records &amp; prescriptions are hidden for your role.</p>
+                    <p class="text-slate-500 mt-0.5">If required for resolving a verified patient issue, request temporary Admin authorization.</p>
+                </div>
+                @if (pendingAccessReq)
+                {
+                    <span class="px-3 py-1.5 rounded-lg bg-amber-100 text-amber-800 text-xs font-semibold">Access Request Pending Admin Approval</span>
+                }
+                else
+                {
+                    <form asp-action="RequestAdminAction" method="post" class="flex items-center gap-2">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="actionType" value="MEDICAL_RECORD_ACCESS" />
+                        <input type="hidden" name="targetUserId" value="@p?.Id" />
+                        <input type="hidden" name="returnUrl" value="@Url.Action("PatientProfile", new { id = p?.Id })" />
+                        <input type="text" name="reason" required placeholder="Reason for medical access..." class="px-3 py-1.5 rounded-lg border border-slate-200 text-xs w-56" />
+                        <button type="submit" class="px-3.5 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold">Request Access</button>
+                    </form>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 text-xs">
+                <div class="border border-slate-200 rounded-xl p-3.5">
+                    <h3 class="font-bold text-slate-800 mb-2">Health Records (@healthRecords.Count)</h3>
+                    @if (!healthRecords.Any()) { <p class="text-slate-400">No health records.</p> }
+                    else
+                    {
+                        <ul class="space-y-1.5">
+                            @foreach (var h in healthRecords.Take(6))
+                            {
+                                <li class="p-2 rounded bg-slate-50 flex justify-between">
+                                    <span class="font-semibold">@h.Name (@h.Type)</span>
+                                    <span class="text-slate-500">@h.Date.ToString("MMM dd, yyyy")</span>
+                                </li>
+                            }
+                        </ul>
+                    }
+                </div>
+                <div class="border border-slate-200 rounded-xl p-3.5">
+                    <h3 class="font-bold text-slate-800 mb-2">Prescriptions (@prescriptions.Count)</h3>
+                    @if (!prescriptions.Any()) { <p class="text-slate-400">No prescriptions.</p> }
+                    else
+                    {
+                        <ul class="space-y-1.5">
+                            @foreach (var rx in prescriptions.Take(6))
+                            {
+                                <li class="p-2 rounded bg-slate-50 flex justify-between">
+                                    <span class="font-semibold">@rx.Diagnosis</span>
+                                    <span class="text-slate-500">@rx.CreatedAt.ToString("MMM dd, yyyy")</span>
+                                </li>
+                            }
+                        </ul>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+
+    <!-- Appointment History, Payment History, Support Tickets -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div class="bg-white border border-slate-200 rounded-xl p-4">
+            <h2 class="text-sm font-bold text-slate-900 mb-3">Appointment History</h2>
+            <div class="space-y-2 max-h-64 overflow-y-auto text-xs">
+                @if (!appointments.Any()) { <p class="text-slate-400">No appointments found.</p> }
+                @foreach (var a in appointments)
+                {
+                    <div class="p-2.5 rounded-lg border border-slate-200 flex items-center justify-between">
+                        <div>
+                            <p class="font-semibold text-slate-900">#@a.Id &middot; Dr. @(a.Doctor?.Name ?? "N/A")</p>
+                            <p class="text-slate-500">@a.AppointmentDate.ToString("MMM dd, yyyy") &middot; @a.TimeSlot (@a.ConsultationType)</p>
+                        </div>
+                        <span class="px-2 py-0.5 rounded bg-slate-100 font-semibold">@a.Status</span>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-xl p-4">
+            <h2 class="text-sm font-bold text-slate-900 mb-3">Previous Support Tickets</h2>
+            <div class="space-y-2 max-h-64 overflow-y-auto text-xs">
+                @if (!tickets.Any()) { <p class="text-slate-400">No previous tickets.</p> }
+                @foreach (var t in tickets)
+                {
+                    <a href="@Url.Action("Ticket", "Support", new { id = t.Id })" class="block p-2.5 rounded-lg border border-slate-200 hover:bg-slate-50 flex items-center justify-between">
+                        <div>
+                            <p class="font-semibold text-slate-900">@t.TicketNumber &middot; @t.Subject</p>
+                            <p class="text-slate-500">@t.Category &middot; @t.CreatedAt.ToString("MMM dd, yyyy")</p>
+                        </div>
+                        <span class="px-2 py-0.5 rounded bg-slate-100 font-semibold">@t.Status</span>
+                    </a>
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- Payment & Refund History -->
+    <div class="bg-white border border-slate-200 rounded-xl p-4">
+        <h2 class="text-sm font-bold text-slate-900 mb-3">Payment &amp; Refund History</h2>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+            <div class="border border-slate-200 rounded-lg p-3">
+                <p class="font-bold text-slate-700 mb-2">Stripe Appointment Payments</p>
+                @foreach (var a in appointments.Where(x => !string.IsNullOrEmpty(x.StripeSessionId)).Take(5))
+                {
+                    <p class="py-1 border-b border-slate-100">Appt #@a.Id &middot; Paid (@a.AppointmentDate.ToString("MMM dd"))</p>
+                }
+            </div>
+            <div class="border border-slate-200 rounded-lg p-3">
+                <p class="font-bold text-slate-700 mb-2">Pharmacy &amp; Lab Orders</p>
+                @foreach (var o in orders.Take(5))
+                {
+                    <p class="py-1 border-b border-slate-100">Order #@o.Id &middot; Rs. @o.TotalAmount.ToString("N0") &middot; @o.PaymentStatus</p>
+                }
+            </div>
+            <div class="border border-slate-200 rounded-lg p-3">
+                <p class="font-bold text-slate-700 mb-2">Refund Requests</p>
+                @foreach (var r in refunds.Take(5))
+                {
+                    <p class="py-1 border-b border-slate-100">Rs. @r.Amount.ToString("N0") &middot; <strong>@r.Status</strong></p>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+

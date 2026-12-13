@@ -1,0 +1,158 @@
+@{
+    Layout = "~/Views/Shared/_SupportAgentLayout.cshtml";
+    ViewData["Title"] = "Payment & Refund Support";
+    var q = (string?)ViewBag.Q ?? "";
+    var filter = (string?)ViewBag.Filter ?? "";
+    var refunds = ViewBag.Refunds as List<MedLinkPortal.Models.SupportRefundLog> ?? new();
+    var appointments = ViewBag.Appointments as List<MedLinkPortal.Models.Appointment> ?? new();
+    var walletTx = ViewBag.WalletTransactions as List<MedLinkPortal.Models.WalletTransaction> ?? new();
+    var orders = ViewBag.PharmacyOrders as List<MedLinkPortal.Models.PharmacyOrder> ?? new();
+    var patients = ViewBag.Patients as IList<MedLinkPortal.Areas.Identity.Pages.Account.ApplicationUser> ?? new List<MedLinkPortal.Areas.Identity.Pages.Account.ApplicationUser>();
+}
+
+<div class="space-y-5">
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-800">@TempData["SuccessMessage"]</div>
+    }
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-800">@TempData["ErrorMessage"]</div>
+    }
+
+    <div class="bg-white border border-slate-200 rounded-xl p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div>
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">CUSTOMER CARE &middot; BILLING &amp; REFUNDS</p>
+            <h1 class="text-xl font-bold text-slate-900 mt-0.5">Payment &amp; Refund Support</h1>
+            <p class="text-xs text-slate-500 mt-0.5">Verify payments, inspect failed transactions, and submit refund requests. <strong class="text-amber-700">Only Admin can approve refunds.</strong></p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+            <a href="@Url.Action("ExportPaymentsCsv", "Support")" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50">
+                <i class="fas fa-download mr-1.5"></i>Generate Payment Report (CSV)
+            </a>
+            <button onclick="document.getElementById('refundModal').classList.remove('hidden')" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800">
+                + Submit Refund Request
+            </button>
+        </div>
+    </div>
+
+    <form method="get" class="bg-white border border-slate-200 rounded-xl p-4 flex flex-wrap items-center gap-3">
+        <input type="text" name="q" value="@q" placeholder="Search Patient, Session ID, Refund ID..." class="px-3 py-2 rounded-xl border border-slate-200 text-xs w-64" />
+        <a href="@Url.Action("Payments", new { q })" class="px-3 py-2 rounded-xl text-xs font-semibold @(string.IsNullOrEmpty(filter) ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-700")">All Transactions</a>
+        <a href="@Url.Action("Payments", new { q, filter = "failed" })" class="px-3 py-2 rounded-xl text-xs font-semibold @(filter == "failed" ? "bg-red-600 text-white" : "bg-red-50 text-red-700")">Failed / Unpaid</a>
+        <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold">Search</button>
+    </form>
+
+    <!-- Refund Requests Tracker -->
+    <div class="bg-white border border-slate-200 rounded-xl overflow-hidden">
+        <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
+            <h2 class="text-sm font-bold text-slate-900">Refund Requests &amp; Status (Admin Approval Required)</h2>
+            <span class="text-xs text-slate-500">@refunds.Count requests</span>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+                <thead class="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold uppercase text-slate-500">
+                    <tr>
+                        <th class="px-4 py-3">Refund #</th>
+                        <th class="px-4 py-3">Patient</th>
+                        <th class="px-4 py-3">Submitted By</th>
+                        <th class="px-4 py-3">Amount</th>
+                        <th class="px-4 py-3">Reason</th>
+                        <th class="px-4 py-3">Status</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200">
+                    @foreach (var r in refunds)
+                    {
+                        <tr>
+                            <td class="px-4 py-3 font-mono font-bold">#@r.Id</td>
+                            <td class="px-4 py-3 font-semibold">@(r.User?.FullName ?? r.UserId)</td>
+                            <td class="px-4 py-3 text-slate-600">@(r.Agent?.FullName ?? r.AgentId)</td>
+                            <td class="px-4 py-3 font-bold tabular-nums">Rs. @r.Amount.ToString("N0")</td>
+                            <td class="px-4 py-3 text-slate-600">@r.Reason</td>
+                            <td class="px-4 py-3">
+                                <span class="px-2 py-0.5 rounded text-[10px] font-semibold @(r.Status == "Approved" || r.Status == "Processed" ? "bg-emerald-50 text-emerald-700" : r.Status == "Rejected" ? "bg-red-50 text-red-700" : "bg-amber-50 text-amber-700")">
+                                    @r.Status @(r.Status == "Pending" ? "(Awaiting Admin)" : "")
+                                </span>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Appointment & Pharmacy Payment Verification -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div class="bg-white border border-slate-200 rounded-xl p-4">
+            <h2 class="text-sm font-bold text-slate-900 mb-3">Appointment Payments (Stripe / Card)</h2>
+            <div class="space-y-2 max-h-72 overflow-y-auto text-xs">
+                @foreach (var a in appointments.Take(20))
+                {
+                    var paid = !string.IsNullOrEmpty(a.StripeSessionId);
+                    <div class="p-2.5 rounded-lg border border-slate-200 flex items-center justify-between">
+                        <div>
+                            <p class="font-semibold">Appt #@a.Id &middot; @a.PatientName</p>
+                            <p class="text-[11px] text-slate-500">Method: @(paid ? $"Stripe ({a.Patient?.CardBrand ?? "Card"} ****{a.Patient?.CardLast4 ?? "****"})" : "Unpaid / Pending")</p>
+                        </div>
+                        <span class="px-2 py-0.5 rounded text-[10px] font-semibold @(paid ? "bg-emerald-50 text-emerald-700" : "bg-red-50 text-red-700")">@(paid ? "Verified" : "Unpaid")</span>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-xl p-4">
+            <h2 class="text-sm font-bold text-slate-900 mb-3">Pharmacy &amp; Wallet Transactions</h2>
+            <div class="space-y-2 max-h-72 overflow-y-auto text-xs">
+                @foreach (var o in orders.Take(15))
+                {
+                    <div class="p-2.5 rounded-lg border border-slate-200 flex items-center justify-between">
+                        <div>
+                            <p class="font-semibold">Order #@o.Id &middot; @(o.Patient?.FullName ?? "Patient")</p>
+                            <p class="text-[11px] text-slate-500">Rs. @o.TotalAmount.ToString("N0") &middot; @o.PaymentMethod</p>
+                        </div>
+                        <span class="px-2 py-0.5 rounded text-[10px] font-semibold @(o.PaymentStatus == "Paid" ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700")">@o.PaymentStatus</span>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Submit Refund Request Modal -->
+<div id="refundModal" class="hidden fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 space-y-3">
+        <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold text-slate-900">Submit Refund Request (Admin Approval Required)</h3>
+            <button onclick="document.getElementById('refundModal').classList.add('hidden')" class="text-slate-400"><i class="fas fa-times"></i></button>
+        </div>
+        <form asp-action="SubmitRefundFromPayments" method="post" class="space-y-3 text-xs">
+            @Html.AntiForgeryToken()
+            <div>
+                <label class="font-semibold text-slate-700 block mb-1">Patient</label>
+                <select name="userId" required class="w-full px-3 py-2 rounded-xl border border-slate-200">
+                    @foreach (var pt in patients)
+                    {
+                        <option value="@pt.Id">@pt.FullName (@pt.Email)</option>
+                    }
+                </select>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+                <div>
+                    <label class="font-semibold text-slate-700 block mb-1">Amount (PKR)</label>
+                    <input type="number" name="amount" min="1" step="0.01" required class="w-full px-3 py-2 rounded-xl border border-slate-200" />
+                </div>
+                <div>
+                    <label class="font-semibold text-slate-700 block mb-1">Appointment ID (Opt.)</label>
+                    <input type="number" name="appointmentId" class="w-full px-3 py-2 rounded-xl border border-slate-200" />
+                </div>
+            </div>
+            <div>
+                <label class="font-semibold text-slate-700 block mb-1">Reason</label>
+                <textarea name="reason" rows="3" required placeholder="Duplicate charge / Doctor unavailable..." class="w-full px-3 py-2 rounded-xl border border-slate-200"></textarea>
+            </div>
+            <button type="submit" class="w-full py-2.5 rounded-xl bg-slate-900 text-white font-semibold">Submit for Admin Approval</button>
+        </form>
+    </div>
+</div>
+

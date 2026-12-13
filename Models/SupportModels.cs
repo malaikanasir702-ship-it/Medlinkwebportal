@@ -168,6 +168,13 @@ namespace MedLinkPortal.Models
 
         [Required, StringLength(20)]
         public string Status { get; set; } = "Online"; // Online / Away / Busy / Offline
+
+        [StringLength(200)]
+        public string? CurrentRoute { get; set; }
+
+        public int? CurrentTicketId { get; set; }
+
+        public DateTime? MonitoringConsentAcceptedAt { get; set; }
     }
 
     [Table("SupportAlerts")]
@@ -296,9 +303,102 @@ namespace MedLinkPortal.Models
         public bool CanCancelOrders { get; set; } = false;
         public bool CanSuspendAccounts { get; set; } = false;
         public bool CanUnlockAccounts { get; set; } = false;
+        public bool CanViewSensitiveMedicalInfo { get; set; } = false;
+        public bool CanManageAppointments { get; set; } = true;
+        public bool CanViewPayments { get; set; } = true;
 
         public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
         public string? UpdatedByAdminId { get; set; }
+    }
+
+    [Table("SupportPermissionChangeLogs")]
+    public class SupportPermissionChangeLog
+    {
+        [Key]
+        public int Id { get; set; }
+
+        [Required]
+        public string AgentId { get; set; } = string.Empty;
+        [ForeignKey("AgentId")]
+        public virtual ApplicationUser? Agent { get; set; }
+
+        [Required]
+        public string ChangedByAdminId { get; set; } = string.Empty;
+        [ForeignKey("ChangedByAdminId")]
+        public virtual ApplicationUser? ChangedByAdmin { get; set; }
+
+        [Required, StringLength(100)]
+        public string PermissionName { get; set; } = string.Empty;
+
+        [StringLength(100)]
+        public string? OldValue { get; set; }
+
+        [StringLength(100)]
+        public string? NewValue { get; set; }
+
+        public DateTime Timestamp { get; set; } = DateTime.UtcNow;
+    }
+
+    [Table("SupportAdminActionRequests")]
+    public class SupportAdminActionRequest
+    {
+        [Key]
+        public int Id { get; set; }
+
+        [Required]
+        public string AgentId { get; set; } = string.Empty;
+        [ForeignKey("AgentId")]
+        public virtual ApplicationUser? Agent { get; set; }
+
+        [Required, StringLength(60)]
+        public string ActionType { get; set; } = string.Empty; // MEDICAL_RECORD_ACCESS / SUSPEND_ACCOUNT / UNLOCK_ACCOUNT / CANCEL_ORDER / DOCTOR_UNAVAILABLE_REASSIGN
+
+        public string? TargetUserId { get; set; }
+        [ForeignKey("TargetUserId")]
+        public virtual ApplicationUser? TargetUser { get; set; }
+
+        public int? RelatedEntityId { get; set; }
+
+        [Required]
+        public string Reason { get; set; } = string.Empty;
+
+        [Required, StringLength(30)]
+        public string Status { get; set; } = "Pending"; // Pending / Approved / Rejected
+
+        public string? ReviewedByAdminId { get; set; }
+        public string? AdminNote { get; set; }
+        public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+        public DateTime? ReviewedAt { get; set; }
+    }
+
+    [Table("SupportLoginAttempts")]
+    public class SupportLoginAttempt
+    {
+        [Key]
+        public int Id { get; set; }
+
+        [Required, StringLength(256)]
+        public string Email { get; set; } = string.Empty;
+
+        public string? UserId { get; set; }
+
+        [StringLength(64)]
+        public string? IpAddress { get; set; }
+
+        [StringLength(512)]
+        public string? UserAgent { get; set; }
+
+        public bool IsSuccess { get; set; }
+
+        [StringLength(200)]
+        public string? FailureReason { get; set; }
+
+        public bool IsSuspicious { get; set; } = false;
+
+        [StringLength(300)]
+        public string? SuspiciousReason { get; set; }
+
+        public DateTime Timestamp { get; set; } = DateTime.UtcNow;
     }
 }
 

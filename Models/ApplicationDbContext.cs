@@ -64,6 +64,9 @@ namespace MedLinkPortal.Models
         public DbSet<SupportKnowledgeBase> SupportKnowledgeBase { get; set; }
         public DbSet<SupportRefundLog> SupportRefundLogs { get; set; }
         public DbSet<SupportAgentPermission> SupportAgentPermissions { get; set; }
+        public DbSet<SupportPermissionChangeLog> SupportPermissionChangeLogs { get; set; }
+        public DbSet<SupportAdminActionRequest> SupportAdminActionRequests { get; set; }
+        public DbSet<SupportLoginAttempt> SupportLoginAttempts { get; set; }
 
         // --- Medical Tourism Entities ---
         public DbSet<Hospital> Hospitals { get; set; }

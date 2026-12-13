@@ -58,16 +58,24 @@
             </div>
 
             <!-- Reply / Internal Note Box -->
-            <form asp-action="Reply" method="post" class="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
+            <form asp-action="Reply" method="post" enctype="multipart/form-data" class="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
                 @Html.AntiForgeryToken()
                 <input type="hidden" name="ticketId" value="@Model.Id" />
-                <textarea name="message" rows="3" required placeholder="Write a reply to the user or an internal note..."
+                <textarea name="message" rows="3" placeholder="Write a reply to the user or an internal note..."
                           class="w-full rounded-lg border border-slate-200 p-3 text-xs text-slate-900 outline-none focus:border-slate-900"></textarea>
-                <div class="flex items-center justify-between">
-                    <label class="inline-flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
-                        <input type="checkbox" name="isInternal" value="true" class="rounded border-slate-300" />
-                        <span>Internal Note (hidden from user)</span>
-                    </label>
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-3">
+                        <label class="inline-flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
+                            <input type="checkbox" name="isInternal" value="true" class="rounded border-slate-300" />
+                            <span>Internal Note (hidden from user)</span>
+                        </label>
+                        <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-slate-200 text-xs text-slate-600 hover:bg-slate-50 cursor-pointer">
+                            <i class="fas fa-paperclip"></i>
+                            <span>Attach Image/Doc</span>
+                            <input type="file" name="attachment" accept=".jpg,.jpeg,.png,.gif,.webp,.pdf,.doc,.docx,.txt,.csv" class="hidden" onchange="document.getElementById('tktFileLbl').textContent = this.files[0]?.name || ''" />
+                        </label>
+                        <span id="tktFileLbl" class="text-[11px] text-blue-600 font-medium"></span>
+                    </div>
                     <button type="submit" class="px-4 py-2 rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800">Send Message</button>
                 </div>
             </form>
@@ -78,7 +86,9 @@
             <!-- User Snapshot -->
             <div class="bg-white border border-slate-200 rounded-xl p-4 space-y-1.5 text-xs">
                 <h3 class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">User Profile Snapshot</h3>
-                <p class="font-semibold text-slate-900 text-sm">@(Model.SubmittedByUser?.FullName ?? "User")</p>
+                <p class="font-semibold text-slate-900 text-sm">
+                    <a href="@Url.Action("PatientProfile", "Support", new { id = Model.SubmittedByUserId })" class="text-blue-700 hover:underline">@(Model.SubmittedByUser?.FullName ?? "User")</a>
+                </p>
                 <p class="text-slate-600">@Model.SubmittedByUser?.Email &middot; @Model.UserRole</p>
                 <p class="text-slate-500">Total tickets by user: <strong>@ViewBag.UserTicketCount</strong></p>
                 @if (!string.IsNullOrEmpty(Model.RelatedEntityType))
@@ -125,6 +135,19 @@
                         }
                     </select>
                     <button type="submit" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white font-semibold">Assign</button>
+                </form>
+
+                <form asp-action="TransferTicket" method="post" class="flex gap-2">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="ticketId" value="@Model.Id" />
+                    <select name="toAgentId" class="flex-1 rounded-lg border border-slate-200 px-2.5 py-1.5">
+                        <option value="">-- Transfer Chat --</option>
+                        @foreach (var ag in agents)
+                        {
+                            <option value="@ag.Id">@(ag.FullName ?? ag.Email)</option>
+                        }
+                    </select>
+                    <button type="submit" class="px-3 py-1.5 rounded-lg bg-blue-600 text-white font-semibold">Transfer</button>
                 </form>
             </div>
 

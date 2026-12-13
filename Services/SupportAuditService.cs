@@ -63,6 +63,43 @@ namespace MedLinkPortal.Services
             _context.SupportAgentAuditLogs.Add(log);
             await _context.SaveChangesAsync();
         }
+
+        public async Task LogDataAccessAsync(
+            string agentId,
+            string patientUserId,
+            string resourceName,
+            string accessType,
+            string purpose,
+            string? recordId = null,
+            bool isSensitive = false)
+        {
+            var http = _httpContextAccessor.HttpContext;
+            var ip = http?.Connection?.RemoteIpAddress?.ToString() ?? "unknown";
+
+            _context.DataAccessLogs.Add(new DataAccessLog
+            {
+                AccessedByUserId = agentId,
+                AccessedByRole = "SupportAgent",
+                PatientUserId = patientUserId,
+                ResourceName = resourceName,
+                RecordId = recordId,
+                AccessType = accessType,
+                IpAddress = ip,
+                Timestamp = DateTime.UtcNow,
+                Purpose = purpose
+            });
+            await _context.SaveChangesAsync();
+
+            await LogAsync(
+                agentId,
+                isSensitive ? "SENSITIVE_MEDICAL_ACCESS" : "PATIENT_PROFILE_VIEWED",
+                $"Agent accessed {resourceName} ({accessType}) for patient {patientUserId}. Purpose: {purpose}",
+                null,
+                patientUserId,
+                null,
+                resourceName,
+                forceFlag: false);
+        }
     }
 }
 

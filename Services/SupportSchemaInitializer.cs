@@ -147,6 +147,51 @@ namespace MedLinkPortal.Services
                     ""UpdatedAt"" timestamp without time zone NOT NULL DEFAULT NOW(),
                     ""UpdatedByAdminId"" text
                 );
+
+                ALTER TABLE ""SupportAgentSessions"" ADD COLUMN IF NOT EXISTS ""CurrentRoute"" character varying(200);
+                ALTER TABLE ""SupportAgentSessions"" ADD COLUMN IF NOT EXISTS ""CurrentTicketId"" integer;
+                ALTER TABLE ""SupportAgentSessions"" ADD COLUMN IF NOT EXISTS ""MonitoringConsentAcceptedAt"" timestamp without time zone;
+
+                ALTER TABLE ""SupportAgentPermissions"" ADD COLUMN IF NOT EXISTS ""CanViewSensitiveMedicalInfo"" boolean NOT NULL DEFAULT false;
+                ALTER TABLE ""SupportAgentPermissions"" ADD COLUMN IF NOT EXISTS ""CanManageAppointments"" boolean NOT NULL DEFAULT true;
+                ALTER TABLE ""SupportAgentPermissions"" ADD COLUMN IF NOT EXISTS ""CanViewPayments"" boolean NOT NULL DEFAULT true;
+
+                CREATE TABLE IF NOT EXISTS ""SupportPermissionChangeLogs"" (
+                    ""Id"" SERIAL PRIMARY KEY,
+                    ""AgentId"" text NOT NULL,
+                    ""ChangedByAdminId"" text NOT NULL,
+                    ""PermissionName"" character varying(100) NOT NULL,
+                    ""OldValue"" character varying(100),
+                    ""NewValue"" character varying(100),
+                    ""Timestamp"" timestamp without time zone NOT NULL DEFAULT NOW()
+                );
+
+                CREATE TABLE IF NOT EXISTS ""SupportAdminActionRequests"" (
+                    ""Id"" SERIAL PRIMARY KEY,
+                    ""AgentId"" text NOT NULL,
+                    ""ActionType"" character varying(60) NOT NULL,
+                    ""TargetUserId"" text,
+                    ""RelatedEntityId"" integer,
+                    ""Reason"" text NOT NULL,
+                    ""Status"" character varying(30) NOT NULL DEFAULT 'Pending',
+                    ""ReviewedByAdminId"" text,
+                    ""AdminNote"" text,
+                    ""CreatedAt"" timestamp without time zone NOT NULL DEFAULT NOW(),
+                    ""ReviewedAt"" timestamp without time zone
+                );
+
+                CREATE TABLE IF NOT EXISTS ""SupportLoginAttempts"" (
+                    ""Id"" SERIAL PRIMARY KEY,
+                    ""Email"" character varying(256) NOT NULL,
+                    ""UserId"" text,
+                    ""IpAddress"" character varying(64),
+                    ""UserAgent"" character varying(512),
+                    ""IsSuccess"" boolean NOT NULL DEFAULT false,
+                    ""FailureReason"" character varying(200),
+                    ""IsSuspicious"" boolean NOT NULL DEFAULT false,
+                    ""SuspiciousReason"" character varying(300),
+                    ""Timestamp"" timestamp without time zone NOT NULL DEFAULT NOW()
+                );
             ");
 
             if (!await context.SupportSLAConfigs.AnyAsync())
@@ -202,6 +247,76 @@ namespace MedLinkPortal.Services
                 );
                 await context.SaveChangesAsync();
             }
+            var requiredArticles = new[]
+            {
+                new SupportKnowledgeBase
+                {
+                    Category = "Appointment",
+                    Title = "How to Book Appointment",
+                    Content = "1. Open MedLink App or Web Portal -> Doctors.\n2. Filter by Specialty, City, or Availability.\n3. Select Doctor, choose Video or Clinic Consultation, pick an available date & time slot.\n4. Confirm booking and complete payment via Stripe/Card or Wallet.\n5. Appointment confirmation & reminder will be sent via notification and email.",
+                    IsPublic = true
+                },
+                new SupportKnowledgeBase
+                {
+                    Category = "Technical",
+                    Title = "How to Join Video Consultation",
+                    Content = "1. Log in 5 minutes before your scheduled appointment time.\n2. Go to My Appointments -> Select Confirmed Appointment -> Click 'Join Consultation'.\n3. Allow Camera and Microphone permissions in your browser/app.\n4. If video fails: check internet speed, refresh browser, or test audio/video permissions. Contact Support if doctor hasn't joined after 5 minutes.",
+                    IsPublic = true
+                },
+                new SupportKnowledgeBase
+                {
+                    Category = "Medical",
+                    Title = "How to Download Prescription",
+                    Content = "1. Go to Patient Dashboard -> Prescriptions (or Appointment History).\n2. Open the completed consultation.\n3. Click 'Download PDF' or 'View Digital Prescription'.\n4. You can also directly click 'Order Medicines' from the prescription.",
+                    IsPublic = true
+                },
+                new SupportKnowledgeBase
+                {
+                    Category = "Order",
+                    Title = "How to Order Medicine",
+                    Content = "1. Open Pharmacy from the MedLink menu.\n2. Upload your prescription or select medicines from your digital prescription.\n3. Confirm delivery address and phone number.\n4. Choose payment method (Card/Stripe or Cash on Delivery) and place order.\n5. Track live rider delivery in Orders.",
+                    IsPublic = true
+                },
+                new SupportKnowledgeBase
+                {
+                    Category = "Lab",
+                    Title = "How to Book Lab Test",
+                    Content = "1. Go to Lab & Diagnostics -> Browse Tests or Packages.\n2. Select a certified laboratory and choose Home Sample Collection or Lab Visit.\n3. Pick date/time slot and complete payment.\n4. Digital lab reports will appear in your Health Records once processed.",
+                    IsPublic = true
+                },
+                new SupportKnowledgeBase
+                {
+                    Category = "Account",
+                    Title = "How to Reset Password",
+                    Content = "1. Click 'Forgot Password' on the Login screen.\n2. Enter your registered email address.\n3. Open the reset link sent to your email (check Spam/Junk if not in Inbox).\n4. Set a strong new password (8+ chars, uppercase, number, symbol) and log in.",
+                    IsPublic = true
+                },
+                new SupportKnowledgeBase
+                {
+                    Category = "Payment",
+                    Title = "Refund Policy",
+                    Content = "1. Full refund if Doctor cancels or fails to join within 15 minutes of scheduled time.\n2. Full refund if Patient cancels at least 2 hours before appointment.\n3. Duplicate or failed-but-charged transactions are refunded within 3-5 business days after Admin verification.\n4. Note: All refund requests submitted by Customer Care require Admin approval.",
+                    IsPublic = true
+                },
+                new SupportKnowledgeBase
+                {
+                    Category = "FAQ",
+                    Title = "Frequently Asked Questions",
+                    Content = "Q: Can I reschedule my appointment?\nA: Yes, up to 1 hour before the slot via My Appointments or by contacting Customer Care.\n\nQ: Are my medical records private?\nA: Yes, medical records are encrypted and only visible to your treating doctor and authorized personnel.\n\nQ: What if I have a medical emergency?\nA: Use the Emergency / Triage button or call local emergency services (1122 / 115) immediately.",
+                    IsPublic = true
+                }
+            };
+
+            foreach (var art in requiredArticles)
+            {
+                if (!await context.SupportKnowledgeBase.AnyAsync(k => k.Title == art.Title))
+                {
+                    art.CreatedAt = DateTime.UtcNow;
+                    art.UpdatedAt = DateTime.UtcNow;
+                    context.SupportKnowledgeBase.Add(art);
+                }
+            }
+            await context.SaveChangesAsync();
         }
     }
 }

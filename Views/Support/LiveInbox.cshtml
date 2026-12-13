@@ -1,0 +1,218 @@
+@{
+    Layout = "~/Views/Shared/_SupportAgentLayout.cshtml";
+    ViewData["Title"] = "Live Support Inbox";
+    var conversations = ViewBag.Conversations as List<MedLinkPortal.Models.SupportTicket> ?? new();
+    var active = ViewBag.ActiveTicket as MedLinkPortal.Models.SupportTicket;
+    var filter = (string)(ViewBag.Filter ?? "open");
+    var agents = ViewBag.Agents as IList<MedLinkPortal.Areas.Identity.Pages.Account.ApplicationUser> ?? new List<MedLinkPortal.Areas.Identity.Pages.Account.ApplicationUser>();
+    var kbArticles = ViewBag.AllKbArticles as List<MedLinkPortal.Models.SupportKnowledgeBase> ?? new();
+}
+
+<div class="space-y-4">
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs text-emerald-800">@TempData["SuccessMessage"]</div>
+    }
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-xs text-red-800">@TempData["ErrorMessage"]</div>
+    }
+
+    <div class="bg-white border border-slate-200 rounded-xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-h-[75vh]">
+        <!-- Left Pane: Conversations List -->
+        <div class="lg:col-span-4 border-r border-slate-200 flex flex-col">
+            <div class="p-3.5 border-b border-slate-200 flex items-center justify-between gap-2">
+                <h2 class="text-sm font-bold text-slate-900">Support Inbox</h2>
+                <div class="flex gap-1">
+                    <a href="@Url.Action("LiveInbox", new { filter = "open" })" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold @(filter == "open" ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-600")">Open</a>
+                    <a href="@Url.Action("LiveInbox", new { filter = "my" })" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold @(filter == "my" ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-600")">Mine</a>
+                    <a href="@Url.Action("LiveInbox", new { filter = "closed" })" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold @(filter == "closed" ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-600")">Closed</a>
+                </div>
+            </div>
+            <div class="divide-y divide-slate-100 overflow-y-auto flex-1 max-h-[70vh]">
+                @if (!conversations.Any())
+                {
+                    <div class="p-8 text-center text-xs text-slate-400">No conversations in this view.</div>
+                }
+                @foreach (var c in conversations)
+                {
+                    var isSel = active != null && active.Id == c.Id;
+                    <a href="@Url.Action("LiveInbox", new { ticketId = c.Id, filter })"
+                       class="block p-3.5 hover:bg-slate-50 transition-colors @(isSel ? "bg-blue-50/70 border-l-4 border-blue-600" : "")">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="font-mono text-[11px] font-bold text-slate-700">@c.TicketNumber</span>
+                            <span class="px-2 py-0.5 rounded text-[10px] font-semibold @(c.Priority == "Urgent" ? "bg-red-100 text-red-700" : c.Priority == "High" ? "bg-amber-100 text-amber-700" : "bg-slate-100 text-slate-600")">@c.Priority</span>
+                        </div>
+                        <p class="text-xs font-semibold text-slate-900 mt-1 truncate">@c.Subject</p>
+                        <div class="flex items-center justify-between mt-1 text-[11px] text-slate-500">
+                            <span class="truncate">@(c.SubmittedByUser?.FullName ?? c.SubmittedByUser?.Email ?? "Patient")</span>
+                            <span class="font-medium">@c.Status</span>
+                        </div>
+                    </a>
+                }
+            </div>
+        </div>
+
+        <!-- Right Pane: Active Conversation + Actions -->
+        <div class="lg:col-span-8 flex flex-col">
+            @if (active == null)
+            {
+                <div class="flex-1 flex items-center justify-center p-10 text-center text-xs text-slate-400">
+                    Select a conversation from the left to start live support.
+                </div>
+            }
+            else
+            {
+                <!-- Chat Header -->
+                <div class="p-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 bg-slate-50/60">
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="font-mono text-xs font-bold text-blue-700">@active.TicketNumber</span>
+                            <span class="px-2 py-0.5 rounded bg-slate-200 text-[10px] font-semibold text-slate-800">@active.Status</span>
+                            <span class="px-2 py-0.5 rounded bg-slate-100 text-[10px] font-semibold text-slate-600">@active.Category</span>
+                        </div>
+                        <h3 class="text-sm font-bold text-slate-900 mt-0.5">@active.Subject</h3>
+                        <p class="text-[11px] text-slate-500">
+                            Patient: <a href="@Url.Action("PatientProfile", "Support", new { id = active.SubmittedByUserId })" class="text-blue-600 font-semibold hover:underline">@(active.SubmittedByUser?.FullName ?? active.SubmittedByUser?.Email)</a>
+                            &middot; Assigned: @(active.AssignedToAgent?.FullName ?? "Unassigned")
+                        </p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <!-- Transfer Chat -->
+                        <form asp-action="TransferTicket" method="post" class="flex items-center gap-1">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="ticketId" value="@active.Id" />
+                            <input type="hidden" name="redirectTo" value="LiveInbox" />
+                            <select name="toAgentId" class="px-2 py-1.5 rounded-lg border border-slate-200 text-xs bg-white">
+                                <option value="">Transfer to Agent...</option>
+                                @foreach (var ag in agents)
+                                {
+                                    <option value="@ag.Id">@ag.FullName</option>
+                                }
+                            </select>
+                            <button type="submit" class="px-2.5 py-1.5 rounded-lg bg-slate-800 text-white text-xs font-semibold">Transfer</button>
+                        </form>
+
+                        <!-- Close Conversation -->
+                        @if (active.Status != "Closed")
+                        {
+                            <form asp-action="UpdateStatus" method="post">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="ticketId" value="@active.Id" />
+                                <input type="hidden" name="status" value="Closed" />
+                                <button type="submit" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700">Close Chat</button>
+                            </form>
+                        }
+                        <a href="@Url.Action("Ticket", "Support", new { id = active.Id })" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700">Full Ticket</a>
+                    </div>
+                </div>
+
+                <!-- Diagnostic Checklist Helper (e.g. Consultation Join Issue) -->
+                <details class="px-4 py-2 bg-blue-50/60 border-b border-blue-100 text-xs">
+                    <summary class="font-semibold text-blue-900 cursor-pointer"><i class="fas fa-stethoscope mr-1.5"></i>Consultation &amp; Technical Diagnostic Checklist (5 Steps)</summary>
+                    <div class="mt-2 grid grid-cols-1 sm:grid-cols-5 gap-2 text-[11px] text-blue-800 pb-1">
+                        <a href="@Url.Action("PatientProfile", "Support", new { id = active.SubmittedByUserId })" class="p-2 rounded bg-white border border-blue-200 hover:bg-blue-50">1. Check Patient Account</a>
+                        <a href="@Url.Action("Appointments", "Support", new { q = active.SubmittedByUser?.Email })" class="p-2 rounded bg-white border border-blue-200 hover:bg-blue-50">2. Verify Appointment</a>
+                        <a href="@Url.Action("Doctors", "Support")" class="p-2 rounded bg-white border border-blue-200 hover:bg-blue-50">3. Check Doctor / Room</a>
+                        <div class="p-2 rounded bg-white border border-blue-200">4. Identify Tech Issue</div>
+                        <div class="p-2 rounded bg-white border border-blue-200">5. Send KB Solution Below</div>
+                    </div>
+                </details>
+
+                <!-- Messages Thread -->
+                <div id="inboxMessages" class="flex-1 p-4 space-y-3 overflow-y-auto max-h-[42vh] bg-slate-50/30">
+                    @foreach (var r in active.Replies.OrderBy(x => x.CreatedAt))
+                    {
+                        var isAgent = r.SenderRole == "Agent" || r.SenderRole == "Admin";
+                        var isSys = r.SenderRole == "System";
+                        if (isSys)
+                        {
+                            <div class="text-center text-[11px] text-slate-400 py-1">
+                                <span class="px-2.5 py-0.5 rounded-full bg-slate-100">@r.Message &middot; @r.CreatedAt.ToString("HH:mm")</span>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="flex @(isAgent ? "justify-end" : "justify-start")">
+                                <div class="max-w-[78%] rounded-xl px-3.5 py-2.5 text-xs @(r.IsInternal ? "bg-amber-50 border border-amber-200 text-amber-900" : isAgent ? "bg-slate-900 text-white" : "bg-white border border-slate-200 text-slate-800")">
+                                    <div class="flex items-center justify-between gap-3 mb-1 text-[10px] opacity-75">
+                                        <span class="font-semibold">@(r.IsInternal ? "INTERNAL NOTE" : r.Sender?.FullName ?? r.SenderRole)</span>
+                                        <span>@r.CreatedAt.ToString("MMM dd, HH:mm")</span>
+                                    </div>
+                                    <p class="whitespace-pre-line">@r.Message</p>
+                                    @if (!string.IsNullOrEmpty(r.AttachmentUrl))
+                                    {
+                                        <div class="mt-2">
+                                            @if (r.AttachmentType == "Image")
+                                            {
+                                                <a href="@r.AttachmentUrl" target="_blank"><img src="@r.AttachmentUrl" alt="Attachment" class="max-h-40 rounded-lg border border-slate-200" /></a>
+                                            }
+                                            else
+                                            {
+                                                <a href="@r.AttachmentUrl" target="_blank" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-blue-100 text-blue-800 font-semibold"><i class="fas fa-file-alt"></i> Download Document</a>
+                                            }
+                                        </div>
+                                    }
+                                </div>
+                            </div>
+                        }
+                    }
+                </div>
+
+                <!-- Reply + Image/Document Upload + KB Quick Insert -->
+                <div class="p-4 border-t border-slate-200 bg-white space-y-2.5">
+                    <form asp-action="SendKbReply" method="post" class="flex items-center gap-2">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="ticketId" value="@active.Id" />
+                        <input type="hidden" name="redirectTo" value="LiveInbox" />
+                        <select name="kbId" class="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs bg-slate-50">
+                            <option value="">Quick-Send Predefined KB Answer...</option>
+                            @foreach (var k in kbArticles)
+                            {
+                                <option value="@k.Id">[@k.Category] @k.Title</option>
+                            }
+                        </select>
+                        <button type="submit" class="px-3 py-1.5 rounded-lg bg-blue-50 text-blue-700 border border-blue-200 text-xs font-semibold hover:bg-blue-100">Send KB Answer</button>
+                    </form>
+
+                    <form asp-action="Reply" method="post" enctype="multipart/form-data" class="space-y-2">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="ticketId" value="@active.Id" />
+                        <input type="hidden" name="redirectTo" value="LiveInbox" />
+                        <textarea name="message" rows="2" placeholder="Type a message or internal note..." class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs outline-none focus:border-slate-900"></textarea>
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex items-center gap-3">
+                                <label class="inline-flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer">
+                                    <input type="checkbox" name="isInternal" value="true" class="rounded border-slate-300" />
+                                    <span class="font-semibold text-amber-700">Internal Note</span>
+                                </label>
+                                <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-slate-200 text-xs text-slate-600 hover:bg-slate-50 cursor-pointer">
+                                    <i class="fas fa-paperclip"></i>
+                                    <span>Attach Image / Document</span>
+                                    <input type="file" name="attachment" accept=".jpg,.jpeg,.png,.gif,.webp,.pdf,.doc,.docx,.txt,.csv" class="hidden" onchange="document.getElementById('fileNameLbl').textContent = this.files[0]?.name || ''" />
+                                </label>
+                                <span id="fileNameLbl" class="text-[11px] text-blue-600 font-medium"></span>
+                            </div>
+                            <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800">
+                                <i class="fas fa-paper-plane mr-1.5"></i>Send
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/7.0.5/signalr.min.js"></script>
+    <script>
+        const activeId = @(active?.Id ?? 0);
+        if (activeId > 0) {
+            const conn = new signalR.HubConnectionBuilder().withUrl('/supportHub').withAutomaticReconnect().build();
+            conn.start().then(() => conn.invoke('JoinTicketRoom', activeId)).catch(() => {});
+            conn.on('ReceiveTicketReply', () => window.location.reload());
+        }
+    </script>
+}
+

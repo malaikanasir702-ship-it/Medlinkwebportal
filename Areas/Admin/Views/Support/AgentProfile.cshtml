@@ -65,6 +65,9 @@
                     <label class="block font-semibold text-slate-600 mb-1">Max Refund Limit (PKR)</label>
                     <input type="number" name="maxRefundLimit" value="@perm.MaxRefundLimit.ToString("0")" class="w-full rounded-lg border border-slate-200 px-3 py-1.5 tabular-nums" />
                 </div>
+                <label class="flex items-center justify-between py-1"><span>Manage Appointments</span><input type="checkbox" name="canManageAppointments" value="true" @(perm.CanManageAppointments ? "checked" : "") /></label>
+                <label class="flex items-center justify-between py-1"><span>View Payments</span><input type="checkbox" name="canViewPayments" value="true" @(perm.CanViewPayments ? "checked" : "") /></label>
+                <label class="flex items-center justify-between py-1 text-red-700 font-semibold"><span>View Sensitive Medical Info</span><input type="checkbox" name="canViewSensitiveMedicalInfo" value="true" @(perm.CanViewSensitiveMedicalInfo ? "checked" : "") /></label>
                 <label class="flex items-center justify-between py-1 text-red-700"><span>Cancel Orders</span><input type="checkbox" name="canCancelOrders" value="true" @(perm.CanCancelOrders ? "checked" : "") /></label>
                 <label class="flex items-center justify-between py-1 text-red-700"><span>Suspend Accounts</span><input type="checkbox" name="canSuspendAccounts" value="true" @(perm.CanSuspendAccounts ? "checked" : "") /></label>
                 <label class="flex items-center justify-between py-1 text-red-700"><span>Unlock Accounts</span><input type="checkbox" name="canUnlockAccounts" value="true" @(perm.CanUnlockAccounts ? "checked" : "") /></label>

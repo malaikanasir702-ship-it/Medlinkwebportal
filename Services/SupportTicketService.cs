@@ -168,12 +168,17 @@ namespace MedLinkPortal.Services
             string senderRole,
             string message,
             bool isInternal = false,
-            string? attachmentUrl = null)
+            string? attachmentUrl = null,
+            string? attachmentType = null)
         {
             var ticket = await _context.SupportTickets.FindAsync(ticketId)
                 ?? throw new InvalidOperationException("Ticket not found.");
 
             var now = DateTime.UtcNow;
+            var resolvedAttachmentType = !string.IsNullOrEmpty(attachmentType)
+                ? attachmentType
+                : (string.IsNullOrEmpty(attachmentUrl) ? null : "Image");
+
             var reply = new SupportTicketReply
             {
                 TicketId = ticketId,
@@ -182,7 +187,7 @@ namespace MedLinkPortal.Services
                 Message = message,
                 IsInternal = isInternal,
                 AttachmentUrl = attachmentUrl,
-                AttachmentType = string.IsNullOrEmpty(attachmentUrl) ? null : "Image",
+                AttachmentType = resolvedAttachmentType,
                 CreatedAt = now
             };
 
@@ -331,6 +336,51 @@ namespace MedLinkPortal.Services
                 ticket.SubmittedByUserId);
 
             await _alertService.EvaluateEscalationSpikeAsync(actorId, ticketId);
+        }
+
+        public async Task TransferTicketAsync(int ticketId, string fromAgentId, string toAgentId, string reason)
+        {
+            var ticket = await _context.SupportTickets.FindAsync(ticketId)
+                ?? throw new InvalidOperationException("Ticket not found.");
+
+            var oldAgent = ticket.AssignedToAgentId;
+            ticket.AssignedToAgentId = toAgentId;
+            ticket.UpdatedAt = DateTime.UtcNow;
+
+            _context.SupportTicketReplies.Add(new SupportTicketReply
+            {
+                TicketId = ticketId,
+                SenderId = fromAgentId,
+                SenderRole = "System",
+                Message = $"Ticket transferred to another agent. Reason: {reason}",
+                IsInternal = true,
+                CreatedAt = DateTime.UtcNow
+            });
+
+            await _context.SaveChangesAsync();
+
+            await _auditService.LogAsync(
+                fromAgentId,
+                "TICKET_TRANSFERRED",
+                $"Ticket {ticket.TicketNumber} transferred to {toAgentId}: {reason}",
+                ticketId,
+                ticket.SubmittedByUserId,
+                oldAgent,
+                toAgentId);
+
+            try
+            {
+                await _hubContext.Clients.Group($"Agent_{toAgentId}").SendAsync("NewSupportTicket", new
+                {
+                    ticket.Id,
+                    ticket.TicketNumber,
+                    ticket.Subject,
+                    ticket.Priority,
+                    ticket.Category,
+                    ticket.UserRole
+                });
+            }
+            catch { }
         }
 
         public async Task<(bool Success, string Message)> InitiateRefundAsync(int ticketId, string agentId, decimal amount, string reason, int? orderId, int? appointmentId)

@@ -1,0 +1,110 @@
+@{
+    Layout = "~/Views/Shared/_SupportAgentLayout.cshtml";
+    ViewData["Title"] = "Emergency Support";
+    var triages = ViewBag.Triages as List<MedLinkPortal.Models.TriageRequest> ?? new();
+    var emergencyTickets = ViewBag.EmergencyTickets as List<MedLinkPortal.Models.SupportTicket> ?? new();
+    var familyLinks = ViewBag.FamilyLinks as List<MedLinkPortal.Models.FamilyLink> ?? new();
+    var consents = ViewBag.Consents as List<MedLinkPortal.Models.ConsentRecord> ?? new();
+}
+
+<div class="space-y-5">
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-800">@TempData["SuccessMessage"]</div>
+    }
+
+    <!-- Emergency Protocol & Local Services Banner -->
+    <div class="bg-red-950 text-white rounded-xl p-5 space-y-3">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div>
+                <p class="text-[11px] font-bold uppercase tracking-widest text-red-300">CRITICAL MEDICAL EMERGENCY QUEUE &middot; ISOLATED FROM NORMAL SUPPORT</p>
+                <h1 class="text-xl font-bold mt-0.5">Emergency Support &amp; Escalation Center</h1>
+            </div>
+            <div class="flex flex-wrap gap-2 text-xs font-bold">
+                <span class="px-3 py-1.5 rounded-lg bg-red-600">Rescue: 1122</span>
+                <span class="px-3 py-1.5 rounded-lg bg-red-700">Edhi Ambulance: 115</span>
+                <span class="px-3 py-1.5 rounded-lg bg-red-800">Police: 15</span>
+            </div>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-3 text-xs bg-red-900/60 rounded-xl p-3.5 border border-red-800">
+            <div><strong>1. Immediate Triage:</strong> Never place critical emergencies in normal ticket queues.</div>
+            <div><strong>2. Verify &amp; Locate:</strong> Confirm patient phone, emergency contact, and consented location.</div>
+            <div><strong>3. Dispatch / Advise:</strong> Instruct caller to dial 1122 / 115 or visit nearest ER for life-threatening symptoms.</div>
+            <div><strong>4. Escalate:</strong> Click "Escalate to Emergency Team" to alert On-Call Doctors &amp; Admin immediately.</div>
+        </div>
+    </div>
+
+    <!-- Emergency Triage Requests -->
+    <div class="bg-white border border-slate-200 rounded-xl overflow-hidden">
+        <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
+            <h2 class="text-sm font-bold text-slate-900">Live Triage &amp; Emergency Requests</h2>
+            <span class="px-2.5 py-0.5 rounded-full bg-red-100 text-red-700 text-xs font-bold">@triages.Count records</span>
+        </div>
+        <div class="divide-y divide-slate-200 text-xs">
+            @if (!triages.Any())
+            {
+                <div class="p-8 text-center text-slate-400">No emergency triage requests at this moment.</div>
+            }
+            @foreach (var tr in triages)
+            {
+                var hasConsent = consents.Any(c => c.PatientUserId == tr.PatientUserId);
+                var emergContact = familyLinks.FirstOrDefault(f => f.RequesterId == tr.PatientUserId);
+                <div class="p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                    <div class="space-y-1">
+                        <div class="flex items-center gap-2">
+                            <span class="px-2 py-0.5 rounded bg-red-100 text-red-800 font-bold text-[10px]">Intensity @tr.Intensity/10 &middot; @tr.Priority</span>
+                            <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-semibold text-[10px]">Status: @tr.Status</span>
+                            <span class="text-slate-400">@tr.CreatedAt.ToString("MMM dd, HH:mm") UTC</span>
+                        </div>
+                        <p class="font-bold text-slate-900 text-sm">@(tr.Patient?.FullName ?? tr.PatientUserId) &middot; <span class="font-normal text-slate-600">@tr.Specialty</span></p>
+                        <p class="text-slate-700"><strong>Symptoms:</strong> @tr.Symptoms (@tr.Duration)</p>
+                        <div class="flex flex-wrap gap-4 text-[11px] text-slate-600 pt-1">
+                            <span><i class="fas fa-phone mr-1 text-slate-400"></i><strong>Contact:</strong> @(tr.Patient?.PhoneNumber ?? tr.Patient?.Email ?? "N/A")</span>
+                            <span>
+                                <i class="fas fa-map-marker-alt mr-1 text-slate-400"></i><strong>Location:</strong>
+                                @if (hasConsent)
+                                {
+                                    @($"{tr.Patient?.ResidentialAddress}, {tr.Patient?.City}, {tr.Patient?.Province}")
+                                }
+                                else
+                                {
+                                    <span class="text-amber-700">City: @(tr.Patient?.City ?? "N/A") (Full address requires consent)</span>
+                                }
+                            </span>
+                            <span>
+                                <i class="fas fa-user-friends mr-1 text-slate-400"></i><strong>Emergency Contact:</strong>
+                                @(emergContact != null ? $"{emergContact.MemberUser?.FullName ?? emergContact.MemberId} ({emergContact.Relationship})" : "Not linked")
+                            </span>
+                        </div>
+                    </div>
+                    <form asp-action="EscalateEmergency" method="post" class="flex items-center gap-2 shrink-0">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="triageId" value="@tr.Id" />
+                        <input type="text" name="notes" required placeholder="Escalation note..." class="px-3 py-1.5 rounded-lg border border-slate-200 text-xs w-44" />
+                        <button type="submit" class="px-3.5 py-2 rounded-lg bg-red-600 text-white font-semibold hover:bg-red-700">Escalate to ER Team</button>
+                    </form>
+                </div>
+            }
+        </div>
+    </div>
+
+    <!-- Urgent / Emergency Support Tickets -->
+    <div class="bg-white border border-slate-200 rounded-xl overflow-hidden">
+        <div class="px-5 py-3.5 border-b border-slate-200">
+            <h2 class="text-sm font-bold text-slate-900">Emergency &amp; Urgent Support Tickets</h2>
+        </div>
+        <div class="divide-y divide-slate-200 text-xs">
+            @foreach (var t in emergencyTickets)
+            {
+                <div class="p-4 flex items-center justify-between gap-3">
+                    <div>
+                        <p class="font-bold text-slate-900">@t.TicketNumber &mdash; @t.Subject</p>
+                        <p class="text-slate-500">@(t.SubmittedByUser?.FullName ?? t.SubmittedByUser?.Email) &middot; @(t.SubmittedByUser?.PhoneNumber ?? "No phone") &middot; Status: @t.Status</p>
+                    </div>
+                    <a href="@Url.Action("Ticket", "Support", new { id = t.Id })" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white font-semibold">Open</a>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+

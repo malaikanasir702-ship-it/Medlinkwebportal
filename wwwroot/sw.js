@@ -2,6 +2,7 @@ const CACHE_NAME = 'medlink-v2';
 const OFFLINE_URL = '/offline.html';
 
 // Files to pre-cache so the offline page works without any network
+// NOTE: offline.html uses zero external CDN dependencies — all CSS is inline.
 const STATIC_ASSETS = [
     OFFLINE_URL,
     '/images/medlink-logo.png',

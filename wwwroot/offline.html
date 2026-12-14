@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>No Internet — MedLink</title>
+    <link rel="icon" type="image/png" href="/images/medlink-logo.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&display=swap" rel="stylesheet" />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'Bricolage Grotesque', system-ui, -apple-system, sans-serif;
+            background: linear-gradient(180deg, #7BB2E8 0%, #B2D3F2 38%, #E5EFFB 72%, #EEF4FC 100%);
+        }
+        .cloud-puff {
+            background: radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.55) 0%, rgba(255, 255, 255, 0) 70%);
+            filter: blur(22px);
+        }
+        .num-offline {
+            font-size: clamp(5rem, 18vw, 13rem);
+            line-height: 0.88;
+            letter-spacing: -0.04em;
+        }
+        .mascot-img {
+            height: clamp(190px, 34vw, 350px);
+            filter: drop-shadow(0 18px 24px rgba(15, 23, 42, 0.16));
+        }
+        @keyframes pulse-ring {
+            0%   { transform: scale(1);   opacity: 0.6; }
+            100% { transform: scale(1.9); opacity: 0;   }
+        }
+        .pulse-ring {
+            animation: pulse-ring 1.8s ease-out infinite;
+        }
+        @keyframes bounce-btn {
+            0%, 100% { transform: translateY(0); }
+            50%       { transform: translateY(-3px); }
+        }
+        .retry-btn:hover { animation: bounce-btn 0.5s ease infinite; }
+
+        /* WiFi signal bars animation */
+        .bar { animation: bar-blink 1.6s ease-in-out infinite; }
+        .bar:nth-child(1) { animation-delay: 0s; }
+        .bar:nth-child(2) { animation-delay: 0.2s; }
+        .bar:nth-child(3) { animation-delay: 0.4s; }
+        @keyframes bar-blink {
+            0%, 100% { opacity: 0.2; }
+            50%       { opacity: 1;   }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between overflow-x-hidden relative text-slate-900">
+
+    <!-- Soft Background Clouds -->
+    <div class="pointer-events-none fixed inset-0 overflow-hidden -z-0">
+        <div class="cloud-puff absolute top-[18%] left-[8%] w-72 h-44 rounded-full"></div>
+        <div class="cloud-puff absolute top-[12%] right-[10%] w-80 h-48 rounded-full"></div>
+        <div class="cloud-puff absolute top-[32%] left-[35%] w-96 h-52 rounded-full"></div>
+    </div>
+
+    <!-- Top Navigation -->
+    <header class="relative z-10 w-full max-w-7xl mx-auto px-6 sm:px-10 pt-6 flex items-center justify-between">
+        <a href="/" class="inline-flex items-center gap-2.5 text-white hover:opacity-90 transition-opacity">
+            <img src="/images/medlink-logo.png" alt="MedLink" class="w-8 h-8 rounded-lg object-cover bg-white p-0.5" />
+            <span class="text-lg font-bold tracking-tight">MedLink</span>
+        </a>
+        <a href="/Identity/Account/Login"
+           class="px-4 py-2 bg-white hover:bg-slate-50 text-slate-900 text-xs sm:text-sm font-semibold rounded-xl border border-slate-200/80 shadow-sm transition-colors">
+            Log In
+        </a>
+    </header>
+
+    <!-- Center: Big Text + Mascot -->
+    <main class="relative z-10 flex-1 flex flex-col items-center justify-center px-4 py-8 text-center">
+
+        <!-- Animated WiFi-off icon badge -->
+        <div class="relative mx-auto mb-6 w-20 h-20 flex items-center justify-center">
+            <!-- Pulse rings -->
+            <span class="pulse-ring absolute inset-0 rounded-full border-2 border-white/60"></span>
+            <span class="pulse-ring absolute inset-0 rounded-full border-2 border-white/40" style="animation-delay:0.5s"></span>
+            <!-- Icon circle -->
+            <div class="relative w-20 h-20 rounded-full bg-white/30 backdrop-blur-sm border border-white/50 flex items-center justify-center shadow-lg">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-9 h-9 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6">
+                    <line x1="1" y1="1" x2="23" y2="23" />
+                    <path d="M16.72 11.06A10.94 10.94 0 0 1 19 12.55" />
+                    <path d="M5 12.55a10.94 10.94 0 0 1 5.17-2.39" />
+                    <path d="M10.71 5.05A16 16 0 0 1 22.56 9" />
+                    <path d="M1.42 9a15.91 15.91 0 0 1 4.7-2.88" />
+                    <path d="M8.53 16.11a6 6 0 0 1 6.95 0" />
+                    <circle cx="12" cy="20" r="1" />
+                </svg>
+            </div>
+        </div>
+
+        <!-- Big backdrop text + mascot -->
+        <div class="relative flex items-center justify-center w-full max-w-4xl mx-auto mb-6 sm:mb-8">
+            <div class="num-offline font-extrabold text-white/95 select-none flex items-center justify-center gap-1 sm:gap-4">
+                <span>N</span>
+                <span class="opacity-95">O</span>
+                <span class="opacity-80 text-[0.7em]">/</span>
+                <span>N</span>
+                <span class="opacity-95">E</span>
+                <span>T</span>
+            </div>
+            <!-- Mascot centered over text -->
+            <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
+                <img src="/images/Worried%20Blue%20Monster%20Doctor.png"
+                     alt="Worried Blue Monster Doctor"
+                     class="mascot-img w-auto object-contain select-none" />
+            </div>
+        </div>
+
+        <h1 class="text-2xl sm:text-4xl font-bold text-[#1E293B] tracking-tight">
+            Internet connection lost
+        </h1>
+        <p class="text-sm sm:text-base text-slate-500 mt-2 font-normal max-w-xs mx-auto">
+            Check your Wi-Fi or mobile data, then try again.
+        </p>
+
+        <!-- Status indicator with animated bars -->
+        <div class="mt-5 inline-flex items-center gap-2 px-4 py-2 bg-white/50 backdrop-blur-sm rounded-full border border-white/60">
+            <div class="flex items-end gap-0.5 h-4">
+                <span class="bar w-1 h-1.5 bg-slate-400 rounded-sm"></span>
+                <span class="bar w-1 h-2.5 bg-slate-400 rounded-sm"></span>
+                <span class="bar w-1 h-4 bg-slate-400 rounded-sm"></span>
+            </div>
+            <span id="statusText" class="text-xs font-semibold text-slate-500">Waiting for connection…</span>
+        </div>
+
+        <!-- Retry button -->
+        <div class="mt-7">
+            <button onclick="retryConnection()"
+                    class="retry-btn inline-flex items-center gap-2 px-5 py-2.5 bg-white hover:bg-slate-50 text-slate-900 text-sm font-semibold rounded-xl border border-slate-200/90 shadow-sm transition-all active:scale-95 cursor-pointer">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-slate-600">
+                    <polyline points="23 4 23 10 17 10"/>
+                    <polyline points="1 20 1 14 7 14"/>
+                    <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
+                </svg>
+                <span>Try Again</span>
+            </button>
+        </div>
+
+    </main>
+
+    <div class="h-8"></div>
+
+    <script>
+        // Auto-detect when connection returns and reload
+        function retryConnection() {
+            const btn = document.querySelector('.retry-btn');
+            btn.innerHTML = `
+                <svg class="w-4 h-4 animate-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10" stroke-opacity="0.3"/>
+                    <path d="M12 2a10 10 0 0 1 10 10"/>
+                </svg>
+                <span>Checking…</span>`;
+            btn.disabled = true;
+
+            setTimeout(() => {
+                window.location.reload();
+            }, 800);
+        }
+
+        // Auto-reload when browser detects connection restored
+        window.addEventListener('online', () => {
+            document.getElementById('statusText').textContent = 'Connection restored! Reloading…';
+            setTimeout(() => window.location.reload(), 1000);
+        });
+
+        // Update status text when confirmed offline
+        window.addEventListener('offline', () => {
+            document.getElementById('statusText').textContent = 'You are offline';
+        });
+
+        // Initial check
+        if (!navigator.onLine) {
+            document.getElementById('statusText').textContent = 'You are offline';
+        }
+    </script>
+
+</body>
+</html>

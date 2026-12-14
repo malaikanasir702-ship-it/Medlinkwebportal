@@ -21,19 +21,22 @@ namespace MedLinkPortal.Areas.Admin.Controllers
         private readonly SupportTicketService _ticketService;
         private readonly SupportAuditService _auditService;
         private readonly SupportReportService _reportService;
+        private readonly INotificationService _notificationService;
 
         public SupportController(
             ApplicationDbContext context,
             UserManager<ApplicationUser> userManager,
             SupportTicketService ticketService,
             SupportAuditService auditService,
-            SupportReportService reportService)
+            SupportReportService reportService,
+            INotificationService notificationService)
         {
             _context = context;
             _userManager = userManager;
             _ticketService = ticketService;
             _auditService = auditService;
             _reportService = reportService;
+            _notificationService = notificationService;
         }
 
         [HttpGet]
@@ -518,7 +521,59 @@ namespace MedLinkPortal.Areas.Admin.Controllers
             refund.Status = approve ? "Approved" : "Rejected";
             refund.ApprovedByAdminId = adminId;
             refund.ApprovedAt = DateTime.UtcNow;
+
+            if (approve)
+            {
+                if (refund.OrderId.HasValue)
+                {
+                    var order = await _context.PharmacyOrders.FindAsync(refund.OrderId.Value);
+                    if (order != null)
+                    {
+                        order.PaymentStatus = "Refunded";
+                        order.Status = PharmacyOrderStatus.Cancelled;
+                        order.UpdatedAt = DateTime.UtcNow;
+                    }
+                }
+
+                if (refund.AppointmentId.HasValue)
+                {
+                    var appt = await _context.Appointments.FindAsync(refund.AppointmentId.Value);
+                    if (appt != null && appt.Status != "Completed")
+                    {
+                        appt.Status = "Refunded";
+                        appt.Notes = $"{appt.Notes} [Refund #{refund.Id} approved by Admin]".Trim();
+                    }
+                }
+            }
+
+            if (refund.TicketId > 0)
+            {
+                _context.SupportTicketReplies.Add(new SupportTicketReply
+                {
+                    TicketId = refund.TicketId,
+                    SenderId = adminId,
+                    SenderRole = "System",
+                    Message = approve
+                        ? $"Admin approved refund #{refund.Id} for Rs. {refund.Amount:N0}."
+                        : $"Admin rejected refund request #{refund.Id} for Rs. {refund.Amount:N0}.",
+                    IsInternal = false,
+                    CreatedAt = DateTime.UtcNow
+                });
+            }
+
             await _context.SaveChangesAsync();
+
+            if (!string.IsNullOrEmpty(refund.UserId))
+            {
+                await _notificationService.CreateAndSendNotificationAsync(
+                    refund.UserId,
+                    approve ? "Refund Approved" : "Refund Request Update",
+                    approve
+                        ? $"Your refund request (#{refund.Id}) of Rs. {refund.Amount:N0} has been approved."
+                        : $"Your refund request (#{refund.Id}) of Rs. {refund.Amount:N0} was not approved. Please check your support ticket for details.",
+                    "credit-card",
+                    approve ? "emerald" : "amber");
+            }
 
             await _auditService.LogAsync(adminId, "REFUND_REVIEWED", $"Admin {(approve ? "approved" : "rejected")} refund #{refundId} (Rs. {refund.Amount:N0})", refund.TicketId, refund.UserId);
             TempData["SuccessMessage"] = $"Refund #{refundId} {(approve ? "approved" : "rejected")}.";

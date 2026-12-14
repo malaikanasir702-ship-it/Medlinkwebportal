@@ -494,6 +494,31 @@ namespace MedLinkPortal.Controllers
             return View(ticket);
         }
 
+        private async Task<(string? Url, string? Type, string? Error)> SaveSupportAttachmentAsync(IFormFile? attachment)
+        {
+            if (attachment == null || attachment.Length == 0)
+                return (null, null, null);
+
+            if (attachment.Length > 10 * 1024 * 1024)
+                return (null, null, "Attachment exceeds 10 MB limit.");
+
+            var ext = Path.GetExtension(attachment.FileName).ToLowerInvariant();
+            var imageExts = new[] { ".jpg", ".jpeg", ".png", ".gif", ".webp" };
+            var docExts = new[] { ".pdf", ".doc", ".docx", ".txt", ".csv" };
+            if (!imageExts.Contains(ext) && !docExts.Contains(ext))
+                return (null, null, "Unsupported file type. Allowed: JPG, PNG, GIF, WEBP, PDF, DOC, DOCX, TXT, CSV.");
+
+            var uploadsDir = Path.Combine(_env.WebRootPath, "uploads", "support");
+            Directory.CreateDirectory(uploadsDir);
+            var safeName = $"{Guid.NewGuid():N}{ext}";
+            var fullPath = Path.Combine(uploadsDir, safeName);
+            using (var stream = new FileStream(fullPath, FileMode.Create))
+            {
+                await attachment.CopyToAsync(stream);
+            }
+            return ($"/uploads/support/{safeName}", imageExts.Contains(ext) ? "Image" : "Document", null);
+        }
+
         [Authorize(Roles = "SupportAgent,Admin")]
         [HttpPost]
         [ValidateAntiForgeryToken]
@@ -516,35 +541,11 @@ namespace MedLinkPortal.Controllers
                 return RedirectToAction(redirectTo == "LiveInbox" ? nameof(LiveInbox) : nameof(Ticket), redirectTo == "LiveInbox" ? new { ticketId } : new { id = ticketId });
             }
 
-            string? attachmentUrl = null;
-            string? attachmentType = null;
-
-            if (attachment != null && attachment.Length > 0)
+            var (attachmentUrl, attachmentType, uploadErr) = await SaveSupportAttachmentAsync(attachment);
+            if (!string.IsNullOrEmpty(uploadErr))
             {
-                if (attachment.Length > 10 * 1024 * 1024)
-                {
-                    TempData["ErrorMessage"] = "Attachment exceeds 10 MB limit.";
-                    return RedirectToAction(redirectTo == "LiveInbox" ? nameof(LiveInbox) : nameof(Ticket), redirectTo == "LiveInbox" ? new { ticketId } : new { id = ticketId });
-                }
-                var ext = Path.GetExtension(attachment.FileName).ToLowerInvariant();
-                var imageExts = new[] { ".jpg", ".jpeg", ".png", ".gif", ".webp" };
-                var docExts = new[] { ".pdf", ".doc", ".docx", ".txt", ".csv" };
-                if (!imageExts.Contains(ext) && !docExts.Contains(ext))
-                {
-                    TempData["ErrorMessage"] = "Unsupported file type. Allowed: JPG, PNG, GIF, WEBP, PDF, DOC, DOCX, TXT, CSV.";
-                    return RedirectToAction(redirectTo == "LiveInbox" ? nameof(LiveInbox) : nameof(Ticket), redirectTo == "LiveInbox" ? new { ticketId } : new { id = ticketId });
-                }
-
-                var uploadsDir = Path.Combine(_env.WebRootPath, "uploads", "support");
-                Directory.CreateDirectory(uploadsDir);
-                var safeName = $"{Guid.NewGuid():N}{ext}";
-                var fullPath = Path.Combine(uploadsDir, safeName);
-                using (var stream = new FileStream(fullPath, FileMode.Create))
-                {
-                    await attachment.CopyToAsync(stream);
-                }
-                attachmentUrl = $"/uploads/support/{safeName}";
-                attachmentType = imageExts.Contains(ext) ? "Image" : "Document";
+                TempData["ErrorMessage"] = uploadErr;
+                return RedirectToAction(redirectTo == "LiveInbox" ? nameof(LiveInbox) : nameof(Ticket), redirectTo == "LiveInbox" ? new { ticketId } : new { id = ticketId });
             }
 
             var role = User.IsInRole("Admin") ? "Admin" : "Agent";
@@ -986,6 +987,25 @@ namespace MedLinkPortal.Controllers
             if (appt.Status == "Missed") appt.Status = "Confirmed";
             await _context.SaveChangesAsync();
 
+            if (!string.IsNullOrEmpty(appt.UserId))
+            {
+                await _notificationService.CreateAndSendNotificationAsync(
+                    appt.UserId,
+                    "Appointment Rescheduled",
+                    $"Your appointment #{appt.Id} with Dr. {appt.Doctor?.Name ?? "your doctor"} has been rescheduled to {newDate:MMM dd, yyyy} at {newTimeSlot}.",
+                    "calendar",
+                    "blue");
+            }
+            if (!string.IsNullOrEmpty(appt.Doctor?.UserId))
+            {
+                await _notificationService.CreateAndSendNotificationAsync(
+                    appt.Doctor.UserId,
+                    "Appointment Rescheduled by Support",
+                    $"Appointment #{appt.Id} for {appt.PatientName} was rescheduled to {newDate:MMM dd, yyyy} at {newTimeSlot}.",
+                    "calendar",
+                    "blue");
+            }
+
             await _auditService.LogAsync(agentId, "APPOINTMENT_RESCHEDULED", $"Rescheduled Appointment #{appt.Id} ({reason})", null, appt.UserId, oldVal, $"{newDate:yyyy-MM-dd} {newTimeSlot}");
             TempData["SuccessMessage"] = $"Appointment #{appt.Id} rescheduled to {newDate:MMM dd, yyyy} at {newTimeSlot}.";
             return RedirectToAction(nameof(Appointments));
@@ -997,12 +1017,31 @@ namespace MedLinkPortal.Controllers
         public async Task<IActionResult> UpdateAppointmentStatus(int appointmentId, string status, string? reason)
         {
             var agentId = _userManager.GetUserId(User)!;
-            var appt = await _context.Appointments.FindAsync(appointmentId);
+            var appt = await _context.Appointments.Include(a => a.Doctor).FirstOrDefaultAsync(a => a.Id == appointmentId);
             if (appt == null) return NotFound();
 
             var oldStatus = appt.Status;
             appt.Status = status;
             await _context.SaveChangesAsync();
+
+            if (!string.IsNullOrEmpty(appt.UserId))
+            {
+                await _notificationService.CreateAndSendNotificationAsync(
+                    appt.UserId,
+                    $"Appointment {status}",
+                    $"Your appointment #{appt.Id} status has been updated to {status}.{(string.IsNullOrWhiteSpace(reason) ? "" : $" Note: {reason.Trim()}")}",
+                    "calendar",
+                    status == "Cancelled" ? "red" : "blue");
+            }
+            if (!string.IsNullOrEmpty(appt.Doctor?.UserId))
+            {
+                await _notificationService.CreateAndSendNotificationAsync(
+                    appt.Doctor.UserId,
+                    $"Appointment #{appt.Id} {status}",
+                    $"Appointment #{appt.Id} for {appt.PatientName} was marked as {status} by Support.",
+                    "calendar",
+                    status == "Cancelled" ? "red" : "blue");
+            }
 
             await _auditService.LogAsync(agentId, "APPOINTMENT_STATUS_CHANGED", $"Appointment #{appt.Id} status {oldStatus} -> {status}. {reason}", null, appt.UserId, oldStatus, status);
             TempData["SuccessMessage"] = $"Appointment #{appt.Id} marked as {status}.";
@@ -1040,6 +1079,22 @@ namespace MedLinkPortal.Controllers
             _context.Appointments.Add(appt);
             await _context.SaveChangesAsync();
 
+            await _notificationService.CreateAndSendNotificationAsync(
+                patient.Id,
+                "New Appointment Confirmed",
+                $"Support booked an appointment (#{appt.Id}) with Dr. {doctor.Name} for {appointmentDate:MMM dd, yyyy} at {timeSlot}.",
+                "calendar",
+                "emerald");
+            if (!string.IsNullOrEmpty(doctor.UserId))
+            {
+                await _notificationService.CreateAndSendNotificationAsync(
+                    doctor.UserId,
+                    "New Appointment Assigned",
+                    $"Support booked appointment #{appt.Id} for {patient.FullName} on {appointmentDate:MMM dd, yyyy} at {timeSlot}.",
+                    "calendar",
+                    "emerald");
+            }
+
             await _auditService.LogAsync(agentId, "APPOINTMENT_BOOKED", $"Booked Appointment #{appt.Id} for {patient.FullName} with Dr. {doctor.Name}", null, patient.Id);
             TempData["SuccessMessage"] = $"Appointment #{appt.Id} booked for {patient.FullName} with Dr. {doctor.Name}.";
             return RedirectToAction(nameof(Appointments));
@@ -1055,6 +1110,7 @@ namespace MedLinkPortal.Controllers
             if (appt == null) return NotFound();
 
             var oldDoc = appt.Doctor?.Name ?? "Unknown";
+            var oldDocUserId = appt.Doctor?.UserId;
             if (alternativeDoctorId.HasValue)
             {
                 var altDoc = await _context.Doctors.FindAsync(alternativeDoctorId.Value);
@@ -1063,6 +1119,35 @@ namespace MedLinkPortal.Controllers
                     appt.DoctorId = altDoc.Id;
                     appt.Notes = $"{appt.Notes} [Reassigned from {oldDoc} due to unavailability: {reason}]".Trim();
                     await _context.SaveChangesAsync();
+
+                    if (!string.IsNullOrEmpty(appt.UserId))
+                    {
+                        await _notificationService.CreateAndSendNotificationAsync(
+                            appt.UserId,
+                            "Doctor Reassigned",
+                            $"Your appointment #{appt.Id} ({appt.AppointmentDate:MMM dd, yyyy} at {appt.TimeSlot}) was reassigned from Dr. {oldDoc} to Dr. {altDoc.Name}.",
+                            "user-check",
+                            "blue");
+                    }
+                    if (!string.IsNullOrEmpty(altDoc.UserId))
+                    {
+                        await _notificationService.CreateAndSendNotificationAsync(
+                            altDoc.UserId,
+                            "New Reassigned Appointment",
+                            $"Appointment #{appt.Id} for {appt.PatientName} ({appt.AppointmentDate:MMM dd, yyyy} at {appt.TimeSlot}) has been reassigned to you.",
+                            "user-check",
+                            "blue");
+                    }
+                    if (!string.IsNullOrEmpty(oldDocUserId))
+                    {
+                        await _notificationService.CreateAndSendNotificationAsync(
+                            oldDocUserId,
+                            "Appointment Reassigned",
+                            $"Appointment #{appt.Id} for {appt.PatientName} was reassigned to Dr. {altDoc.Name}.",
+                            "info",
+                            "amber");
+                    }
+
                     await _auditService.LogAsync(agentId, "DOCTOR_REASSIGNED", $"Reassigned Appt #{appt.Id} from {oldDoc} to {altDoc.Name}: {reason}", null, appt.UserId);
                     TempData["SuccessMessage"] = $"Appointment #{appt.Id} reassigned to Dr. {altDoc.Name}.";
                     return RedirectToAction(nameof(Appointments));
@@ -1467,9 +1552,120 @@ namespace MedLinkPortal.Controllers
             return View(model);
         }
 
+        // ─────────────────────────────────────────────────────────────────────
+        // LAB & PHARMACY OPERATIONS: /Support/OrdersAndLabs
+        // ─────────────────────────────────────────────────────────────────────
+        [Authorize(Roles = "SupportAgent,Admin")]
+        [HttpGet]
+        public async Task<IActionResult> OrdersAndLabs(string? q = null, string tab = "orders")
+        {
+            var agentId = _userManager.GetUserId(User)!;
+            await TouchAgentSessionAsync(agentId);
+            await PopulateQueueViewBagAsync(agentId);
+
+            var orders = await _context.PharmacyOrders
+                .Include(o => o.Patient)
+                .OrderByDescending(o => o.CreatedAt)
+                .Take(80)
+                .ToListAsync();
+
+            var labs = await _context.LabBookings
+                .Include(b => b.Laboratory)
+                .Include(b => b.Patient)
+                .OrderByDescending(b => b.BookingDate)
+                .Take(80)
+                .ToListAsync();
+
+            if (!string.IsNullOrWhiteSpace(q))
+            {
+                var lower = q.Trim().ToLowerInvariant();
+                orders = orders.Where(o =>
+                    o.Id.ToString() == q.Trim() ||
+                    (o.Patient?.FullName?.ToLowerInvariant().Contains(lower) ?? false) ||
+                    o.PaymentStatus.ToLowerInvariant().Contains(lower) ||
+                    o.Status.ToString().ToLowerInvariant().Contains(lower)).ToList();
+
+                labs = labs.Where(b =>
+                    b.Id.ToString() == q.Trim() ||
+                    (b.Patient?.FullName?.ToLowerInvariant().Contains(lower) ?? false) ||
+                    (b.Laboratory?.Name?.ToLowerInvariant().Contains(lower) ?? false) ||
+                    b.Status.ToString().ToLowerInvariant().Contains(lower)).ToList();
+            }
+
+            ViewBag.Q = q;
+            ViewBag.Tab = tab;
+            ViewBag.Orders = orders;
+            ViewBag.LabBookings = labs;
+            return View();
+        }
+
+        [Authorize(Roles = "SupportAgent,Admin")]
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> SubmitTicket(string category, string? subCategory, string subject, string description, string? relatedEntityType, int? relatedEntityId)
+        public async Task<IActionResult> CancelPharmacyOrder(int orderId, string reason)
+        {
+            var agentId = _userManager.GetUserId(User)!;
+            var perm = await _ticketService.GetOrCreateAgentPermissionAsync(agentId);
+            if (!perm.CanCancelOrders && !User.IsInRole("Admin"))
+            {
+                TempData["ErrorMessage"] = "Permission denied: Order cancellation is disabled for your account.";
+                return RedirectToAction(nameof(OrdersAndLabs), new { tab = "orders" });
+            }
+
+            var order = await _context.PharmacyOrders.FindAsync(orderId);
+            if (order == null) return NotFound();
+
+            var oldStatus = order.Status.ToString();
+            order.Status = PharmacyOrderStatus.Cancelled;
+            order.UpdatedAt = DateTime.UtcNow;
+            await _context.SaveChangesAsync();
+
+            if (!string.IsNullOrEmpty(order.PatientId))
+            {
+                await _notificationService.CreateAndSendNotificationAsync(
+                    order.PatientId,
+                    "Pharmacy Order Cancelled",
+                    $"Your pharmacy order #{order.Id} was cancelled by Support.{(string.IsNullOrWhiteSpace(reason) ? "" : $" Reason: {reason.Trim()}")}",
+                    "package-x",
+                    "red");
+            }
+
+            await _auditService.LogAsync(agentId, "PHARMACY_ORDER_CANCELLED", $"Cancelled Pharmacy Order #{order.Id}: {reason}", null, order.PatientId, oldStatus, "Cancelled");
+            TempData["SuccessMessage"] = $"Pharmacy Order #{order.Id} cancelled and patient notified.";
+            return RedirectToAction(nameof(OrdersAndLabs), new { tab = "orders" });
+        }
+
+        [Authorize(Roles = "SupportAgent,Admin")]
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> UpdateLabBookingStatus(int bookingId, LabBookingStatus status, string? notes)
+        {
+            var agentId = _userManager.GetUserId(User)!;
+            var booking = await _context.LabBookings.Include(b => b.Laboratory).FirstOrDefaultAsync(b => b.Id == bookingId);
+            if (booking == null) return NotFound();
+
+            var oldStatus = booking.Status.ToString();
+            booking.Status = status;
+            await _context.SaveChangesAsync();
+
+            if (!string.IsNullOrEmpty(booking.PatientId))
+            {
+                await _notificationService.CreateAndSendNotificationAsync(
+                    booking.PatientId,
+                    $"Lab Booking #{booking.Id} Update",
+                    $"Your lab booking at {booking.Laboratory?.Name ?? "Lab"} is now: {status}.{(string.IsNullOrWhiteSpace(notes) ? "" : $" {notes.Trim()}")}",
+                    "flask-conical",
+                    "blue");
+            }
+
+            await _auditService.LogAsync(agentId, "LAB_BOOKING_UPDATED", $"Lab Booking #{booking.Id} status {oldStatus} -> {status}. {notes}", null, booking.PatientId, oldStatus, status.ToString());
+            TempData["SuccessMessage"] = $"Lab Booking #{booking.Id} updated to {status}.";
+            return RedirectToAction(nameof(OrdersAndLabs), new { tab = "labs" });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> SubmitTicket(string category, string? subCategory, string subject, string description, string? relatedEntityType, int? relatedEntityId, IFormFile? attachment = null)
         {
             var userId = _userManager.GetUserId(User)!;
             var userRole = User.IsInRole("Doctor") ? "Doctor"
@@ -1483,8 +1679,15 @@ namespace MedLinkPortal.Controllers
                 return RedirectToAction(nameof(MyTickets));
             }
 
+            var (attachmentUrl, _, uploadErr) = await SaveSupportAttachmentAsync(attachment);
+            if (!string.IsNullOrEmpty(uploadErr))
+            {
+                TempData["ErrorMessage"] = uploadErr;
+                return RedirectToAction(nameof(MyTickets));
+            }
+
             var ticket = await _ticketService.CreateTicketAsync(
-                userId, userRole, category ?? "Other", subCategory, subject.Trim(), description.Trim(), relatedEntityType, relatedEntityId);
+                userId, userRole, category ?? "Other", subCategory, subject.Trim(), description.Trim(), relatedEntityType, relatedEntityId, attachmentUrl);
 
             TempData["SuccessMessage"] = $"Support ticket {ticket.TicketNumber} submitted successfully.";
             return RedirectToAction(nameof(ViewTicket), new { id = ticket.Id });
@@ -1520,15 +1723,23 @@ namespace MedLinkPortal.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> UserReply(int ticketId, string message)
+        public async Task<IActionResult> UserReply(int ticketId, string? message, IFormFile? attachment = null)
         {
             var userId = _userManager.GetUserId(User)!;
             var ticket = await _context.SupportTickets.FirstOrDefaultAsync(t => t.Id == ticketId && t.SubmittedByUserId == userId);
             if (ticket == null) return NotFound();
 
-            if (!string.IsNullOrWhiteSpace(message))
+            var (attachmentUrl, attachmentType, uploadErr) = await SaveSupportAttachmentAsync(attachment);
+            if (!string.IsNullOrEmpty(uploadErr))
             {
-                await _ticketService.AddReplyAsync(ticketId, userId, "User", message.Trim(), false);
+                TempData["ErrorMessage"] = uploadErr;
+                return RedirectToAction(nameof(ViewTicket), new { id = ticketId });
+            }
+
+            if (!string.IsNullOrWhiteSpace(message) || !string.IsNullOrEmpty(attachmentUrl))
+            {
+                var text = string.IsNullOrWhiteSpace(message) ? $"Sent {(attachmentType ?? "file")}: {attachment?.FileName}" : message.Trim();
+                await _ticketService.AddReplyAsync(ticketId, userId, "User", text, false, attachmentUrl, attachmentType);
             }
             return RedirectToAction(nameof(ViewTicket), new { id = ticketId });
         }

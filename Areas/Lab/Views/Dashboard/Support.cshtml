@@ -36,7 +36,7 @@
                 <i data-lucide="life-buoy" class="w-6 h-6"></i>
             </div>
             <h2 class="text-base font-semibold text-slate-900 mb-5">Submit a Complaint</h2>
-            <form asp-action="SubmitTicket" asp-controller="Support" method="post" class="space-y-4 text-xs">
+            <form asp-action="SubmitTicket" asp-controller="Support" method="post" enctype="multipart/form-data" class="space-y-4 text-xs">
                 @Html.AntiForgeryToken()
                 <div>
                     <label class="block font-semibold text-slate-600 mb-1.5">Category</label>
@@ -58,6 +58,11 @@
                     <label class="block font-semibold text-slate-600 mb-1.5">Description</label>
                     <textarea name="description" rows="4" required placeholder="Describe what happened..."
                               class="w-full rounded-xl border border-slate-100 px-3 py-2.5 bg-[#FBFBFE] outline-none focus:border-indigo-500 resize-none"></textarea>
+                </div>
+                <div>
+                    <label class="block font-semibold text-slate-600 mb-1.5">Attachment (Optional)</label>
+                    <input type="file" name="attachment" accept=".jpg,.jpeg,.png,.gif,.webp,.pdf,.doc,.docx,.txt,.csv"
+                           class="w-full text-[11px] text-slate-500 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700" />
                 </div>
                 <button type="submit"
                         class="w-full py-3 rounded-xl bg-indigo-600 text-white font-bold text-xs hover:bg-indigo-700 transition-colors shadow-lg shadow-indigo-500/20">

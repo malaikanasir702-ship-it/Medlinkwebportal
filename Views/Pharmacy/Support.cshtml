@@ -31,7 +31,7 @@
         <!-- Submit Ticket -->
         <div class="bg-white rounded-[2rem] border border-slate-100 shadow-xl shadow-slate-200/50 p-7">
             <h2 class="text-base font-semibold text-slate-900 mb-5">Submit a Complaint</h2>
-            <form asp-action="SubmitTicket" asp-controller="Support" method="post" class="space-y-4 text-xs">
+            <form asp-action="SubmitTicket" asp-controller="Support" method="post" enctype="multipart/form-data" class="space-y-4 text-xs">
                 @Html.AntiForgeryToken()
                 <div>
                     <label class="block font-semibold text-slate-600 mb-1.5">Category</label>
@@ -53,6 +53,11 @@
                     <label class="block font-semibold text-slate-600 mb-1.5">Description</label>
                     <textarea name="description" rows="4" required placeholder="Describe what happened..."
                               class="w-full rounded-xl border border-slate-200 px-3 py-2.5 outline-none focus:border-emerald-500 resize-none"></textarea>
+                </div>
+                <div>
+                    <label class="block font-semibold text-slate-600 mb-1.5">Attachment (Optional)</label>
+                    <input type="file" name="attachment" accept=".jpg,.jpeg,.png,.gif,.webp,.pdf,.doc,.docx,.txt,.csv"
+                           class="w-full text-[11px] text-slate-500 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-emerald-50 file:text-emerald-700" />
                 </div>
                 <button type="submit"
                         class="w-full py-3 rounded-xl bg-emerald-600 text-white font-bold text-xs hover:bg-emerald-700 transition-colors shadow-lg shadow-emerald-500/20">

@@ -66,5 +66,14 @@ namespace MedLinkPortal.Areas.Admin.Models;
 
         [NotMapped]
         public decimal TotalWithdrawn { get; set; } = 0m;
+
+        [NotMapped]
+        public bool IsWalletFrozen { get; set; } = false;
+
+        [NotMapped]
+        public bool IsSuspended { get; set; } = false;
+
+        [NotMapped]
+        public decimal? CustomCommissionRate { get; set; }
     }
 

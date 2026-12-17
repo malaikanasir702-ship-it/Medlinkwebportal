@@ -118,7 +118,13 @@
                                     <i class="fas fa-wallet text-[10px]"></i> Current Wallet Balance
                                 </p>
                                 <p class="text-base font-semibold text-emerald-900 mt-1 tabular-nums">PKR @walletBalance.ToString("N0")</p>
-                                <p class="text-[10px] text-emerald-700/80 mt-0.5 tabular-nums">Total Withdrawn: PKR @totalWithdrawn.ToString("N0")</p>
+                                <div class="flex items-center justify-between gap-2 mt-0.5">
+                                    <p class="text-[10px] text-emerald-700/80 tabular-nums">Withdrawn: PKR @totalWithdrawn.ToString("N0")</p>
+                                    @if (!string.IsNullOrEmpty(req.DoctorId))
+                                    {
+                                        <a href="/Admin/Doctor/WalletLedger/@req.DoctorId" class="text-[10px] font-semibold text-emerald-800 underline hover:text-emerald-950">Ledger</a>
+                                    }
+                                </div>
                             </div>
                         </div>
 

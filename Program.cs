@@ -282,6 +282,8 @@ builder.Services.AddScoped<MedLinkPortal.Services.GoogleDirectionsService>();
 builder.Services.AddScoped<MedLinkPortal.Services.TrackingAuditService>();
 builder.Services.AddScoped<MedLinkPortal.Services.ICloudinaryService, MedLinkPortal.Services.CloudinaryService>();
 builder.Services.AddSingleton<MedLinkPortal.Services.AgoraTokenService>();
+builder.Services.AddSingleton<MedLinkPortal.Services.IMessageValidationService, MedLinkPortal.Services.MessageValidationService>();
+builder.Services.AddScoped<MedLinkPortal.Services.IAdminGovernanceService, MedLinkPortal.Services.AdminGovernanceService>();
 builder.Services.AddScoped<MedLinkPortal.Services.TotpService>();
 builder.Services.AddScoped<MedLinkPortal.Services.PlatformSettingsService>();
 builder.Services.AddHttpContextAccessor();

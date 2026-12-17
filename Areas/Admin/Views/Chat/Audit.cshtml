@@ -1,0 +1,93 @@
+@model IEnumerable<MedLinkPortal.Models.ChatMessage>
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Read-Only Chat Audit";
+    var pairs = ViewBag.Pairs as List<(string A, string B)> ?? new List<(string A, string B)>();
+    var users = ViewBag.UsersMap as Dictionary<string, MedLinkPortal.Areas.Identity.Pages.Account.ApplicationUser>
+                ?? new Dictionary<string, MedLinkPortal.Areas.Identity.Pages.Account.ApplicationUser>();
+    string? selectedA = ViewBag.SelectedA;
+    string? selectedB = ViewBag.SelectedB;
+}
+
+<div class="space-y-6 pb-12">
+    <div class="bg-white border border-slate-200 rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+            <h1 class="text-xl font-bold text-slate-900">Doctor ↔ Patient Chat Audit (Read-Only)</h1>
+            <p class="text-xs text-slate-500 mt-1">Inspect any conversation for compliance, dispute resolution, or policy enforcement</p>
+        </div>
+        <a href="/Admin/Chat/Violations" class="px-4 py-2 bg-rose-50 text-rose-700 border border-rose-200 rounded-xl text-xs font-semibold hover:bg-rose-100 transition-colors">
+            <i class="fas fa-shield-alt mr-1.5"></i> View Violation Logs
+        </a>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <!-- Conversation Pairs -->
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 space-y-2 max-h-[650px] overflow-y-auto">
+            <h2 class="text-xs font-bold text-slate-500 uppercase tracking-wider px-2 pb-2 border-b border-slate-100">Recent Conversations</h2>
+            @if (!pairs.Any())
+            {
+                <p class="text-xs text-slate-400 p-4 text-center">No chat conversations found.</p>
+            }
+            else
+            {
+                @foreach (var p in pairs)
+                {
+                    users.TryGetValue(p.A, out var uA);
+                    users.TryGetValue(p.B, out var uB);
+                    var isSelected = (selectedA == p.A && selectedB == p.B) || (selectedA == p.B && selectedB == p.A);
+                    <a href="/Admin/Chat/Audit?userA=@p.A&userB=@p.B"
+                       class="block p-3 rounded-xl border transition-colors @(isSelected ? "bg-slate-900 text-white border-slate-900" : "bg-slate-50/70 hover:bg-slate-100 text-slate-800 border-slate-200")">
+                        <p class="text-xs font-semibold truncate">@(uA?.FullName ?? uA?.Email ?? p.A)</p>
+                        <p class="text-[11px] opacity-75 truncate mt-0.5">↔ @(uB?.FullName ?? uB?.Email ?? p.B)</p>
+                    </a>
+                }
+            }
+        </div>
+
+        <!-- Messages Transcript -->
+        <div class="lg:col-span-2 bg-white border border-slate-200 rounded-2xl p-5 flex flex-col max-h-[650px]">
+            @if (string.IsNullOrEmpty(selectedA) || string.IsNullOrEmpty(selectedB))
+            {
+                <div class="flex-1 flex flex-col items-center justify-center text-slate-400 py-20">
+                    <i class="fas fa-comments text-3xl mb-3"></i>
+                    <p class="text-sm font-medium">Select a conversation on the left to audit</p>
+                </div>
+            }
+            else
+            {
+                users.TryGetValue(selectedA, out var userAObj);
+                users.TryGetValue(selectedB, out var userBObj);
+                <div class="pb-3 mb-3 border-b border-slate-200 flex items-center justify-between flex-wrap gap-2">
+                    <div>
+                        <p class="text-sm font-bold text-slate-900">
+                            @(userAObj?.FullName ?? userAObj?.Email ?? selectedA) ↔ @(userBObj?.FullName ?? userBObj?.Email ?? selectedB)
+                        </p>
+                        <p class="text-[11px] text-slate-500">@Model.Count() messages</p>
+                    </div>
+                </div>
+                <div class="flex-1 overflow-y-auto space-y-3 pr-1">
+                    @foreach (var msg in Model)
+                    {
+                        users.TryGetValue(msg.SenderId, out var senderObj);
+                        var isA = msg.SenderId == selectedA;
+                        <div class="flex flex-col @(isA ? "items-start" : "items-end")">
+                            <span class="text-[10px] text-slate-400 mb-0.5">
+                                @(senderObj?.FullName ?? senderObj?.Email ?? msg.SenderId) · @msg.Timestamp.ToString("MMM dd, hh:mm tt")
+                            </span>
+                            <div class="max-w-[80%] px-3.5 py-2.5 rounded-2xl text-xs @(isA ? "bg-slate-100 text-slate-800" : "bg-blue-600 text-white")">
+                                @msg.Content
+                                @if (!string.IsNullOrEmpty(msg.AttachmentUrl))
+                                {
+                                    <div class="mt-1.5">
+                                        <a href="@msg.AttachmentUrl" target="_blank" class="underline text-[11px]">Attachment: @(msg.AttachmentName ?? "File")</a>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+</div>
+

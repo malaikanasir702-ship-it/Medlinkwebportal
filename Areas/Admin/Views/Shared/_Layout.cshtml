@@ -383,6 +383,26 @@
                     </div>
 
                     <div class="mt-6 pt-5 border-t border-slate-100 space-y-1">
+                        <p class="text-[10px] font-semibold text-slate-400 uppercase tracking-widest mb-2.5 px-3.5">Command &amp; Safety</p>
+                        <a href="/Admin/Chat/Violations" class="@navCls(currentController == "Chat" && currentAction == "Violations")">
+                            <i class="fas fa-ban @iconCls(currentController == "Chat" && currentAction == "Violations")"></i>
+                            <span>Violation Logs</span>
+                        </a>
+                        <a href="/Admin/Chat/Audit" class="@navCls(currentController == "Chat" && currentAction == "Audit")">
+                            <i class="fas fa-eye @iconCls(currentController == "Chat" && currentAction == "Audit")"></i>
+                            <span>Chat Audit</span>
+                        </a>
+                        <a href="/Admin/Admin/AuditLogs" class="@navCls(currentController == "Admin" && currentAction == "AuditLogs")">
+                            <i class="fas fa-history @iconCls(currentController == "Admin" && currentAction == "AuditLogs")"></i>
+                            <span>Audit Trail</span>
+                        </a>
+                        <a href="/Admin/Admin/Announcements" class="@navCls(currentController == "Admin" && currentAction == "Announcements")">
+                            <i class="fas fa-bullhorn @iconCls(currentController == "Admin" && currentAction == "Announcements")"></i>
+                            <span>Announcements</span>
+                        </a>
+                    </div>
+
+                    <div class="mt-6 pt-5 border-t border-slate-100 space-y-1">
                         <p class="text-[10px] font-semibold text-slate-400 uppercase tracking-widest mb-2.5 px-3.5">System</p>
                         <a href="@Url.Action("Index", "Settings")" class="@navCls(isSettings)">
                             <i class="fas fa-cog @iconCls(isSettings)"></i>

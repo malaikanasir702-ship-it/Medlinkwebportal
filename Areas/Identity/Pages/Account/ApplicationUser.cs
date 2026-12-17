@@ -148,5 +148,15 @@ namespace MedLinkPortal.Areas.Identity.Pages.Account
         public string? TwoFactorSecretKey { get; set; }      // Base32 TOTP secret
         public bool TwoFactorSetupComplete { get; set; } = false;
         public string? TwoFactorRecoveryCodes { get; set; }  // JSON array of hashed recovery codes
+
+        // --- Admin Governance & Controls ---
+        public bool IsWalletFrozen { get; set; } = false;
+        public string? WalletFreezeReason { get; set; }
+        public bool IsChatMuted { get; set; } = false;
+        public string? ChatMuteReason { get; set; }
+        public decimal? CustomCommissionRate { get; set; }
+        public bool IsSuspended { get; set; } = false;
+        public string? SuspensionReason { get; set; }
+        public DateTime? SuspendedAt { get; set; }
     }
 }

@@ -414,14 +414,20 @@ namespace MedLinkPortal.Areas.Doctor.Controllers
                     var user = await _userManager.FindByIdAsync(userId);
                     if (user == null) return NotFound();
 
+                    if (user.IsWalletFrozen)
+                    {
+                        return Json(new { success = false, message = $"Your wallet is currently frozen by Admin.{(string.IsNullOrWhiteSpace(user.WalletFreezeReason) ? "" : " Reason: " + user.WalletFreezeReason)}" });
+                    }
+
                     if (amount <= 0 || amount > user.WalletBalance)
                     {
                         return Json(new { success = false, message = "Invalid amount or insufficient balance." });
                     }
 
-                    // Calculate dynamic withdrawal platform fee
+                    // Calculate dynamic withdrawal platform fee (per-doctor override if set, else global)
                     var settings = await _platformSettings.GetAsync();
-                    decimal platformFee = Math.Round(amount * (settings.WithdrawalFeePercent / 100m), 2);
+                    var feePercent = user.CustomCommissionRate ?? settings.WithdrawalFeePercent;
+                    decimal platformFee = Math.Round(amount * (feePercent / 100m), 2);
                     decimal netAmount = amount - platformFee;
 
                     // Deduct balance immediately as per requirement

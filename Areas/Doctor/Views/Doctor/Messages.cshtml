@@ -1,6 +1,7 @@
 @using Microsoft.AspNetCore.Identity
 @inject UserManager<MedLinkPortal.Areas.Identity.Pages.Account.ApplicationUser> UserManager
 @model IEnumerable<MedLinkPortal.Areas.Doctor.Models.PatientRecordListViewModel>
+<script src="~/js/message-validation.js"></script>
 @{
     Layout = "~/Areas/Doctor/Views/Shared/_DocDash.cshtml";
     ViewData["Title"] = "Messages";
@@ -871,6 +872,14 @@
         
         if (!content && !file) return;
 
+        if (window.MedLinkMessageValidator) {
+            const check = window.MedLinkMessageValidator.validate(content);
+            if (!check.isValid) {
+                window.MedLinkMessageValidator.showNotice(check.errorMessage);
+                return;
+            }
+        }
+
         const formData = new FormData();
         formData.append('receiverId', activeRecipientId);
         formData.append('content', content);
@@ -882,6 +891,16 @@
         try {
             const res = await fetch('/Doctor/Chat/SendMessage', { method: 'POST', body: formData });
             if (res.ok) {
+                const data = await res.json();
+                if (!data.success) {
+                    if (window.MedLinkMessageValidator) {
+                        window.MedLinkMessageValidator.showNotice(data.message || 'Unable to send message.');
+                    } else {
+                        alert(data.message || 'Unable to send message.');
+                    }
+                    input.value = content;
+                    return;
+                }
                 appendMessage({
                     content: content,
                     isMe: true,

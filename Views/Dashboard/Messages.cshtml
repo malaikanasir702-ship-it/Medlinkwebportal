@@ -3,6 +3,7 @@
     Layout = "_DashboardLayout";
     ViewData["Title"] = "Messages";
 }
+<script src="~/js/message-validation.js"></script>
 
 <!-- Main Container -->
 <div class="min-h-0 flex-1 flex flex-col lg:flex-row bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden" x-data="chatApp()" x-cloak>
@@ -528,6 +529,14 @@
                 }
                 if ((!this.newMessage.trim() && !this.pendingFile) || !this.activeDoctorId) return;
 
+                if (window.MedLinkMessageValidator) {
+                    const check = window.MedLinkMessageValidator.validate(this.newMessage);
+                    if (!check.isValid) {
+                        window.MedLinkMessageValidator.showNotice(check.errorMessage);
+                        return;
+                    }
+                }
+
                 const fd = new FormData();
                 if (this.activeDoctorId == -1) {
                     const doc = this.doctors.find(d => d.id == -1);
@@ -547,7 +556,11 @@
                             if (Array.isArray(this.messages)) this.messages.push(data.message);
                             else this.messages = [data.message];
                         } else {
-                            alert(data.message || 'Unable to send message.');
+                            if (window.MedLinkMessageValidator) {
+                                window.MedLinkMessageValidator.showNotice(data.message || 'Unable to send message.');
+                            } else {
+                                alert(data.message || 'Unable to send message.');
+                            }
                             this.newMessage = temp;
                         }
                     } else { this.newMessage = temp; }

@@ -23,14 +23,18 @@ namespace MedLinkPortal.Areas.Doctor.Controllers
         private readonly IWebHostEnvironment _environment;
         private readonly IHubContext<MedLinkPortal.Hubs.ChatHub> _hubContext;
         private readonly ICloudinaryService _cloudinaryService;
+        private readonly IMessageValidationService _messageValidation;
+        private readonly IAdminGovernanceService _governance;
 
-        public ChatController(ApplicationDbContext context, UserManager<ApplicationUser> userManager, IWebHostEnvironment environment, IHubContext<MedLinkPortal.Hubs.ChatHub> hubContext, ICloudinaryService cloudinaryService)
+        public ChatController(ApplicationDbContext context, UserManager<ApplicationUser> userManager, IWebHostEnvironment environment, IHubContext<MedLinkPortal.Hubs.ChatHub> hubContext, ICloudinaryService cloudinaryService, IMessageValidationService messageValidation, IAdminGovernanceService governance)
         {
             _context = context;
             _userManager = userManager;
             _environment = environment;
             _hubContext = hubContext;
             _cloudinaryService = cloudinaryService;
+            _messageValidation = messageValidation;
+            _governance = governance;
         }
 
         [HttpGet]
@@ -82,6 +86,19 @@ namespace MedLinkPortal.Areas.Doctor.Controllers
             if (!hasTodayAppointment)
             {
                 return Json(new { success = false, message = "Messaging is only allowed on the scheduled appointment day." });
+            }
+
+            var (isMuted, muteReason) = await _governance.GetChatMuteStatusAsync(senderId);
+            if (isMuted)
+            {
+                return Json(new { success = false, message = $"Your messaging access has been restricted by Admin.{(string.IsNullOrWhiteSpace(muteReason) ? "" : " Reason: " + muteReason)}" });
+            }
+
+            var (isValid, validationError) = _messageValidation.ValidateMessage(content);
+            if (!isValid)
+            {
+                await _governance.LogViolationAsync(senderId, receiverId, content ?? "", validationError, "DoctorWebChat");
+                return Json(new { success = false, message = validationError });
             }
 
             var message = new ChatMessage

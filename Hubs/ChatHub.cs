@@ -12,11 +12,15 @@ namespace MedLinkPortal.Hubs
     {
         private readonly Models.ApplicationDbContext _context;
         private readonly Services.INotificationService _notificationService;
+        private readonly Services.IMessageValidationService _messageValidation;
+        private readonly Services.IAdminGovernanceService _governance;
 
-        public ChatHub(Models.ApplicationDbContext context, Services.INotificationService notificationService)
+        public ChatHub(Models.ApplicationDbContext context, Services.INotificationService notificationService, Services.IMessageValidationService messageValidation, Services.IAdminGovernanceService governance)
         {
             _context = context;
             _notificationService = notificationService;
+            _messageValidation = messageValidation;
+            _governance = governance;
         }
 
         /// <summary>
@@ -54,6 +58,21 @@ namespace MedLinkPortal.Hubs
             if (!await IsChatPermitted(senderId, receiverId))
             {
                 throw new HubException("Messaging is only allowed between appointed patients and doctors on the scheduled appointment day.");
+            }
+
+            // Check if user is chat-muted by Admin
+            var (isMuted, muteReason) = await _governance.GetChatMuteStatusAsync(senderId);
+            if (isMuted)
+            {
+                throw new HubException($"Your messaging access has been restricted by Admin.{(string.IsNullOrWhiteSpace(muteReason) ? "" : " Reason: " + muteReason)}");
+            }
+
+            // Strict phone number / contact sharing validation
+            var (isValid, validationError) = _messageValidation.ValidateMessage(message);
+            if (!isValid)
+            {
+                await _governance.LogViolationAsync(senderId, receiverId, message ?? "", validationError, "ChatHub");
+                throw new HubException(validationError);
             }
 
             var normalizedType = type?.ToLower() ?? "text";

@@ -44,6 +44,99 @@
             <h1 class="text-2xl font-bold text-slate-900 tracking-tight">
                 Clinical <span class="text-blue-600">Scheduling</span>
             </h1>
+        </div>
+    </div>
+
+    @{
+        var liveAppts = ViewBag.LiveAppointments as List<MedLinkPortal.Models.Appointment> ?? new List<MedLinkPortal.Models.Appointment>();
+        var activeDoctors = ViewBag.ActiveDoctors as List<MedLinkPortal.Models.Doctor> ?? new List<MedLinkPortal.Models.Doctor>();
+        var noShowAlerts = liveAppts.Where(a => a.AppointmentDate.Date < DateTime.UtcNow.Date && (a.Status == "Confirmed" || a.Status == "Pending")).ToList();
+    }
+
+    @if (noShowAlerts.Any())
+    {
+        <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex items-start gap-3">
+            <i class="fas fa-exclamation-triangle text-amber-600 mt-0.5"></i>
+            <div>
+                <p class="text-xs font-bold text-amber-900">@noShowAlerts.Count Potential Missed / Overdue Appointments</p>
+                <p class="text-[11px] text-amber-800 mt-0.5">Past-date appointments still in Pending/Confirmed state. You can cancel with refund or reassign doctor below.</p>
+            </div>
+        </div>
+    }
+
+    <!-- Live Patient-Doctor Appointments & Admin Intervention -->
+    <div class="bg-white border border-slate-200 rounded-2xl overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+            <div>
+                <h2 class="text-sm font-bold text-slate-900">Live Patient–Doctor Appointments (Intervention)</h2>
+                <p class="text-[11px] text-slate-500">Force-cancel with refund or reassign to another active doctor</p>
+            </div>
+            <span class="px-2.5 py-1 bg-slate-100 rounded-lg text-xs font-semibold text-slate-700">@liveAppts.Count</span>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                    <tr class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider border-b border-slate-200 bg-slate-50/70">
+                        <th class="px-4 py-3">ID</th>
+                        <th class="px-4 py-3">Patient</th>
+                        <th class="px-4 py-3">Doctor</th>
+                        <th class="px-4 py-3">Date &amp; Slot</th>
+                        <th class="px-4 py-3">Status</th>
+                        <th class="px-4 py-3">Payment</th>
+                        <th class="px-4 py-3 text-right">Intervention</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    @foreach (var a in liveAppts.Take(25))
+                    {
+                        <tr class="hover:bg-slate-50/70">
+                            <td class="px-4 py-3 font-mono">#@a.Id</td>
+                            <td class="px-4 py-3 font-semibold text-slate-900">@(a.Patient?.FullName ?? a.PatientName ?? a.Email)</td>
+                            <td class="px-4 py-3 text-slate-700">Dr. @(a.Doctor?.Name ?? a.DoctorId?.ToString() ?? "Unassigned")</td>
+                            <td class="px-4 py-3 tabular-nums">@a.AppointmentDate.ToString("MMM dd, yyyy") · @a.TimeSlot</td>
+                            <td class="px-4 py-3"><span class="px-2 py-0.5 rounded bg-slate-100 font-semibold">@a.Status</span></td>
+                            <td class="px-4 py-3"><span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-semibold">@(string.IsNullOrEmpty(a.StripeSessionId) ? "Unpaid / Cash" : "Paid (Stripe)")</span></td>
+                            <td class="px-4 py-3 text-right whitespace-nowrap">
+                                @if (a.Status != "Cancelled" && a.Status != "Completed")
+                                {
+                                    <div class="inline-flex items-center gap-1.5">
+                                        <select id="reassign-@a.Id" class="px-2 py-1 border border-slate-200 rounded-lg text-[11px] bg-white">
+                                            @foreach (var d in activeDoctors)
+                                            {
+                                                <option value="@d.Id" selected="@(a.DoctorId.HasValue && d.Id == a.DoctorId.Value ? "selected" : null)">@d.Name</option>
+                                            }
+                                        </select>
+                                        <button type="button" onclick="reassignAppt(@a.Id)" class="px-2.5 py-1 bg-blue-600 text-white rounded-lg text-[11px] font-semibold">Reassign</button>
+                                        <button type="button" onclick="cancelApptRefund(@a.Id)" class="px-2.5 py-1 bg-rose-600 text-white rounded-lg text-[11px] font-semibold">Cancel + Refund</button>
+                                    </div>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        async function reassignAppt(id) {
+            const newDoctorId = document.getElementById('reassign-' + id).value;
+            if (!confirm('Reassign appointment #' + id + ' to selected doctor?')) return;
+            const res = await fetch('/Admin/Appointment/ReassignDoctor', { method: 'POST', body: new URLSearchParams({ id, newDoctorId }) });
+            const data = await res.json();
+            alert(data.message || 'Done');
+            if (data.success) location.reload();
+        }
+        async function cancelApptRefund(id) {
+            const reason = prompt('Enter cancellation/refund reason:');
+            if (reason === null) return;
+            const res = await fetch('/Admin/Appointment/CancelWithRefund', { method: 'POST', body: new URLSearchParams({ id, reason }) });
+            const data = await res.json();
+            alert(data.message || 'Done');
+            if (data.success) location.reload();
+        }
+    </script>
+            </h1>
             <p class="text-slate-500 text-sm mt-0.5">
                 Real-time appointment orchestration and departmental load balancing.
             </p>

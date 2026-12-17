@@ -153,6 +153,11 @@ namespace MedLinkPortal.Models
         public DbSet<ConsentRecord> ConsentRecords { get; set; }
         public DbSet<IntegrationPartner> IntegrationPartners { get; set; }
 
+        // --- Admin Command Center ---
+        public DbSet<MessageViolationLog> MessageViolationLogs { get; set; }
+        public DbSet<AdminAuditLog> AdminAuditLogs { get; set; }
+        public DbSet<AdminAnnouncement> AdminAnnouncements { get; set; }
+
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);

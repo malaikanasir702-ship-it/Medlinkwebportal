@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using MedLinkPortal.Models;
 using MedLinkPortal.Areas.Admin.Models;
@@ -13,14 +13,17 @@ namespace MedLinkPortal.Areas.Admin.Controllers
         private readonly ApplicationDbContext _context;
         private readonly Microsoft.AspNetCore.Identity.UserManager<MedLinkPortal.Areas.Identity.Pages.Account.ApplicationUser> _userManager;
         private readonly Microsoft.AspNetCore.Identity.RoleManager<Microsoft.AspNetCore.Identity.IdentityRole> _roleManager;
+        private readonly MedLinkPortal.Services.IAdminGovernanceService _governance;
 
         public PatientController(ApplicationDbContext context, 
             Microsoft.AspNetCore.Identity.UserManager<MedLinkPortal.Areas.Identity.Pages.Account.ApplicationUser> userManager,
-            Microsoft.AspNetCore.Identity.RoleManager<Microsoft.AspNetCore.Identity.IdentityRole> roleManager)
+            Microsoft.AspNetCore.Identity.RoleManager<Microsoft.AspNetCore.Identity.IdentityRole> roleManager,
+            MedLinkPortal.Services.IAdminGovernanceService governance)
         {
             _context = context;
             _userManager = userManager;
             _roleManager = roleManager;
+            _governance = governance;
         }
 
         public async Task<IActionResult> Index()
@@ -54,6 +57,7 @@ namespace MedLinkPortal.Areas.Admin.Controllers
                 };
             }).OrderByDescending(p => p.DateRegistered).ToList();
 
+            ViewBag.SuspendedIds = patients.Where(u => u.IsSuspended).Select(u => u.Id).ToHashSet();
             return View(model);
         }
 
@@ -121,6 +125,60 @@ namespace MedLinkPortal.Areas.Admin.Controllers
             _context.AdminPatients.Remove(patient);
             _context.SaveChanges();
             return Ok();
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> Suspend(string userId, string reason)
+        {
+            var user = await _userManager.FindByIdAsync(userId);
+            if (user == null) return Json(new { success = false, message = "Patient not found." });
+
+            user.IsSuspended = true;
+            user.SuspensionReason = string.IsNullOrWhiteSpace(reason) ? "Suspended by Admin" : reason.Trim();
+            user.SuspendedAt = DateTime.UtcNow;
+            user.LockoutEnabled = true;
+            user.LockoutEnd = DateTimeOffset.MaxValue;
+            await _userManager.UpdateAsync(user);
+            await _userManager.UpdateSecurityStampAsync(user);
+
+            await _governance.LogAuditAsync(_userManager.GetUserId(User) ?? "", User.Identity?.Name ?? "Admin",
+                "SuspendPatient", "Patient", userId, $"Suspended {user.Email}. Reason: {user.SuspensionReason}",
+                HttpContext.Connection.RemoteIpAddress?.ToString());
+
+            return Json(new { success = true, message = "Patient suspended and active sessions revoked." });
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> Restore(string userId)
+        {
+            var user = await _userManager.FindByIdAsync(userId);
+            if (user == null) return Json(new { success = false, message = "Patient not found." });
+
+            user.IsSuspended = false;
+            user.SuspensionReason = null;
+            user.SuspendedAt = null;
+            user.LockoutEnd = null;
+            await _userManager.UpdateAsync(user);
+
+            await _governance.LogAuditAsync(_userManager.GetUserId(User) ?? "", User.Identity?.Name ?? "Admin",
+                "RestorePatient", "Patient", userId, $"Restored {user.Email}",
+                HttpContext.Connection.RemoteIpAddress?.ToString());
+
+            return Json(new { success = true, message = "Patient account restored." });
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> ForceLogout(string userId)
+        {
+            var user = await _userManager.FindByIdAsync(userId);
+            if (user == null) return Json(new { success = false, message = "Patient not found." });
+
+            await _userManager.UpdateSecurityStampAsync(user);
+            await _governance.LogAuditAsync(_userManager.GetUserId(User) ?? "", User.Identity?.Name ?? "Admin",
+                "ForceLogout", "Patient", userId, $"Revoked active sessions for {user.Email}",
+                HttpContext.Connection.RemoteIpAddress?.ToString());
+
+            return Json(new { success = true, message = "Active sessions revoked." });
         }
     }
 }

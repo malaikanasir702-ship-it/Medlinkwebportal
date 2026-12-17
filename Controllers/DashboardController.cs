@@ -34,6 +34,8 @@ namespace MedLinkPortal.Controllers
         private readonly IDbContextFactory<ApplicationDbContext> _contextFactory;
         private readonly ICloudinaryService _cloudinaryService;
         private readonly Services.PlatformSettingsService _platformSettings;
+        private readonly IMessageValidationService _messageValidation;
+        private readonly IAdminGovernanceService _governance;
 
         public DashboardController(ApplicationDbContext context, 
             UserManager<ApplicationUser> userManager,
@@ -48,7 +50,9 @@ namespace MedLinkPortal.Controllers
             IMemoryCache cache,
             IDbContextFactory<ApplicationDbContext> contextFactory,
             ICloudinaryService cloudinaryService,
-            Services.PlatformSettingsService platformSettings)
+            Services.PlatformSettingsService platformSettings,
+            IMessageValidationService messageValidation,
+            IAdminGovernanceService governance)
         {
             _context = context;
             _userManager = userManager;
@@ -64,6 +68,8 @@ namespace MedLinkPortal.Controllers
             _contextFactory = contextFactory;
             _cloudinaryService = cloudinaryService;
             _platformSettings = platformSettings;
+            _messageValidation = messageValidation;
+            _governance = governance;
         }
 
         public async Task<IActionResult> Index()
@@ -747,6 +753,22 @@ namespace MedLinkPortal.Controllers
             if (!hasTodayAppointment)
             {
                 return Json(new { success = false, message = "Messaging is only allowed on your scheduled appointment day." });
+            }
+
+            if (!string.IsNullOrEmpty(userId))
+            {
+                var (isMuted, muteReason) = await _governance.GetChatMuteStatusAsync(userId);
+                if (isMuted)
+                {
+                    return Json(new { success = false, message = $"Your messaging access has been restricted by Admin.{(string.IsNullOrWhiteSpace(muteReason) ? "" : " Reason: " + muteReason)}" });
+                }
+            }
+
+            var (isValid, validationError) = _messageValidation.ValidateMessage(content);
+            if (!isValid)
+            {
+                await _governance.LogViolationAsync(userId ?? "", finalReceiverId, content ?? "", validationError, "PatientWebChat");
+                return Json(new { success = false, message = validationError });
             }
 
             var message = new ChatMessage

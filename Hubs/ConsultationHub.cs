@@ -12,11 +12,15 @@ namespace MedLinkPortal.Hubs
     {
         private readonly ApplicationDbContext _context;
         private readonly Services.INotificationService _notificationService;
+        private readonly Services.IMessageValidationService _messageValidation;
+        private readonly Services.IAdminGovernanceService _governance;
 
-        public ConsultationHub(ApplicationDbContext context, Services.INotificationService notificationService)
+        public ConsultationHub(ApplicationDbContext context, Services.INotificationService notificationService, Services.IMessageValidationService messageValidation, Services.IAdminGovernanceService governance)
         {
             _context = context;
             _notificationService = notificationService;
+            _messageValidation = messageValidation;
+            _governance = governance;
         }
 
         public async Task JoinRoom(string roomId)
@@ -45,6 +49,24 @@ namespace MedLinkPortal.Hubs
 
         public async Task SendMessage(string roomId, string user, string message, string type = "text", string attachmentUrl = "", string attachmentName = "", string senderId = "", string receiverId = "")
         {
+            var effectiveSenderId = !string.IsNullOrEmpty(senderId) ? senderId : (Context.UserIdentifier ?? "");
+            if (!string.IsNullOrEmpty(effectiveSenderId))
+            {
+                var (isMuted, muteReason) = await _governance.GetChatMuteStatusAsync(effectiveSenderId);
+                if (isMuted)
+                {
+                    throw new HubException($"Your messaging access has been restricted by Admin.{(string.IsNullOrWhiteSpace(muteReason) ? "" : " Reason: " + muteReason)}");
+                }
+            }
+
+            // Strict phone number / contact sharing validation
+            var (isValid, validationError) = _messageValidation.ValidateMessage(message);
+            if (!isValid)
+            {
+                await _governance.LogViolationAsync(effectiveSenderId, receiverId, message ?? "", validationError, "ConsultationHub");
+                throw new HubException(validationError);
+            }
+
             // Broadcast to group in the room
             await Clients.Group(roomId).SendAsync("ReceiveMessage", user, message, type, attachmentUrl, attachmentName, senderId);
 

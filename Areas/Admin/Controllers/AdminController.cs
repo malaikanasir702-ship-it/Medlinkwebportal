@@ -21,19 +21,22 @@ namespace MedLinkPortal.Areas.Admin.Controllers
         private readonly UserManager<ApplicationUser> _userManager;
         private readonly INotificationService _notificationService;
         private readonly PlatformSettingsService _platformSettings;
+        private readonly IAdminGovernanceService _governance;
 
         public AdminController(
             ApplicationDbContext context,
             IDbContextFactory<ApplicationDbContext> contextFactory,
             UserManager<ApplicationUser> userManager,
             INotificationService notificationService,
-            PlatformSettingsService platformSettings)
+            PlatformSettingsService platformSettings,
+            IAdminGovernanceService governance)
         {
             _context = context;
             _contextFactory = contextFactory;
             _userManager = userManager;
             _notificationService = notificationService;
             _platformSettings = platformSettings;
+            _governance = governance;
         }
         public async Task<IActionResult> Index()
         {
@@ -318,6 +321,15 @@ namespace MedLinkPortal.Areas.Admin.Controllers
                             "emerald");
                     }
 
+                    await _governance.LogAuditAsync(
+                        _userManager.GetUserId(User) ?? "",
+                        User.Identity?.Name ?? "Admin",
+                        "ApproveWithdrawal",
+                        "WalletTransaction",
+                        id.ToString(),
+                        $"Approved withdrawal #{id} (Amount: PKR {walletTx.Amount:N0}, Ref: {paymentReference ?? "N/A"})",
+                        HttpContext.Connection.RemoteIpAddress?.ToString());
+
                     return Json(new { success = true, message = "Withdrawal approved and payment recorded successfully." });
                 }
                 catch (Exception ex)
@@ -399,6 +411,15 @@ namespace MedLinkPortal.Areas.Admin.Controllers
                             "rotate-ccw",
                             "amber");
                     }
+
+                    await _governance.LogAuditAsync(
+                        _userManager.GetUserId(User) ?? "",
+                        User.Identity?.Name ?? "Admin",
+                        "RefundWithdrawal",
+                        "WalletTransaction",
+                        id.ToString(),
+                        $"Refunded withdrawal #{id} (Amount: PKR {walletTx.Amount:N0}, Reason: {trimmedReason})",
+                        HttpContext.Connection.RemoteIpAddress?.ToString());
 
                     return Json(new { success = true, message = $"PKR {walletTx.Amount:N0} refunded to doctor's wallet." });
                 }
@@ -1170,6 +1191,99 @@ namespace MedLinkPortal.Areas.Admin.Controllers
             }
 
             return RedirectToAction(nameof(PricingSettings));
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> AuditLogs(string? actionFilter = null)
+        {
+            var query = _context.AdminAuditLogs.AsQueryable();
+            if (!string.IsNullOrWhiteSpace(actionFilter))
+            {
+                query = query.Where(a => a.Action == actionFilter);
+            }
+
+            var logs = await query
+                .OrderByDescending(a => a.CreatedAt)
+                .Take(300)
+                .ToListAsync();
+
+            ViewBag.ActionFilter = actionFilter;
+            ViewBag.DistinctActions = await _context.AdminAuditLogs
+                .Select(a => a.Action)
+                .Distinct()
+                .OrderBy(a => a)
+                .ToListAsync();
+            return View(logs);
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> Announcements()
+        {
+            var history = await _context.AdminAnnouncements
+                .OrderByDescending(a => a.CreatedAt)
+                .Take(50)
+                .ToListAsync();
+            return View(history);
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> SendAnnouncement(string title, string message, string targetAudience = "All")
+        {
+            if (string.IsNullOrWhiteSpace(title) || string.IsNullOrWhiteSpace(message))
+            {
+                TempData["ErrorMessage"] = "Title and message are required.";
+                return RedirectToAction(nameof(Announcements));
+            }
+
+            var recipients = new List<ApplicationUser>();
+            if (targetAudience == "Doctors")
+            {
+                recipients = (await _userManager.GetUsersInRoleAsync("Doctor")).ToList();
+            }
+            else if (targetAudience == "Patients")
+            {
+                recipients = (await _userManager.GetUsersInRoleAsync("Patient")).ToList();
+            }
+            else
+            {
+                var docs = await _userManager.GetUsersInRoleAsync("Doctor");
+                var pats = await _userManager.GetUsersInRoleAsync("Patient");
+                recipients = docs.Concat(pats).GroupBy(u => u.Id).Select(g => g.First()).ToList();
+            }
+
+            foreach (var user in recipients)
+            {
+                await _notificationService.CreateAndSendNotificationAsync(
+                    user.Id,
+                    title.Trim(),
+                    message.Trim(),
+                    "megaphone",
+                    "blue");
+            }
+
+            var adminEmail = User.Identity?.Name ?? "Admin";
+            _context.AdminAnnouncements.Add(new AdminAnnouncement
+            {
+                Title = title.Trim(),
+                Message = message.Trim(),
+                TargetAudience = targetAudience,
+                SentByEmail = adminEmail,
+                RecipientCount = recipients.Count,
+                CreatedAt = DateTime.UtcNow
+            });
+            await _context.SaveChangesAsync();
+
+            await _governance.LogAuditAsync(
+                _userManager.GetUserId(User) ?? "",
+                adminEmail,
+                "BroadcastAnnouncement",
+                "Announcement",
+                targetAudience,
+                $"Sent '{title.Trim()}' to {recipients.Count} {targetAudience} users",
+                HttpContext.Connection.RemoteIpAddress?.ToString());
+
+            TempData["SuccessMessage"] = $"Announcement sent to {recipients.Count} recipients.";
+            return RedirectToAction(nameof(Announcements));
         }
     }
 

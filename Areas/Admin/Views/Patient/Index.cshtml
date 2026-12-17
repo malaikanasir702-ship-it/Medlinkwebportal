@@ -81,7 +81,11 @@
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-50">
+@{
+    var suspendedIds = ViewBag.SuspendedIds as HashSet<string> ?? new HashSet<string>();
+}
                     @foreach (var patient in Model) {
+                        var isSuspended = suspendedIds.Contains(patient.Id);
                         <tr class="group hover:bg-slate-50/80 transition-all duration-500 patient-row" data-id="@patient.Id">
                             <td class="px-6 py-3.5">
                                 <div class="flex items-center gap-3">
@@ -114,7 +118,22 @@
                                 </div>
                             </td>
                             <td class="px-6 py-3.5 text-right">
-                                <div class="flex items-center justify-end gap-3 opacity-0 group-hover:opacity-100 transition-all duration-500 translate-x-4 group-hover:translate-x-0">
+                                <div class="flex items-center justify-end gap-2">
+                                    @if (isSuspended)
+                                    {
+                                        <button type="button" onclick="restorePatient('@patient.Id')" class="px-2.5 py-1 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-lg text-[11px] font-semibold hover:bg-emerald-600 hover:text-white transition-all" title="Restore Patient">
+                                            Restore
+                                        </button>
+                                    }
+                                    else
+                                    {
+                                        <button type="button" onclick="suspendPatient('@patient.Id')" class="px-2.5 py-1 bg-amber-50 text-amber-800 border border-amber-200 rounded-lg text-[11px] font-semibold hover:bg-amber-600 hover:text-white transition-all" title="Suspend Patient">
+                                            Suspend
+                                        </button>
+                                    }
+                                    <button type="button" onclick="forceLogoutPatient('@patient.Id')" class="w-8 h-8 flex items-center justify-center bg-white border border-slate-200 text-slate-500 hover:text-slate-900 rounded-lg transition-all" title="Force Logout">
+                                        <i class="fas fa-sign-out-alt text-xs"></i>
+                                    </button>
                                     <button class="w-8 h-8 flex items-center justify-center bg-white border border-slate-100 text-slate-400 hover:text-blue-600 hover:shadow-xl hover:scale-110 rounded-2xl transition-all btn-edit-patient">
                                         <i class="fas fa-file-medical"></i>
                                     </button>
@@ -130,6 +149,29 @@
         </div>
     </div>
 </div>
+<script>
+    async function suspendPatient(userId) {
+        const reason = prompt('Enter suspension reason (revokes active sessions immediately):');
+        if (reason === null) return;
+        const res = await fetch('/Admin/Patient/Suspend', { method: 'POST', body: new URLSearchParams({ userId, reason }) });
+        const data = await res.json();
+        alert(data.message || 'Done');
+        if (data.success) location.reload();
+    }
+    async function restorePatient(userId) {
+        if (!confirm('Restore this patient account?')) return;
+        const res = await fetch('/Admin/Patient/Restore', { method: 'POST', body: new URLSearchParams({ userId }) });
+        const data = await res.json();
+        alert(data.message || 'Done');
+        if (data.success) location.reload();
+    }
+    async function forceLogoutPatient(userId) {
+        if (!confirm('Revoke all active login sessions for this patient?')) return;
+        const res = await fetch('/Admin/Patient/ForceLogout', { method: 'POST', body: new URLSearchParams({ userId }) });
+        const data = await res.json();
+        alert(data.message || 'Done');
+    }
+</script>
 <div id="admissionModal" class="fixed inset-0 hidden items-center justify-center modal-overlay p-4">
     <div class="modal-content w-full max-w-md max-h-[90vh] overflow-hidden relative flex flex-col bg-white rounded-2xl shadow-2xl" style="background-color: #ffffff !important;">
         <div class="p-4 md:p-5 pb-2 flex justify-between items-start flex-shrink-0 border-b border-slate-100">

@@ -20,12 +20,16 @@ namespace MedLinkPortal.Areas.Admin.Controllers
         private readonly UserManager<ApplicationUser> _userManager;
         private readonly RoleManager<IdentityRole> _roleManager;
         private readonly IMemoryCache? _cache;
+        private readonly MedLinkPortal.Services.IAdminGovernanceService _governance;
+        private readonly MedLinkPortal.Services.INotificationService _notificationService;
 
-        public DoctorController(ApplicationDbContext context, UserManager<ApplicationUser> userManager, RoleManager<IdentityRole> roleManager, IMemoryCache? cache = null)
+        public DoctorController(ApplicationDbContext context, UserManager<ApplicationUser> userManager, RoleManager<IdentityRole> roleManager, MedLinkPortal.Services.IAdminGovernanceService governance, MedLinkPortal.Services.INotificationService notificationService, IMemoryCache? cache = null)
         {
             _context = context;
             _userManager = userManager;
             _roleManager = roleManager;
+            _governance = governance;
+            _notificationService = notificationService;
             _cache = cache;
         }
         public async Task<IActionResult> Index()
@@ -59,7 +63,10 @@ namespace MedLinkPortal.Areas.Admin.Controllers
                     PmcVerified = cred?.PmcVerified ?? (entity?.PmdcRegistrationNumber != null),
                     TopProcedures = cred?.TopProcedures ?? "[]",
                     WalletBalance = user.WalletBalance,
-                    TotalWithdrawn = user.TotalWithdrawn
+                    TotalWithdrawn = user.TotalWithdrawn,
+                    IsWalletFrozen = user.IsWalletFrozen,
+                    IsSuspended = user.IsSuspended,
+                    CustomCommissionRate = user.CustomCommissionRate
                 };
             }).ToList();
 
@@ -476,6 +483,203 @@ namespace MedLinkPortal.Areas.Admin.Controllers
             }
 
             return Ok(new { success = true, rejectedCount = successCount });
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> WalletLedger(string id)
+        {
+            if (string.IsNullOrEmpty(id)) return NotFound();
+            var user = await _userManager.FindByIdAsync(id);
+            if (user == null) return NotFound();
+
+            var transactions = await _context.WalletTransactions
+                .Where(t => t.DoctorId == id)
+                .OrderByDescending(t => t.TransactionDate)
+                .ToListAsync();
+
+            var settings = await _context.PlatformSettings.AsNoTracking().FirstOrDefaultAsync();
+            ViewBag.DoctorUser = user;
+            ViewBag.GlobalFeePercent = settings?.WithdrawalFeePercent ?? 2m;
+            return View(transactions);
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> ToggleWalletFreeze(string userId, bool freeze, string? reason)
+        {
+            var user = await _userManager.FindByIdAsync(userId);
+            if (user == null) return Json(new { success = false, message = "Doctor not found." });
+
+            user.IsWalletFrozen = freeze;
+            user.WalletFreezeReason = freeze ? (string.IsNullOrWhiteSpace(reason) ? "Frozen by Admin" : reason.Trim()) : null;
+            await _userManager.UpdateAsync(user);
+
+            var adminId = _userManager.GetUserId(User) ?? "";
+            var adminEmail = User.Identity?.Name ?? "Admin";
+            await _governance.LogAuditAsync(adminId, adminEmail, freeze ? "FreezeWallet" : "UnfreezeWallet", "Doctor", userId,
+                $"Wallet {(freeze ? "frozen" : "unfrozen")} for {user.Email}. Reason: {user.WalletFreezeReason ?? "N/A"}",
+                HttpContext.Connection.RemoteIpAddress?.ToString());
+
+            await _notificationService.CreateAndSendNotificationAsync(userId,
+                freeze ? "Wallet Frozen" : "Wallet Unfrozen",
+                freeze ? $"Your wallet has been frozen by Admin. Reason: {user.WalletFreezeReason}" : "Your wallet has been unfrozen by Admin.",
+                freeze ? "lock" : "unlock", freeze ? "rose" : "emerald");
+
+            return Json(new { success = true, message = freeze ? "Wallet frozen successfully." : "Wallet unfrozen successfully." });
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> AdjustWallet(string userId, string type, decimal amount, string reason)
+        {
+            if (amount <= 0) return Json(new { success = false, message = "Amount must be greater than zero." });
+            if (string.IsNullOrWhiteSpace(reason)) return Json(new { success = false, message = "Adjustment reason is required." });
+
+            var user = await _userManager.FindByIdAsync(userId);
+            if (user == null) return Json(new { success = false, message = "Doctor not found." });
+
+            var isCredit = string.Equals(type, "CREDIT", StringComparison.OrdinalIgnoreCase);
+            if (!isCredit && user.WalletBalance < amount)
+                return Json(new { success = false, message = "Insufficient wallet balance for debit adjustment." });
+
+            user.WalletBalance = isCredit ? user.WalletBalance + amount : user.WalletBalance - amount;
+            await _userManager.UpdateAsync(user);
+
+            _context.WalletTransactions.Add(new WalletTransaction
+            {
+                DoctorId = userId,
+                Amount = amount,
+                PlatformFee = 0,
+                NetAmount = amount,
+                TransactionType = isCredit ? "ADMIN_CREDIT" : "ADMIN_DEBIT",
+                Description = $"Admin {(isCredit ? "Credit" : "Debit")}: {reason.Trim()}",
+                Status = "Approved",
+                TransactionDate = DateTime.UtcNow,
+                ProcessedDate = DateTime.UtcNow,
+                ProcessedBy = User.Identity?.Name ?? "Admin"
+            });
+            await _context.SaveChangesAsync();
+
+            var adminId = _userManager.GetUserId(User) ?? "";
+            var adminEmail = User.Identity?.Name ?? "Admin";
+            await _governance.LogAuditAsync(adminId, adminEmail, isCredit ? "AdminWalletCredit" : "AdminWalletDebit", "Doctor", userId,
+                $"{(isCredit ? "Credited" : "Debited")} PKR {amount:N0} for {user.Email}. Reason: {reason.Trim()}",
+                HttpContext.Connection.RemoteIpAddress?.ToString());
+
+            await _notificationService.CreateAndSendNotificationAsync(userId,
+                isCredit ? "Wallet Credited by Admin" : "Wallet Debited by Admin",
+                $"PKR {amount:N0} was {(isCredit ? "credited to" : "debited from")} your wallet. Reason: {reason.Trim()}",
+                "wallet", isCredit ? "emerald" : "amber");
+
+            return Json(new { success = true, message = "Wallet adjusted successfully.", newBalance = user.WalletBalance });
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> UpdateCommissionOverride(string userId, decimal? commissionRate)
+        {
+            if (commissionRate.HasValue && (commissionRate.Value < 0 || commissionRate.Value > 50))
+                return Json(new { success = false, message = "Commission rate must be between 0% and 50%." });
+
+            var user = await _userManager.FindByIdAsync(userId);
+            if (user == null) return Json(new { success = false, message = "Doctor not found." });
+
+            user.CustomCommissionRate = commissionRate;
+            await _userManager.UpdateAsync(user);
+
+            var adminId = _userManager.GetUserId(User) ?? "";
+            var adminEmail = User.Identity?.Name ?? "Admin";
+            await _governance.LogAuditAsync(adminId, adminEmail, "UpdateDoctorCommission", "Doctor", userId,
+                $"Custom commission set to {(commissionRate.HasValue ? commissionRate.Value.ToString("0.##") + "%" : "Global Default")} for {user.Email}",
+                HttpContext.Connection.RemoteIpAddress?.ToString());
+
+            return Json(new { success = true, message = "Commission rate updated." });
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> Suspend(string userId, string reason)
+        {
+            var user = await _userManager.FindByIdAsync(userId);
+            if (user == null) return Json(new { success = false, message = "Doctor not found." });
+
+            user.IsSuspended = true;
+            user.SuspensionReason = string.IsNullOrWhiteSpace(reason) ? "Suspended by Admin" : reason.Trim();
+            user.SuspendedAt = DateTime.UtcNow;
+            user.LockoutEnabled = true;
+            user.LockoutEnd = DateTimeOffset.MaxValue;
+            await _userManager.UpdateAsync(user);
+            await _userManager.UpdateSecurityStampAsync(user);
+
+            var doc = await _context.Doctors.FirstOrDefaultAsync(d => d.UserId == userId);
+            if (doc != null)
+            {
+                doc.IsSuspended = true;
+                doc.SuspensionReason = user.SuspensionReason;
+                await _context.SaveChangesAsync();
+            }
+
+            await _governance.LogAuditAsync(_userManager.GetUserId(User) ?? "", User.Identity?.Name ?? "Admin",
+                "SuspendDoctor", "Doctor", userId, $"Suspended {user.Email}. Reason: {user.SuspensionReason}",
+                HttpContext.Connection.RemoteIpAddress?.ToString());
+
+            return Json(new { success = true, message = "Doctor suspended and active sessions revoked." });
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> Restore(string userId)
+        {
+            var user = await _userManager.FindByIdAsync(userId);
+            if (user == null) return Json(new { success = false, message = "Doctor not found." });
+
+            user.IsSuspended = false;
+            user.SuspensionReason = null;
+            user.SuspendedAt = null;
+            user.LockoutEnd = null;
+            await _userManager.UpdateAsync(user);
+
+            var doc = await _context.Doctors.FirstOrDefaultAsync(d => d.UserId == userId);
+            if (doc != null)
+            {
+                doc.IsSuspended = false;
+                doc.SuspensionReason = null;
+                await _context.SaveChangesAsync();
+            }
+
+            await _governance.LogAuditAsync(_userManager.GetUserId(User) ?? "", User.Identity?.Name ?? "Admin",
+                "RestoreDoctor", "Doctor", userId, $"Restored {user.Email}",
+                HttpContext.Connection.RemoteIpAddress?.ToString());
+
+            return Json(new { success = true, message = "Doctor account restored." });
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> ForceLogout(string userId)
+        {
+            var user = await _userManager.FindByIdAsync(userId);
+            if (user == null) return Json(new { success = false, message = "User not found." });
+
+            await _userManager.UpdateSecurityStampAsync(user);
+            await _governance.LogAuditAsync(_userManager.GetUserId(User) ?? "", User.Identity?.Name ?? "Admin",
+                "ForceLogout", "Doctor", userId, $"Revoked active sessions for {user.Email}",
+                HttpContext.Connection.RemoteIpAddress?.ToString());
+
+            return Json(new { success = true, message = "Active sessions revoked." });
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> ResetTwoFactor(string userId)
+        {
+            var user = await _userManager.FindByIdAsync(userId);
+            if (user == null) return Json(new { success = false, message = "User not found." });
+
+            user.TwoFactorEnabled = false;
+            user.TwoFactorSetupComplete = false;
+            user.TwoFactorSecretKey = null;
+            user.TwoFactorRecoveryCodes = null;
+            await _userManager.UpdateAsync(user);
+
+            await _governance.LogAuditAsync(_userManager.GetUserId(User) ?? "", User.Identity?.Name ?? "Admin",
+                "ResetTwoFactor", "Doctor", userId, $"Reset 2FA for {user.Email}",
+                HttpContext.Connection.RemoteIpAddress?.ToString());
+
+            return Json(new { success = true, message = "Two-factor authentication reset." });
         }
     }
 }

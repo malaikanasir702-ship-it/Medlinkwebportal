@@ -57,7 +57,9 @@ namespace MedLinkPortal.Areas.Admin.Controllers
                     CredentialScore = cred?.CredentialScore ?? 45.0,
                     TierLevel = cred?.TierLevel ?? "Mid",
                     PmcVerified = cred?.PmcVerified ?? (entity?.PmdcRegistrationNumber != null),
-                    TopProcedures = cred?.TopProcedures ?? "[]"
+                    TopProcedures = cred?.TopProcedures ?? "[]",
+                    WalletBalance = user.WalletBalance,
+                    TotalWithdrawn = user.TotalWithdrawn
                 };
             }).ToList();
 

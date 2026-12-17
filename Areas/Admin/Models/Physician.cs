@@ -60,5 +60,11 @@ namespace MedLinkPortal.Areas.Admin.Models;
 
         [NotMapped]
         public string TopProcedures { get; set; } = "[]";
+
+        [NotMapped]
+        public decimal WalletBalance { get; set; } = 0m;
+
+        [NotMapped]
+        public decimal TotalWithdrawn { get; set; } = 0m;
     }
 

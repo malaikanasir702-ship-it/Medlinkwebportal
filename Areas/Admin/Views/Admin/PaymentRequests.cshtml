@@ -69,6 +69,8 @@
                 var statusKey = isPending ? "pending" : (isRefunded ? "refunded" : "approved");
                 var bank = bankInfo.ContainsKey(req.DoctorId ?? "") ? bankInfo[req.DoctorId!] : ("—", "—", "—");
                 var netAmt = req.NetAmount > 0 ? req.NetAmount : req.Amount;
+                var walletBalance = req.Doctor?.WalletBalance ?? 0m;
+                var totalWithdrawn = req.Doctor?.TotalWithdrawn ?? 0m;
                 var doctorDisplay = req.Doctor?.FullName ?? req.Doctor?.Email ?? "Unknown Doctor";
                 var statusBadge = isPending
                     ? "bg-amber-50 text-amber-800 border-amber-200"
@@ -98,7 +100,7 @@
 
                     <div class="p-5 space-y-4">
                         <!-- Financial Summary -->
-                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                             <div class="bg-slate-50 rounded-lg p-3.5 border border-slate-200">
                                 <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Requested (Gross)</p>
                                 <p class="text-base font-semibold text-slate-900 mt-1 tabular-nums">PKR @req.Amount.ToString("N0")</p>
@@ -110,6 +112,13 @@
                             <div class="bg-slate-900 rounded-lg p-3.5 border border-slate-900">
                                 <p class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Net Transfer Amount</p>
                                 <p class="text-base font-semibold text-white mt-1 tabular-nums">PKR @netAmt.ToString("N0")</p>
+                            </div>
+                            <div class="bg-emerald-50/70 rounded-lg p-3.5 border border-emerald-200">
+                                <p class="text-[11px] font-semibold text-emerald-700 uppercase tracking-wider flex items-center gap-1.5">
+                                    <i class="fas fa-wallet text-[10px]"></i> Current Wallet Balance
+                                </p>
+                                <p class="text-base font-semibold text-emerald-900 mt-1 tabular-nums">PKR @walletBalance.ToString("N0")</p>
+                                <p class="text-[10px] text-emerald-700/80 mt-0.5 tabular-nums">Total Withdrawn: PKR @totalWithdrawn.ToString("N0")</p>
                             </div>
                         </div>
 

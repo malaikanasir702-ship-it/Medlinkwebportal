@@ -44,6 +44,9 @@
             <p class="text-slate-500 text-xs mt-0.5">Manage registered laboratory diagnostic centers and their administrative access.</p>
         </div>
         <div class="flex items-center gap-2.5 shrink-0">
+            <a href="/Admin/Laboratories/Tests" class="inline-flex items-center gap-2 px-4 py-2 bg-white border border-slate-300 text-slate-700 rounded-lg text-xs font-semibold hover:bg-slate-50 transition-colors whitespace-nowrap">
+                <i class="fas fa-vials text-indigo-600 text-[11px]"></i> Test Catalog Audit
+            </a>
             <a href="/Admin/Laboratories/Bookings" class="inline-flex items-center gap-2 px-4 py-2 bg-white border border-slate-300 text-slate-700 rounded-lg text-xs font-semibold hover:bg-slate-50 transition-colors whitespace-nowrap">
                 <i class="fas fa-calendar-check text-blue-600 text-[11px]"></i> View All Bookings
             </a>
@@ -117,14 +120,36 @@
                                 </div>
                             </td>
                             <td class="px-4 py-3.5 text-right">
-                                <span class="text-sm font-semibold text-slate-900 tabular-nums whitespace-nowrap">@string.Format("{0:N0}", lab.TotalRevenue)</span>
+                                <span class="text-sm font-semibold text-slate-900 tabular-nums whitespace-nowrap block">@string.Format("{0:N0}", lab.TotalRevenue)</span>
+                                <span class="text-[11px] text-emerald-600 font-semibold block">Payable: @string.Format("{0:N0}", lab.NetPayable)</span>
                             </td>
                             <td class="px-4 py-3.5 text-right">
-                                <div class="flex items-center justify-end gap-2 whitespace-nowrap">
+                                <div class="flex items-center justify-end gap-1.5 whitespace-nowrap">
+                                    <a href="/Admin/Laboratories/Tests?labId=@lab.Id"
+                                       class="inline-flex items-center gap-1 px-2.5 py-1.5 bg-white border border-slate-300 text-slate-800 rounded-lg text-xs font-semibold hover:bg-slate-100">
+                                        <i class="fas fa-vials text-indigo-600 text-[11px]"></i> Tests
+                                    </a>
                                     <a href="/Admin/Laboratories/Bookings?labId=@lab.Id"
-                                       class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-slate-300 text-slate-800 rounded-lg text-xs font-semibold hover:bg-slate-100 transition-colors">
+                                       class="inline-flex items-center gap-1 px-2.5 py-1.5 bg-white border border-slate-300 text-slate-800 rounded-lg text-xs font-semibold hover:bg-slate-100 transition-colors">
                                         <i class="fas fa-calendar-check text-blue-600 text-[11px]"></i> Bookings
                                     </a>
+                                    <button type="button" onclick="openLabPayoutModal(@lab.Id, '@lab.Name', @lab.NetPayable)"
+                                            class="px-2.5 py-1.5 bg-emerald-600 text-white rounded-lg text-xs font-semibold hover:bg-emerald-700">Payout</button>
+                                    @if (!string.IsNullOrEmpty(lab.AdminUserId))
+                                    {
+                                        if (lab.IsSuspended)
+                                        {
+                                            <form asp-action="RestoreLabAdmin" method="post" class="inline">
+                                                <input type="hidden" name="userId" value="@lab.AdminUserId" />
+                                                <button type="submit" class="px-2.5 py-1.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-lg text-xs font-semibold">Restore</button>
+                                            </form>
+                                        }
+                                        else
+                                        {
+                                            <button type="button" onclick="openLabSuspendModal('@lab.AdminUserId', '@lab.Name')"
+                                                    class="px-2.5 py-1.5 bg-rose-50 text-rose-700 border border-rose-200 rounded-lg text-xs font-semibold">Suspend</button>
+                                        }
+                                    }
                                     <button type="button" class="w-8 h-8 flex items-center justify-center bg-white border border-slate-200 text-slate-400 hover:text-rose-600 hover:border-rose-200 hover:bg-rose-50 rounded-lg transition-colors btn-delete" data-id="@lab.Id" title="Delete Laboratory">
                                         <i class="fas fa-trash text-xs"></i>
                                     </button>
@@ -303,5 +328,27 @@
                 });
             });
         });
+
+        function openLabSuspendModal(userId, labName) {
+            const reason = prompt("Reason for suspending " + labName + ":");
+            if (reason === null) return;
+            const form = document.createElement('form');
+            form.method = 'POST';
+            form.action = '/Admin/Laboratories/SuspendLabAdmin';
+            form.innerHTML = `<input type="hidden" name="userId" value="${userId}" /><input type="hidden" name="reason" value="${reason}" />`;
+            document.body.appendChild(form);
+            form.submit();
+        }
+        function openLabPayoutModal(labId, labName, suggested) {
+            const amt = prompt("Enter payout amount (PKR) for " + labName + ":", suggested > 0 ? Math.round(suggested) : "");
+            if (!amt || isNaN(amt) || Number(amt) <= 0) return;
+            const ref = prompt("Enter transaction reference # (optional):") || "";
+            const form = document.createElement('form');
+            form.method = 'POST';
+            form.action = '/Admin/Laboratories/RecordPayout';
+            form.innerHTML = `<input type="hidden" name="labId" value="${labId}" /><input type="hidden" name="labName" value="${labName}" /><input type="hidden" name="amount" value="${amt}" /><input type="hidden" name="referenceNumber" value="${ref}" />`;
+            document.body.appendChild(form);
+            form.submit();
+        }
     </script>
 }

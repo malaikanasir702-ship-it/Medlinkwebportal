@@ -42,6 +42,25 @@ namespace MedLinkPortal.Models
 
         [StringLength(256)]
         public string? UpdatedBy { get; set; }
+
+        // --- Company Kill Switches & Feature Flags ---
+        public bool MaintenanceMode { get; set; } = false;
+
+        [StringLength(500)]
+        public string? MaintenanceMessage { get; set; } = "MedLink is undergoing scheduled maintenance. Please try again shortly.";
+
+        public bool AiDoctorEnabled { get; set; } = true;
+        public bool VideoConsultationsEnabled { get; set; } = true;
+        public bool PharmacyCheckoutEnabled { get; set; } = true;
+        public bool LabBookingsEnabled { get; set; } = true;
+        public bool RegistrationsEnabled { get; set; } = true;
+
+        // --- Operational SLA & Risk Thresholds ---
+        [Column(TypeName = "decimal(18,2)")]
+        public decimal RiderCodLimitPkr { get; set; } = 25000.00m;
+
+        public int PharmacySlaMinutes { get; set; } = 15;
+        public int LabSlaHours { get; set; } = 24;
     }
 }
 

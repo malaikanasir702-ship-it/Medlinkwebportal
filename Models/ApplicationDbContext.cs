@@ -157,6 +157,9 @@ namespace MedLinkPortal.Models
         public DbSet<MessageViolationLog> MessageViolationLogs { get; set; }
         public DbSet<AdminAuditLog> AdminAuditLogs { get; set; }
         public DbSet<AdminAnnouncement> AdminAnnouncements { get; set; }
+        public DbSet<PartnerPayout> PartnerPayouts { get; set; }
+        public DbSet<SurveillanceAlert> SurveillanceAlerts { get; set; }
+        public DbSet<AdminSessionRecord> AdminSessionRecords { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {

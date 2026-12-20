@@ -1,0 +1,136 @@
+@model IEnumerable<MedLinkPortal.Areas.Admin.Controllers.RiderCodLedgerViewModel>
+@{
+    ViewData["Title"] = "Rider COD Cash & Governance";
+    decimal codLimit = ViewBag.CodLimit is decimal d ? d : 25000m;
+    decimal totalPending = ViewBag.TotalPendingCash is decimal tp ? tp : 0m;
+}
+
+<div class="space-y-5 pb-12">
+    <div class="bg-white border border-slate-200 rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+            <div class="flex items-center gap-2 mb-1">
+                <i class="fas fa-wallet text-emerald-600 text-xs"></i>
+                <span class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Admin · Rider Fleet &amp; COD Ledger</span>
+            </div>
+            <h1 class="text-xl font-semibold text-slate-900 tracking-tight">COD Cash Collection &amp; Rider Control</h1>
+            <p class="text-slate-500 text-xs mt-0.5">Track cash-on-delivery balances held by riders (Limit: PKR @string.Format("{0:N0}", codLimit)) and suspend non-compliant riders.</p>
+        </div>
+        <div class="flex items-center gap-2.5">
+            <a href="/Admin/Rider" class="px-4 py-2 bg-white border border-slate-300 text-slate-700 rounded-lg text-xs font-semibold hover:bg-slate-50">Rider Roster</a>
+            <a href="/Admin/Rider/LiveMapDashboard" class="px-4 py-2 bg-slate-900 text-white rounded-lg text-xs font-semibold hover:bg-slate-800">Live Map</a>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="bg-white p-5 rounded-xl border border-slate-200">
+            <p class="text-[11px] font-semibold text-slate-500 uppercase">Total Pending COD</p>
+            <p class="text-2xl font-bold text-slate-900 mt-1">PKR @string.Format("{0:N0}", totalPending)</p>
+        </div>
+        <div class="bg-white p-5 rounded-xl border border-slate-200">
+            <p class="text-[11px] font-semibold text-slate-500 uppercase">Company COD Limit / Rider</p>
+            <p class="text-2xl font-bold text-blue-600 mt-1">PKR @string.Format("{0:N0}", codLimit)</p>
+        </div>
+        <div class="bg-white p-5 rounded-xl border border-slate-200">
+            <p class="text-[11px] font-semibold text-rose-600 uppercase">Riders Over Limit</p>
+            <p class="text-2xl font-bold text-rose-700 mt-1">@Model.Count(r => r.OverLimit)</p>
+        </div>
+    </div>
+
+    <div class="bg-white rounded-xl border border-slate-200 overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+                <thead>
+                    <tr class="text-slate-500 text-[11px] font-semibold uppercase tracking-wider bg-slate-50 border-b border-slate-200">
+                        <th class="px-4 py-3">Rider</th>
+                        <th class="px-4 py-3">Status</th>
+                        <th class="px-4 py-3 text-right">COD Collected</th>
+                        <th class="px-4 py-3 text-right">Settled</th>
+                        <th class="px-4 py-3 text-right">Pending Cash</th>
+                        <th class="px-4 py-3 text-right">Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200 text-xs">
+                    @foreach (var r in Model)
+                    {
+                        <tr class="hover:bg-slate-50/70 @(r.OverLimit ? "bg-rose-50/40" : "")">
+                            <td class="px-4 py-3">
+                                <p class="font-semibold text-slate-900">@r.RiderName</p>
+                                <p class="text-[11px] text-slate-400">@r.Phone · @r.VehicleInfo</p>
+                            </td>
+                            <td class="px-4 py-3">
+                                @if (r.IsSuspended)
+                                {
+                                    <span class="px-2 py-0.5 bg-rose-100 text-rose-700 rounded-full font-semibold">Suspended</span>
+                                }
+                                else if (r.IsActive)
+                                {
+                                    <span class="px-2 py-0.5 bg-emerald-100 text-emerald-700 rounded-full font-semibold">Active</span>
+                                }
+                                else
+                                {
+                                    <span class="px-2 py-0.5 bg-slate-100 text-slate-600 rounded-full font-semibold">Inactive</span>
+                                }
+                            </td>
+                            <td class="px-4 py-3 text-right font-medium">PKR @string.Format("{0:N0}", r.TotalCodCollected)</td>
+                            <td class="px-4 py-3 text-right text-emerald-700 font-medium">PKR @string.Format("{0:N0}", r.TotalSettled)</td>
+                            <td class="px-4 py-3 text-right font-bold @(r.OverLimit ? "text-rose-600" : "text-slate-900")">
+                                PKR @string.Format("{0:N0}", r.PendingCash)
+                                @if (r.OverLimit)
+                                {
+                                    <span class="block text-[10px] text-rose-600 uppercase">Over Limit</span>
+                                }
+                            </td>
+                            <td class="px-4 py-3 text-right">
+                                <div class="inline-flex items-center gap-1.5">
+                                    <button type="button" onclick="settleCod(@r.RiderId, '@r.RiderName', @r.PendingCash)"
+                                            class="px-3 py-1.5 bg-emerald-600 text-white rounded-lg font-semibold hover:bg-emerald-700">
+                                        Settle Cash
+                                    </button>
+                                    @if (r.IsSuspended)
+                                    {
+                                        <form asp-action="RestoreRider" method="post" class="inline">
+                                            <input type="hidden" name="riderId" value="@r.RiderId" />
+                                            <button type="submit" class="px-2.5 py-1.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-lg font-semibold">Restore</button>
+                                        </form>
+                                    }
+                                    else
+                                    {
+                                        <button type="button" onclick="suspendRider(@r.RiderId, '@r.RiderName')"
+                                                class="px-2.5 py-1.5 bg-rose-50 text-rose-700 border border-rose-200 rounded-lg font-semibold">Suspend</button>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    function settleCod(riderId, name, pending) {
+        const amt = prompt("Enter COD cash received from " + name + " (PKR):", pending > 0 ? Math.round(pending) : "");
+        if (!amt || isNaN(amt) || Number(amt) <= 0) return;
+        const ref = prompt("Receipt / Deposit Ref # (optional):") || "";
+        const form = document.createElement('form');
+        form.method = 'POST';
+        form.action = '/Admin/Rider/SettleCodCash';
+        form.innerHTML = `<input type="hidden" name="riderId" value="${riderId}" /><input type="hidden" name="riderName" value="${name}" /><input type="hidden" name="amount" value="${amt}" /><input type="hidden" name="referenceNumber" value="${ref}" />`;
+        document.body.appendChild(form);
+        form.submit();
+    }
+    function suspendRider(riderId, name) {
+        const reason = prompt("Reason for suspending " + name + ":");
+        if (reason === null) return;
+        const form = document.createElement('form');
+        form.method = 'POST';
+        form.action = '/Admin/Rider/SuspendRider';
+        form.innerHTML = `<input type="hidden" name="riderId" value="${riderId}" /><input type="hidden" name="reason" value="${reason}" />`;
+        document.body.appendChild(form);
+        form.submit();
+    }
+</script>
+}
+

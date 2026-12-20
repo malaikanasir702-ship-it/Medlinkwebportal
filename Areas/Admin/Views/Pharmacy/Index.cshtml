@@ -51,9 +51,14 @@
             <h1 class="text-xl font-semibold text-slate-900 tracking-tight">Pharmacy Control</h1>
             <p class="text-slate-500 text-xs mt-0.5">Monitor all pharmacists, their orders, revenue, and fulfillment performance.</p>
         </div>
-        <a href="/Admin/Pharmacy/Orders" class="inline-flex items-center gap-2 px-4 py-2 bg-slate-900 text-white rounded-lg text-xs font-semibold hover:bg-slate-800 transition-colors shrink-0 whitespace-nowrap">
-            <i class="fas fa-list-alt text-[11px]"></i> View All Orders
-        </a>
+        <div class="flex items-center gap-2.5 shrink-0">
+            <a href="/Admin/Pharmacy/Inventory" class="inline-flex items-center gap-2 px-4 py-2 bg-white border border-slate-300 text-slate-700 rounded-lg text-xs font-semibold hover:bg-slate-50 transition-colors whitespace-nowrap">
+                <i class="fas fa-capsules text-blue-600 text-[11px]"></i> Inventory Audit
+            </a>
+            <a href="/Admin/Pharmacy/Orders" class="inline-flex items-center gap-2 px-4 py-2 bg-slate-900 text-white rounded-lg text-xs font-semibold hover:bg-slate-800 transition-colors shrink-0 whitespace-nowrap">
+                <i class="fas fa-list-alt text-[11px]"></i> View All Orders
+            </a>
+        </div>
     </div>
 
     <!-- Summary Stats -->
@@ -107,10 +112,11 @@
                     <thead>
                         <tr class="text-slate-500 text-[11px] font-semibold uppercase tracking-wider bg-slate-50 border-b border-slate-200">
                             <th class="px-4 py-3">Pharmacist</th>
+                            <th class="px-4 py-3">Status</th>
                             <th class="px-4 py-3">Total Orders</th>
                             <th class="px-4 py-3">Pending</th>
                             <th class="px-4 py-3">Delivered</th>
-                            <th class="px-4 py-3 text-right">Revenue (PKR)</th>
+                            <th class="px-4 py-3 text-right">Revenue / Payable</th>
                             <th class="px-4 py-3">Last Activity</th>
                             <th class="px-4 py-3 text-right">Actions</th>
                         </tr>
@@ -131,6 +137,20 @@
                                     </div>
                                 </td>
                                 <td class="px-4 py-3.5">
+                                    @if (pharm.IsSuspended)
+                                    {
+                                        <span class="inline-flex items-center gap-1 px-2.5 py-1 bg-rose-50 text-rose-700 rounded-full text-[11px] font-semibold border border-rose-200" title="@pharm.SuspensionReason">
+                                            <i class="fas fa-ban text-[9px]"></i> Suspended
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="inline-flex items-center gap-1 px-2.5 py-1 bg-emerald-50 text-emerald-700 rounded-full text-[11px] font-semibold border border-emerald-200">
+                                            <i class="fas fa-check-circle text-[9px]"></i> Active
+                                        </span>
+                                    }
+                                </td>
+                                <td class="px-4 py-3.5">
                                     <span class="text-sm font-semibold text-slate-900 tabular-nums">@pharm.TotalOrders</span>
                                 </td>
                                 <td class="px-4 py-3.5">
@@ -143,8 +163,10 @@
                                         @pharm.DeliveredOrders
                                     </span>
                                 </td>
-                                <td class="px-6 py-3.5">
-                                    <span class="text-base font-bold text-slate-900">@string.Format("{0:N0}", pharm.TotalRevenue)</span>
+                                <td class="px-6 py-3.5 text-right">
+                                    <span class="text-sm font-bold text-slate-900 block">PKR @string.Format("{0:N0}", pharm.TotalRevenue)</span>
+                                    <span class="text-[11px] text-emerald-600 font-semibold block">Payable: PKR @string.Format("{0:N0}", pharm.NetPayable)</span>
+                                    <span class="text-[10px] text-slate-400 block">Paid: PKR @string.Format("{0:N0}", pharm.TotalPaidOut)</span>
                                 </td>
                                 <td class="px-6 py-3.5">
                                     @if (pharm.LastOrderDate.HasValue)
@@ -160,10 +182,34 @@
                                     }
                                 </td>
                                 <td class="px-6 py-3.5 text-right">
-                                    <a href="/Admin/Pharmacy/Orders?pharmacistId=@pharm.PharmacistId"
-                                       class="inline-flex items-center gap-2 px-5 py-2.5 bg-blue-600 text-white rounded-xl text-xs font-semibold hover:bg-blue-700 transition-all shadow-lg shadow-blue-500/20 active:scale-95">
-                                        <i class="fas fa-eye"></i> View Orders
-                                    </a>
+                                    <div class="inline-flex items-center gap-1.5 flex-wrap justify-end">
+                                        <a href="/Admin/Pharmacy/Orders?pharmacistId=@pharm.PharmacistId"
+                                           class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-600 text-white rounded-lg text-xs font-semibold hover:bg-blue-700 transition-colors">
+                                            <i class="fas fa-eye"></i> Orders
+                                        </a>
+                                        <button type="button" onclick="openPayoutModal('@pharm.PharmacistId', '@pharm.PharmacistName', @pharm.NetPayable)"
+                                                class="inline-flex items-center gap-1 px-2.5 py-1.5 bg-emerald-600 text-white rounded-lg text-xs font-semibold hover:bg-emerald-700 transition-colors">
+                                            <i class="fas fa-money-check-alt"></i> Payout
+                                        </button>
+                                        @if (pharm.IsSuspended)
+                                        {
+                                            <form asp-action="RestorePharmacist" method="post" class="inline">
+                                                <input type="hidden" name="userId" value="@pharm.PharmacistId" />
+                                                <button type="submit" class="px-2.5 py-1.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-lg text-xs font-semibold hover:bg-emerald-100">Restore</button>
+                                            </form>
+                                        }
+                                        else
+                                        {
+                                            <button type="button" onclick="openSuspendModal('@pharm.PharmacistId', '@pharm.PharmacistName')"
+                                                    class="px-2.5 py-1.5 bg-rose-50 text-rose-700 border border-rose-200 rounded-lg text-xs font-semibold hover:bg-rose-100">Suspend</button>
+                                        }
+                                        <form asp-action="ForceLogout" method="post" class="inline">
+                                            <input type="hidden" name="userId" value="@pharm.PharmacistId" />
+                                            <button type="submit" title="Force Logout" class="px-2.5 py-1.5 bg-slate-100 text-slate-700 rounded-lg text-xs font-semibold hover:bg-slate-200">
+                                                <i class="fas fa-sign-out-alt"></i>
+                                            </button>
+                                        </form>
+                                    </div>
                                 </td>
                             </tr>
                         }
@@ -174,8 +220,67 @@
     </div>
 </div>
 
+<!-- Suspend Modal -->
+<div id="suspendModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200">
+        <h3 class="text-base font-bold text-slate-900">Suspend Pharmacist</h3>
+        <p class="text-xs text-slate-500 mt-1" id="suspendTargetName"></p>
+        <form asp-action="SuspendPharmacist" method="post" class="mt-4 space-y-4">
+            <input type="hidden" name="userId" id="suspendUserId" />
+            <div>
+                <label class="text-xs font-semibold text-slate-700 block mb-1">Reason</label>
+                <input type="text" name="reason" required placeholder="e.g., SLA violation / expired stock" class="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs" />
+            </div>
+            <div class="flex justify-end gap-2">
+                <button type="button" onclick="$('#suspendModal').addClass('hidden')" class="px-4 py-2 text-xs font-semibold text-slate-600 bg-slate-100 rounded-lg">Cancel</button>
+                <button type="submit" class="px-4 py-2 text-xs font-semibold text-white bg-rose-600 rounded-lg hover:bg-rose-700">Confirm Suspend</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Payout Modal -->
+<div id="payoutModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200">
+        <h3 class="text-base font-bold text-slate-900">Record Pharmacy Payout</h3>
+        <p class="text-xs text-slate-500 mt-1" id="payoutTargetName"></p>
+        <form asp-action="RecordPayout" method="post" class="mt-4 space-y-3">
+            <input type="hidden" name="partnerId" id="payoutPartnerId" />
+            <input type="hidden" name="partnerName" id="payoutPartnerNameInput" />
+            <div>
+                <label class="text-xs font-semibold text-slate-700 block mb-1">Amount (PKR)</label>
+                <input type="number" step="0.01" name="amount" id="payoutAmount" required class="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs" />
+            </div>
+            <div>
+                <label class="text-xs font-semibold text-slate-700 block mb-1">Bank / Reference #</label>
+                <input type="text" name="referenceNumber" placeholder="TRX-12345" class="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs" />
+            </div>
+            <div>
+                <label class="text-xs font-semibold text-slate-700 block mb-1">Notes</label>
+                <input type="text" name="notes" placeholder="Monthly settlement" class="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs" />
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button type="button" onclick="$('#payoutModal').addClass('hidden')" class="px-4 py-2 text-xs font-semibold text-slate-600 bg-slate-100 rounded-lg">Cancel</button>
+                <button type="submit" class="px-4 py-2 text-xs font-semibold text-white bg-emerald-600 rounded-lg hover:bg-emerald-700">Save Payout</button>
+            </div>
+        </form>
+    </div>
+</div>
+
 @section Scripts {
     <script>
+        function openSuspendModal(id, name) {
+            $('#suspendUserId').val(id);
+            $('#suspendTargetName').text('Suspending: ' + name);
+            $('#suspendModal').removeClass('hidden');
+        }
+        function openPayoutModal(id, name, suggested) {
+            $('#payoutPartnerId').val(id);
+            $('#payoutPartnerNameInput').val(name);
+            $('#payoutTargetName').text('Partner: ' + name);
+            $('#payoutAmount').val(suggested > 0 ? suggested.toFixed(0) : '');
+            $('#payoutModal').removeClass('hidden');
+        }
         $(document).ready(function () {
             // Search
             $('#pharmSearch').on('input', function () {

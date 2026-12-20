@@ -3,11 +3,13 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Identity;
 using MedLinkPortal.Models;
 using MedLinkPortal.Areas.Identity.Pages.Account;
+using MedLinkPortal.Services;
 using Microsoft.EntityFrameworkCore;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Collections.Generic;
 using System;
+using System.Security.Claims;
 
 namespace MedLinkPortal.Areas.Admin.Controllers
 {
@@ -18,16 +20,30 @@ namespace MedLinkPortal.Areas.Admin.Controllers
         private readonly ApplicationDbContext _context;
         private readonly UserManager<ApplicationUser> _userManager;
         private readonly RoleManager<IdentityRole> _roleManager;
+        private readonly IAdminGovernanceService _governance;
+        private readonly CompanySurveillanceService _surveillance;
+        private readonly PlatformSettingsService _settingsService;
 
-        public LaboratoriesController(ApplicationDbContext context, UserManager<ApplicationUser> userManager, RoleManager<IdentityRole> roleManager)
+        public LaboratoriesController(
+            ApplicationDbContext context,
+            UserManager<ApplicationUser> userManager,
+            RoleManager<IdentityRole> roleManager,
+            IAdminGovernanceService governance,
+            CompanySurveillanceService surveillance,
+            PlatformSettingsService settingsService)
         {
             _context = context;
             _userManager = userManager;
             _roleManager = roleManager;
+            _governance = governance;
+            _surveillance = surveillance;
+            _settingsService = settingsService;
         }
 
         public async Task<IActionResult> Index()
         {
+            await _surveillance.EnsureSchemaAsync();
+            var settings = await _settingsService.GetAsync();
             var labIds = await _context.Laboratories.Select(l => l.Id).ToListAsync();
 
             // Load booking stats per lab
@@ -55,10 +71,21 @@ namespace MedLinkPortal.Areas.Admin.Controllers
                 .Include(l => l.City)
                 .ToListAsync();
 
+            var labAdmins = await _context.Users
+                .Where(u => u.LaboratoryId != null)
+                .ToListAsync();
+            var payouts = await _context.PartnerPayouts
+                .Where(p => p.PartnerType == "Laboratory")
+                .ToListAsync();
+
             var result = labs.Select(l =>
             {
                 var stats = bookingStats.FirstOrDefault(s => s.LabId == l.Id);
                 var rev = revenueStats.FirstOrDefault(r => r.LabId == l.Id);
+                var adminUser = labAdmins.FirstOrDefault(u => u.LaboratoryId == l.Id);
+                var gross = rev?.Revenue ?? 0m;
+                var netShare = gross * (1m - (settings.LabCommissionPercent / 100m));
+                var paidOut = payouts.Where(p => p.PartnerId == l.Id.ToString()).Sum(p => p.Amount);
                 return new LabCompanyViewModel
                 {
                     Id = l.Id,
@@ -67,11 +94,16 @@ namespace MedLinkPortal.Areas.Admin.Controllers
                     PhoneNumber = l.PhoneNumber,
                     CityName = l.City?.Name ?? "",
                     TestCount = _context.MedicalTests.Count(t => t.LaboratoryId == l.Id),
-                    AdminEmail = _context.Users.Where(u => u.LaboratoryId == l.Id).Select(u => u.Email).FirstOrDefault() ?? "No Admin Assigned",
+                    AdminUserId = adminUser?.Id,
+                    AdminEmail = adminUser?.Email ?? "No Admin Assigned",
+                    IsSuspended = adminUser?.IsSuspended ?? false,
+                    SuspensionReason = adminUser?.SuspensionReason,
                     TotalBookings = stats?.Total ?? 0,
                     PendingBookings = stats?.Pending ?? 0,
                     CompletedBookings = stats?.Completed ?? 0,
-                    TotalRevenue = rev?.Revenue ?? 0
+                    TotalRevenue = gross,
+                    NetPayable = Math.Max(0m, netShare - paidOut),
+                    TotalPaidOut = paidOut
                 };
             }).ToList();
 
@@ -235,6 +267,111 @@ namespace MedLinkPortal.Areas.Admin.Controllers
 
             return Ok();
         }
+
+        [HttpPost]
+        public async Task<IActionResult> SuspendLabAdmin(string userId, string reason)
+        {
+            var user = await _userManager.FindByIdAsync(userId);
+            if (user == null) return NotFound();
+
+            user.IsSuspended = true;
+            user.SuspensionReason = string.IsNullOrWhiteSpace(reason) ? "Suspended by Company Admin" : reason.Trim();
+            user.SuspendedAt = DateTime.UtcNow;
+            await _userManager.UpdateAsync(user);
+            await _userManager.UpdateSecurityStampAsync(user);
+
+            await _governance.LogAuditAsync(
+                User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "admin",
+                User.Identity?.Name ?? "admin",
+                "SuspendLabAdmin", "Laboratory", user.LaboratoryId?.ToString() ?? userId, $"Reason: {user.SuspensionReason}",
+                HttpContext.Connection.RemoteIpAddress?.ToString());
+
+            TempData["SuccessMessage"] = $"Lab admin {user.Email} suspended.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> RestoreLabAdmin(string userId)
+        {
+            var user = await _userManager.FindByIdAsync(userId);
+            if (user == null) return NotFound();
+
+            user.IsSuspended = false;
+            user.SuspensionReason = null;
+            user.SuspendedAt = null;
+            await _userManager.UpdateAsync(user);
+
+            await _governance.LogAuditAsync(
+                User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "admin",
+                User.Identity?.Name ?? "admin",
+                "RestoreLabAdmin", "Laboratory", user.LaboratoryId?.ToString() ?? userId, "Lab admin restored",
+                HttpContext.Connection.RemoteIpAddress?.ToString());
+
+            TempData["SuccessMessage"] = $"Lab admin {user.Email} restored.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> RecordPayout(int labId, string labName, decimal amount, string? referenceNumber, string? notes)
+        {
+            await _surveillance.EnsureSchemaAsync();
+            if (amount <= 0) return RedirectToAction(nameof(Index));
+
+            _context.PartnerPayouts.Add(new PartnerPayout
+            {
+                PartnerType = "Laboratory",
+                PartnerId = labId.ToString(),
+                PartnerName = labName,
+                Amount = amount,
+                Type = "Payout",
+                ReferenceNumber = referenceNumber,
+                Notes = notes,
+                CreatedByAdminEmail = User.Identity?.Name ?? "admin",
+                CreatedAt = DateTime.UtcNow
+            });
+            await _context.SaveChangesAsync();
+
+            await _governance.LogAuditAsync(
+                User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "admin",
+                User.Identity?.Name ?? "admin",
+                "LabPayout", "Laboratory", labId.ToString(), $"Paid PKR {amount:N0} (Ref: {referenceNumber})",
+                HttpContext.Connection.RemoteIpAddress?.ToString());
+
+            TempData["SuccessMessage"] = $"Recorded PKR {amount:N0} payout for {labName}.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        public async Task<IActionResult> Tests(int? labId = null)
+        {
+            var query = _context.MedicalTests
+                .Include(t => t.Laboratory)
+                .Include(t => t.Category)
+                .AsQueryable();
+            if (labId.HasValue) query = query.Where(t => t.LaboratoryId == labId.Value);
+
+            var tests = await query.OrderBy(t => t.Laboratory.Name).ThenBy(t => t.Name).ToListAsync();
+            ViewBag.LabId = labId;
+            return View(tests);
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> DeleteTest(int id, int? labId = null)
+        {
+            var test = await _context.MedicalTests.FindAsync(id);
+            if (test == null) return NotFound();
+
+            _context.MedicalTests.Remove(test);
+            await _context.SaveChangesAsync();
+
+            await _governance.LogAuditAsync(
+                User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "admin",
+                User.Identity?.Name ?? "admin",
+                "RemoveLabTest", "MedicalTest", id.ToString(), $"Removed test {test.Name} (Price: {test.Price})",
+                HttpContext.Connection.RemoteIpAddress?.ToString());
+
+            TempData["SuccessMessage"] = $"Removed test {test.Name} from catalog.";
+            return RedirectToAction(nameof(Tests), new { labId });
+        }
     }
 
     public class LabCompanyViewModel
@@ -246,13 +383,18 @@ namespace MedLinkPortal.Areas.Admin.Controllers
         public int CityId { get; set; }
         public string CityName { get; set; } = "";
         public int TestCount { get; set; }
+        public string? AdminUserId { get; set; }
         public string AdminEmail { get; set; } = "";
         public string? AdminPassword { get; set; }
+        public bool IsSuspended { get; set; }
+        public string? SuspensionReason { get; set; }
         // Booking stats
         public int TotalBookings { get; set; }
         public int PendingBookings { get; set; }
         public int CompletedBookings { get; set; }
         public decimal TotalRevenue { get; set; }
+        public decimal NetPayable { get; set; }
+        public decimal TotalPaidOut { get; set; }
     }
 
     public class LabBookingAdminViewModel

@@ -1,4 +1,12 @@
 @model MedLinkPortal.Areas.Admin.Models.AdminProfile
+@using MedLinkPortal.Models
+@{
+    ViewData["Title"] = "Company Control Center";
+    var ps = ViewBag.PlatformSettings as PlatformSettings ?? new PlatformSettings();
+    var sessions = ViewBag.Sessions as List<AdminSessionRecord> ?? new List<AdminSessionRecord>();
+    var auditLogs = ViewBag.RecentAuditLogs as List<AdminAuditLog> ?? new List<AdminAuditLog>();
+}
+
 <div class="space-y-5 pb-12">
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200/70 pb-5">
         <div>
@@ -7,215 +15,251 @@
                 <span class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Admin · System Configuration</span>
             </div>
             <h1 class="text-2xl font-bold text-slate-900 tracking-tight">
-                Control <span class="text-blue-600">Center</span>
+                Company <span class="text-blue-600">Control Center</span>
             </h1>
             <p class="text-slate-500 text-sm mt-0.5">
-                Unified system configuration, security protocols, and live clinical node diagnostics.
+                Live kill switches, feature flags, SLA/COD thresholds, admin session revocation, and real-time audit logs.
             </p>
         </div>
     </div>
+
     <div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
         <div class="xl:col-span-3">
             <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-3 space-y-1.5 sticky top-24">
-                <button class="settings-nav-btn active w-full flex items-center gap-3 px-4 py-2.5 rounded-xl bg-blue-600 text-white shadow-sm text-xs font-semibold transition-all" data-target="security-section">
-                    <i class="fas fa-shield-alt w-4 text-center"></i> Security
+                <button class="settings-nav-btn active w-full flex items-center gap-3 px-4 py-2.5 rounded-xl bg-blue-600 text-white shadow-sm text-xs font-semibold transition-all" data-target="controls-section">
+                    <i class="fas fa-power-off w-4 text-center"></i> Kill Switches &amp; SLAs
+                </button>
+                <button class="settings-nav-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-slate-500 hover:bg-slate-50 hover:text-slate-900 text-xs font-semibold transition-all" data-target="security-section">
+                    <i class="fas fa-shield-alt w-4 text-center"></i> Security &amp; Sessions
                 </button>
                 <button class="settings-nav-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-slate-500 hover:bg-slate-50 hover:text-slate-900 text-xs font-semibold transition-all" data-target="diagnostics-section">
-                    <i class="fas fa-clipboard-list w-4 text-center"></i> System Logs
+                    <i class="fas fa-clipboard-list w-4 text-center"></i> System Audit Logs
                 </button>
                 <button class="settings-nav-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-slate-500 hover:bg-slate-50 hover:text-slate-900 text-xs font-semibold transition-all" data-target="interface-section">
                     <i class="fas fa-palette w-4 text-center"></i> Interface
                 </button>
-                <button class="settings-nav-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-slate-500 hover:bg-slate-50 hover:text-slate-900 text-xs font-semibold transition-all" data-target="notification-section">
-                    <i class="fas fa-bell w-4 text-center"></i> Notifications
-                </button>
             </div>
         </div>
+
         <div class="xl:col-span-9 space-y-5">
-            <section id="security-section" class="settings-section bg-white rounded-2xl border border-slate-200/80 shadow-sm p-6">
-                <div class="flex items-center gap-4 mb-6 pb-5 border-b border-slate-100">
-                    <div class="w-12 h-12 rounded-xl bg-red-50 text-red-500 border border-red-100 flex items-center justify-center text-lg shrink-0">
-                        <i class="fas fa-lock"></i>
+            <!-- 1. Kill Switches, Feature Flags & SLA Thresholds -->
+            <section id="controls-section" class="settings-section bg-white rounded-2xl border border-slate-200/80 shadow-sm p-6">
+                <div class="flex items-center justify-between mb-6 pb-4 border-b border-slate-100">
+                    <div>
+                        <h3 class="text-lg font-bold text-slate-900">Platform <span class="text-blue-600">Kill Switches &amp; Thresholds</span></h3>
+                        <p class="text-slate-400 font-semibold text-[11px] uppercase tracking-wider mt-0.5">Last Updated: @ps.UpdatedAt.ToString("yyyy-MM-dd HH:mm") UTC (@(ps.UpdatedBy ?? "System"))</p>
                     </div>
+                </div>
+
+                <form asp-action="UpdateControls" method="post" class="space-y-6">
+                    @Html.AntiForgeryToken()
+
+                    <div class="p-4 rounded-xl border @(ps.MaintenanceMode ? "bg-rose-50 border-rose-200" : "bg-slate-50 border-slate-200") space-y-3">
+                        <label class="flex items-center justify-between cursor-pointer">
+                            <div>
+                                <span class="text-sm font-bold text-slate-900">Global Maintenance Mode</span>
+                                <p class="text-xs text-slate-500">Temporarily block non-admin users during emergency maintenance.</p>
+                            </div>
+                            <input type="checkbox" name="MaintenanceMode" value="true" @(ps.MaintenanceMode ? "checked" : "") class="w-5 h-5 accent-rose-600" />
+                        </label>
+                        <div>
+                            <label class="text-xs font-semibold text-slate-700 block mb-1">Maintenance Banner Message</label>
+                            <input type="text" name="MaintenanceMessage" value="@ps.MaintenanceMessage" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-xs" />
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <label class="flex items-center justify-between p-4 bg-slate-50 rounded-xl border border-slate-200 cursor-pointer">
+                            <div>
+                                <span class="text-xs font-bold text-slate-900 block">AI Doctor &amp; Triage</span>
+                                <span class="text-[11px] text-slate-500">Enable patient AI consultations</span>
+                            </div>
+                            <input type="checkbox" name="AiDoctorEnabled" value="true" @(ps.AiDoctorEnabled ? "checked" : "") class="w-4 h-4 accent-blue-600" />
+                        </label>
+                        <label class="flex items-center justify-between p-4 bg-slate-50 rounded-xl border border-slate-200 cursor-pointer">
+                            <div>
+                                <span class="text-xs font-bold text-slate-900 block">Video Consultations (Agora)</span>
+                                <span class="text-[11px] text-slate-500">Allow live video/audio calls</span>
+                            </div>
+                            <input type="checkbox" name="VideoConsultationsEnabled" value="true" @(ps.VideoConsultationsEnabled ? "checked" : "") class="w-4 h-4 accent-blue-600" />
+                        </label>
+                        <label class="flex items-center justify-between p-4 bg-slate-50 rounded-xl border border-slate-200 cursor-pointer">
+                            <div>
+                                <span class="text-xs font-bold text-slate-900 block">Pharmacy Checkout</span>
+                                <span class="text-[11px] text-slate-500">Allow new medicine orders</span>
+                            </div>
+                            <input type="checkbox" name="PharmacyCheckoutEnabled" value="true" @(ps.PharmacyCheckoutEnabled ? "checked" : "") class="w-4 h-4 accent-blue-600" />
+                        </label>
+                        <label class="flex items-center justify-between p-4 bg-slate-50 rounded-xl border border-slate-200 cursor-pointer">
+                            <div>
+                                <span class="text-xs font-bold text-slate-900 block">Laboratory Bookings</span>
+                                <span class="text-[11px] text-slate-500">Allow new diagnostic bookings</span>
+                            </div>
+                            <input type="checkbox" name="LabBookingsEnabled" value="true" @(ps.LabBookingsEnabled ? "checked" : "") class="w-4 h-4 accent-blue-600" />
+                        </label>
+                        <label class="flex items-center justify-between p-4 bg-slate-50 rounded-xl border border-slate-200 cursor-pointer sm:col-span-2">
+                            <div>
+                                <span class="text-xs font-bold text-slate-900 block">New User Registrations</span>
+                                <span class="text-[11px] text-slate-500">Allow new patient &amp; doctor signups</span>
+                            </div>
+                            <input type="checkbox" name="RegistrationsEnabled" value="true" @(ps.RegistrationsEnabled ? "checked" : "") class="w-4 h-4 accent-blue-600" />
+                        </label>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
+                        <div>
+                            <label class="text-xs font-semibold text-slate-700 block mb-1">Rider COD Cash Limit (PKR)</label>
+                            <input type="number" step="100" name="RiderCodLimitPkr" value="@ps.RiderCodLimitPkr" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold" />
+                        </div>
+                        <div>
+                            <label class="text-xs font-semibold text-slate-700 block mb-1">Pharmacy Accept SLA (Minutes)</label>
+                            <input type="number" name="PharmacySlaMinutes" value="@ps.PharmacySlaMinutes" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold" />
+                        </div>
+                        <div>
+                            <label class="text-xs font-semibold text-slate-700 block mb-1">Lab Report SLA (Hours)</label>
+                            <input type="number" name="LabSlaHours" value="@ps.LabSlaHours" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold" />
+                        </div>
+                    </div>
+
+                    <div class="flex justify-end">
+                        <button type="submit" class="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-semibold shadow-sm">
+                            Save Platform Controls
+                        </button>
+                    </div>
+                </form>
+            </section>
+
+            <!-- 2. Security & Live Admin Sessions -->
+            <section id="security-section" class="settings-section bg-white rounded-2xl border border-slate-200/80 shadow-sm p-6 hidden">
+                <div class="flex items-center justify-between mb-6 pb-5 border-b border-slate-100">
                     <div>
                         <h3 class="text-lg font-bold text-slate-900">Security <span class="text-red-500">Vault</span></h3>
-                        <p class="text-slate-400 font-semibold text-[11px] uppercase tracking-wider mt-0.5">Credential & Access Control</p>
+                        <p class="text-slate-400 font-semibold text-[11px] uppercase tracking-wider mt-0.5">Password Rotation &amp; Active Admin Sessions</p>
                     </div>
+                    <a href="@Url.Action("Create", "Admin")" class="px-4 py-2 bg-blue-600 text-white rounded-xl text-xs font-semibold hover:bg-blue-700">
+                        <i class="fas fa-plus mr-1"></i> Add Administrator
+                    </a>
                 </div>
-                <div class="space-y-6">
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        <div class="space-y-4">
-                            <h4 class="text-xs font-bold text-slate-900 uppercase tracking-wider">Update Password</h4>
-                            <div class="space-y-3">
-                                <input type="password" placeholder="Current Password" class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500/20" />
-                                <input type="password" placeholder="New Password" class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500/20" />
-                                <button class="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-semibold uppercase tracking-wider shadow-sm active:scale-95 transition-all">Rotate Credentials</button>
-                            </div>
-                        </div>
-                        <div class="space-y-4">
-                            <h4 class="text-xs font-bold text-slate-900 uppercase tracking-wider">Two-Factor Auth</h4>
-                            <div class="p-4 bg-slate-50 rounded-xl border border-slate-200/70 space-y-3">
-                                <div class="flex items-center justify-between">
-                                    <span class="text-sm font-bold text-slate-700">Authenticator App</span>
-                                    <div class="w-12 h-6 bg-emerald-500 rounded-full relative p-1 cursor-pointer">
-                                        <div class="w-4 h-4 bg-white rounded-full ml-auto"></div>
-                                    </div>
-                                </div>
-                                <div class="flex items-center justify-between">
-                                    <span class="text-sm font-bold text-slate-700">SMS Verification</span>
-                                    <div class="w-12 h-6 bg-slate-200 rounded-full relative p-1 cursor-pointer">
-                                        <div class="w-4 h-4 bg-white rounded-full"></div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="space-y-6">
-                            <h4 class="text-sm font-semibold text-slate-900 uppercase tracking-widest">Team Management</h4>
-                            <div class="p-6 bg-blue-50 rounded-3xl border border-blue-100 flex items-center justify-between">
-                                <div>
-                                    <p class="text-sm font-bold text-slate-900">Add Administrator</p>
-                                    <p class="text-[10px] font-bold text-slate-500 uppercase tracking-widest mt-1">Grant System Access</p>
-                                </div>
-                                <a href="@Url.Action("Create", "Admin")" class="w-10 h-10 bg-blue-600 rounded-xl flex items-center justify-center text-white hover:bg-blue-700 transition-colors shadow-lg shadow-blue-500/30">
-                                    <i class="fas fa-plus"></i>
-                                </a>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="space-y-6">
-                        <h4 class="text-sm font-semibold text-slate-900 uppercase tracking-widest">Login History</h4>
-                        <div class="overflow-x-auto">
-                            <table class="w-full border-collapse">
-                                <tbody class="divide-y divide-slate-50">
-                                    <tr class="group">
-                                        <td class="py-3 flex items-center gap-4">
-                                            <div class="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center text-slate-400"><i class="fas fa-desktop"></i></div>
-                                            <div>
-                                                <p class="text-sm font-semibold text-slate-900">Chrome on Windows</p>
-                                                <p class="text-[10px] font-semibold text-slate-400 uppercase tracking-widest">Islamabad, PK • IP: 182.168.1.45</p>
-                                            </div>
-                                        </td>
-                                        <td class="py-3 text-right">
-                                            <span class="text-[10px] font-semibold text-emerald-500 uppercase tracking-widest">Active Now</span>
-                                        </td>
-                                    </tr>
-                                    <tr class="group">
-                                        <td class="py-3 flex items-center gap-4 text-slate-400">
-                                            <div class="w-10 h-10 rounded-xl bg-slate-50 flex items-center justify-center"><i class="fas fa-mobile-alt"></i></div>
-                                            <div>
-                                                <p class="text-sm font-bold">iPhone 15 Pro</p>
-                                                <p class="text-[10px] font-bold uppercase tracking-widest">Safari • 3 hours ago</p>
-                                            </div>
-                                        </td>
-                                        <td class="py-3 text-right">
-                                            <button class="text-[10px] font-semibold text-red-500 uppercase tracking-widest hover:underline">Revoke</button>
-                                        </td>
-                                    </tr>
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
+
+                <form asp-action="ChangePassword" method="post" class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-8">
+                    @Html.AntiForgeryToken()
+                    <input type="password" name="currentPassword" required placeholder="Current Password" class="px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium" />
+                    <input type="password" name="newPassword" required placeholder="New Password" class="px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium" />
+                    <button type="submit" class="py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-semibold uppercase tracking-wider">Rotate Credentials</button>
+                </form>
+
+                <h4 class="text-xs font-bold text-slate-900 uppercase tracking-widest mb-3">Recorded Admin Sessions</h4>
+                <div class="overflow-x-auto">
+                    <table class="w-full border-collapse text-xs">
+                        <thead>
+                            <tr class="text-slate-400 text-[10px] uppercase border-b border-slate-100">
+                                <th class="py-2 text-left">Device / Admin</th>
+                                <th class="py-2 text-left">IP Address</th>
+                                <th class="py-2 text-left">Last Seen (UTC)</th>
+                                <th class="py-2 text-right">Status / Action</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                            @foreach (var s in sessions)
+                            {
+                                <tr>
+                                    <td class="py-3">
+                                        <p class="font-semibold text-slate-900">@s.DeviceSummary</p>
+                                        <p class="text-[11px] text-slate-400">@s.AdminEmail</p>
+                                    </td>
+                                    <td class="py-3 font-mono text-slate-600">@s.IpAddress</td>
+                                    <td class="py-3 font-mono text-slate-500">@s.LastSeenAt.ToString("yyyy-MM-dd HH:mm")</td>
+                                    <td class="py-3 text-right">
+                                        @if (s.IsRevoked)
+                                        {
+                                            <span class="px-2 py-0.5 bg-slate-100 text-slate-500 rounded font-semibold">Revoked</span>
+                                        }
+                                        else
+                                        {
+                                            <form asp-action="RevokeSession" method="post" class="inline">
+                                                <input type="hidden" name="id" value="@s.Id" />
+                                                <button type="submit" class="px-3 py-1 bg-rose-50 text-rose-600 border border-rose-200 rounded-lg font-semibold hover:bg-rose-100">Revoke</button>
+                                            </form>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
                 </div>
             </section>
-            <section id="diagnostics-section" class="settings-section bento-card p-10 md:p-12 animate-in fade-in slide-in-from-bottom-4 duration-500 hidden">
-                <div class="flex items-center gap-6 mb-10 pb-10 border-b border-slate-50">
-                    <div class="w-24 h-24 rounded-3xl bg-blue-50 text-blue-600 border-8 border-white shadow-2xl flex items-center justify-center text-4xl">
-                        <i class="fas fa-clipboard-list"></i>
-                    </div>
+
+            <!-- 3. Real System Audit Logs -->
+            <section id="diagnostics-section" class="settings-section bg-white rounded-2xl border border-slate-200/80 shadow-sm p-6 hidden">
+                <div class="flex items-center justify-between mb-6 pb-4 border-b border-slate-100">
                     <div>
-                        <h3 class="text-2xl font-semibold text-slate-900">System <span class="text-blue-600">Audit Logs</span></h3>
-                        <p class="text-slate-400 font-bold text-xs uppercase tracking-widest mt-1">Track Admin Activity & Access</p>
+                        <h3 class="text-lg font-bold text-slate-900">System <span class="text-blue-600">Audit Logs</span></h3>
+                        <p class="text-slate-400 font-semibold text-[11px] uppercase tracking-wider mt-0.5">Live Admin &amp; Governance Activity</p>
                     </div>
+                    <a href="/Admin/Admin/AuditLogs" class="text-xs font-semibold text-blue-600 hover:underline">Full Audit Trail &rarr;</a>
                 </div>
-                <div class="space-y-6">
-                    <div class="overflow-x-auto">
-                        <table class="w-full border-collapse text-left">
-                            <thead>
-                                <tr class="border-b border-slate-100 text-[10px] font-semibold text-slate-400 uppercase tracking-widest">
-                                    <th class="py-4">Event</th>
-                                    <th class="py-4">User</th>
-                                    <th class="py-4">Time</th>
-                                    <th class="py-4 text-right">Status</th>
+                <div class="overflow-x-auto">
+                    <table class="w-full border-collapse text-left text-xs">
+                        <thead>
+                            <tr class="border-b border-slate-100 text-[10px] font-semibold text-slate-400 uppercase tracking-widest">
+                                <th class="py-3">Action</th>
+                                <th class="py-3">Admin</th>
+                                <th class="py-3">Target</th>
+                                <th class="py-3">Details</th>
+                                <th class="py-3 text-right">Time (UTC)</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                            @foreach (var log in auditLogs)
+                            {
+                                <tr>
+                                    <td class="py-3 font-bold text-slate-900">@log.Action</td>
+                                    <td class="py-3 text-slate-600">@log.AdminEmail</td>
+                                    <td class="py-3 font-mono text-slate-500">@log.TargetType #@log.TargetId</td>
+                                    <td class="py-3 text-slate-600 max-w-xs truncate">@log.Details</td>
+                                    <td class="py-3 text-right font-mono text-slate-400">@log.CreatedAt.ToString("MM-dd HH:mm")</td>
                                 </tr>
-                            </thead>
-                            <tbody class="divide-y divide-slate-50">
-                                <tr class="group">
-                                    <td class="py-4 text-sm font-bold text-slate-900">Patient Record Access</td>
-                                    <td class="py-4 text-xs font-medium text-slate-500">Dr. Sarah Miller</td>
-                                    <td class="py-4 text-xs font-mono text-slate-400">10:42 AM</td>
-                                    <td class="py-4 text-right"><span class="px-2 py-1 bg-emerald-50 text-emerald-600 rounded text-[9px] font-semibold uppercase">Authorized</span></td>
-                                </tr>
-                                <tr class="group">
-                                    <td class="py-4 text-sm font-bold text-slate-900">Billing Generation</td>
-                                    <td class="py-4 text-xs font-medium text-slate-500">Admin (You)</td>
-                                    <td class="py-4 text-xs font-mono text-slate-400">09:15 AM</td>
-                                    <td class="py-4 text-right"><span class="px-2 py-1 bg-blue-50 text-blue-600 rounded text-[9px] font-semibold uppercase">Success</span></td>
-                                </tr>
-                                <tr class="group">
-                                    <td class="py-4 text-sm font-bold text-slate-900">Login Attempt (Failed)</td>
-                                    <td class="py-4 text-xs font-medium text-slate-500">Unknown IP</td>
-                                    <td class="py-4 text-xs font-mono text-slate-400">Yesterday</td>
-                                    <td class="py-4 text-right"><span class="px-2 py-1 bg-red-50 text-red-600 rounded text-[9px] font-semibold uppercase">Blocked</span></td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
+                            }
+                        </tbody>
+                    </table>
                 </div>
             </section>
-            <section id="interface-section" class="settings-section bento-card p-10 md:p-12 animate-in fade-in slide-in-from-bottom-4 duration-500 hidden text-center py-24">
-                 <div class="w-32 h-32 bg-blue-50 text-blue-500 rounded-full flex items-center justify-center mx-auto mb-8 text-5xl">
-                     <i class="fas fa-magic"></i>
-                 </div>
-                  <h3 class="text-3xl font-semibold text-slate-900 mb-4">Interface <span class="text-blue-600">Dynamics</span></h3>
-                  <p class="text-slate-500 font-medium max-w-sm mx-auto mb-10">Customize your workspace visual experience.</p>
-                  <div class="grid grid-cols-3 gap-6 max-w-lg mx-auto">
-                      <button id="btn-theme-light" class="group p-4 rounded-3xl border-2 border-slate-900 bg-white hover:scale-105 transition-transform">
-                          <div class="h-20 bg-slate-100 rounded-2xl mb-3 border border-slate-100"></div>
-                          <p class="text-[10px] font-semibold uppercase tracking-widest">Light</p>
-                      </button>
-                      <button id="btn-theme-dark" class="group p-4 rounded-3xl border border-slate-200 bg-black hover:border-blue-500 hover:scale-105 transition-all">
-                          <div class="h-20 bg-slate-800 rounded-2xl mb-3 border border-slate-700"></div>
-                          <p class="text-[10px] font-semibold text-white uppercase tracking-widest">Dark</p>
-                      </button>
-                      <button id="btn-theme-blue" class="group p-4 rounded-3xl border border-slate-200 bg-white hover:border-blue-500 hover:scale-105 transition-all">
-                          <div class="h-20 bg-blue-50 rounded-2xl mb-3 border border-blue-100"></div>
-                          <p class="text-[10px] font-semibold text-blue-600 uppercase tracking-widest">Medical Blue</p>
-                      </button>
-                  </div>
-            </section>
-            <section id="notification-section" class="settings-section bento-card p-10 md:p-12 animate-in fade-in slide-in-from-bottom-4 duration-500 hidden">
-                 <h3 class="text-2xl font-semibold text-slate-900 mb-10">Notification <span class="text-blue-600">Logic</span></h3>
-                 <div class="space-y-6">
-                     <div class="flex items-center justify-between p-8 bg-slate-50 rounded-3xl border border-slate-100">
-                         <div class="flex items-center gap-6">
-                             <div class="w-14 h-14 bg-white rounded-2xl flex items-center justify-center text-blue-500 shadow-sm"><i class="fas fa-envelope-open-text text-xl"></i></div>
-                             <div>
-                                 <p class="text-base font-semibold text-slate-900">Email Alerts</p>
-                                 <p class="text-sm font-medium text-slate-500">Critical updates sent to your primary mail.</p>
-                             </div>
-                         </div>
-                          <div class="w-14 h-8 bg-blue-600 rounded-full relative p-1 cursor-pointer transition-colors hover:bg-blue-700">
-                             <div class="w-6 h-6 bg-white rounded-full ml-auto shadow-md transition-transform"></div>
-                         </div>
-                     </div>
-                 </div>
+
+            <!-- 4. Interface Theme -->
+            <section id="interface-section" class="settings-section bento-card p-10 md:p-12 hidden text-center py-20">
+                <h3 class="text-2xl font-semibold text-slate-900 mb-4">Interface <span class="text-blue-600">Dynamics</span></h3>
+                <p class="text-slate-500 font-medium max-w-sm mx-auto mb-8 text-xs">Customize your workspace visual experience.</p>
+                <div class="grid grid-cols-3 gap-6 max-w-lg mx-auto">
+                    <button id="btn-theme-light" class="group p-4 rounded-3xl border-2 border-slate-900 bg-white hover:scale-105 transition-transform">
+                        <div class="h-16 bg-slate-100 rounded-2xl mb-3 border border-slate-100"></div>
+                        <p class="text-[10px] font-semibold uppercase tracking-widest">Light</p>
+                    </button>
+                    <button id="btn-theme-dark" class="group p-4 rounded-3xl border border-slate-200 bg-black hover:border-blue-500 hover:scale-105 transition-all">
+                        <div class="h-16 bg-slate-800 rounded-2xl mb-3 border border-slate-700"></div>
+                        <p class="text-[10px] font-semibold text-white uppercase tracking-widest">Dark</p>
+                    </button>
+                    <button id="btn-theme-blue" class="group p-4 rounded-3xl border border-slate-200 bg-white hover:border-blue-500 hover:scale-105 transition-all">
+                        <div class="h-16 bg-blue-50 rounded-2xl mb-3 border border-blue-100"></div>
+                        <p class="text-[10px] font-semibold text-blue-600 uppercase tracking-widest">Medical Blue</p>
+                    </button>
+                </div>
             </section>
         </div>
     </div>
 </div>
+
 @section Scripts {
     <script>
         $(document).ready(function() {
             $('.settings-nav-btn').on('click', function() {
                 const target = $(this).data('target');
-                $('.settings-nav-btn').removeClass('active bg-blue-600 text-white shadow-lg shadow-blue-500/20')
-                                     .addClass('text-slate-400 hover:bg-slate-50 hover:text-slate-900');
-                $(this).addClass('active bg-blue-600 text-white shadow-lg shadow-blue-500/20')
-                       .removeClass('text-slate-400 hover:bg-slate-50 hover:text-slate-900');
+                $('.settings-nav-btn').removeClass('active bg-blue-600 text-white shadow-sm')
+                                     .addClass('text-slate-500 hover:bg-slate-50 hover:text-slate-900');
+                $(this).addClass('active bg-blue-600 text-white shadow-sm')
+                       .removeClass('text-slate-500 hover:bg-slate-50 hover:text-slate-900');
                 $('.settings-section').addClass('hidden');
                 $('#' + target).removeClass('hidden');
             });
-            // Theme Switching Logic
             $('#btn-theme-light').on('click', function() { window.setTheme('light'); });
             $('#btn-theme-dark').on('click', function() { window.setTheme('dark'); });
             $('#btn-theme-blue').on('click', function() { window.setTheme('blue'); });

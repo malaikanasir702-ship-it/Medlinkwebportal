@@ -286,6 +286,7 @@ builder.Services.AddSingleton<MedLinkPortal.Services.IMessageValidationService, 
 builder.Services.AddScoped<MedLinkPortal.Services.IAdminGovernanceService, MedLinkPortal.Services.AdminGovernanceService>();
 builder.Services.AddScoped<MedLinkPortal.Services.TotpService>();
 builder.Services.AddScoped<MedLinkPortal.Services.PlatformSettingsService>();
+builder.Services.AddScoped<MedLinkPortal.Services.CompanySurveillanceService>();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<MedLinkPortal.Services.SupportAuditService>();
 builder.Services.AddScoped<MedLinkPortal.Services.SupportAlertService>();
@@ -457,6 +458,39 @@ app.Use(async (context, next) =>
             context.Response.StatusCode = 404;
             context.Response.ContentType = "text/html; charset=utf-8";
             await context.Response.WriteAsync("<!DOCTYPE html><html><head><title>404 - Page Not Found</title><style>body{font-family:sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;background:#f8fafc}div{text-align:center;color:#64748b}.code{font-size:6rem;font-weight:800;color:#e2e8f0;line-height:1}.msg{font-size:1.1rem;margin-top:1rem}</style></head><body><div><div class=\"code\">404</div><div class=\"msg\">Page not found</div><div style=\"margin-top:1.5rem\"><a href=\"/\" style=\"color:#3b82f6;text-decoration:none;font-size:.9rem\">← Go home</a></div></div></body></html>");
+            return;
+        }
+    }
+    await next(context);
+});
+
+// ── Dynamic Company Maintenance Mode & Feature Kill Switches ─────────────
+app.Use(async (context, next) =>
+{
+    var path = context.Request.Path.Value ?? "";
+    if (!path.StartsWith("/Admin", StringComparison.OrdinalIgnoreCase) &&
+        !path.StartsWith("/Identity", StringComparison.OrdinalIgnoreCase) &&
+        !path.StartsWith("/AdminGate", StringComparison.OrdinalIgnoreCase) &&
+        !path.StartsWith("/health", StringComparison.OrdinalIgnoreCase) &&
+        !path.Contains("."))
+    {
+        var settingsService = context.RequestServices.GetRequiredService<MedLinkPortal.Services.PlatformSettingsService>();
+        var ps = await settingsService.GetAsync();
+        if (ps.MaintenanceMode && !(context.User?.IsInRole("Admin") ?? false))
+        {
+            context.Response.StatusCode = 503;
+            context.Response.ContentType = "text/html; charset=utf-8";
+            var msg = System.Net.WebUtility.HtmlEncode(ps.MaintenanceMessage ?? "MedLink is undergoing scheduled maintenance.");
+            await context.Response.WriteAsync($"<!DOCTYPE html><html><head><title>Maintenance</title><style>body{{font-family:sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;background:#0f172a;color:#f8fafc}}.box{{max-width:480px;text-align:center;padding:2rem}}h1{{font-size:1.75rem;margin-bottom:.75rem}}p{{color:#94a3b8;line-height:1.6}}</style></head><body><div class='box'><h1>Scheduled Maintenance</h1><p>{msg}</p></div></body></html>");
+            return;
+        }
+        if ((!ps.AiDoctorEnabled && (path.Contains("/AiDoctor", StringComparison.OrdinalIgnoreCase) || path.Contains("/AiConsultant", StringComparison.OrdinalIgnoreCase))) ||
+            (!ps.VideoConsultationsEnabled && path.Contains("/Agora", StringComparison.OrdinalIgnoreCase)) ||
+            (!ps.PharmacyCheckoutEnabled && path.Contains("/Pharmacy/Checkout", StringComparison.OrdinalIgnoreCase)) ||
+            (!ps.LabBookingsEnabled && path.Contains("/LabDiagnostics/Book", StringComparison.OrdinalIgnoreCase)))
+        {
+            context.Response.StatusCode = 503;
+            await context.Response.WriteAsync("This service is temporarily disabled by platform administration.");
             return;
         }
     }

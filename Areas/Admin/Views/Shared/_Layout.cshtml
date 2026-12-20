@@ -297,9 +297,17 @@
                             <i class="fas fa-pills @iconCls(isPharmacy)"></i>
                             <span class="text-nowrap">Pharmacy</span>
                         </a>
-                        <a href="@Url.Action("Index", "Rider")" class="@navCls(isRiders)">
-                            <i class="fas fa-motorcycle @iconCls(isRiders)"></i>
+                        <a href="/Admin/Pharmacy/Inventory" class="@navCls(currentController == "Pharmacy" && currentAction == "Inventory")">
+                            <i class="fas fa-capsules @iconCls(currentController == "Pharmacy" && currentAction == "Inventory")"></i>
+                            <span class="text-nowrap">Medicine Audit</span>
+                        </a>
+                        <a href="@Url.Action("Index", "Rider")" class="@navCls(isRiders && currentAction != "CodLedger")">
+                            <i class="fas fa-motorcycle @iconCls(isRiders && currentAction != "CodLedger")"></i>
                             <span class="text-nowrap">Riders</span>
+                        </a>
+                        <a href="/Admin/Rider/CodLedger" class="@navCls(currentController == "Rider" && currentAction == "CodLedger")">
+                            <i class="fas fa-hand-holding-usd @iconCls(currentController == "Rider" && currentAction == "CodLedger")"></i>
+                            <span class="text-nowrap">Rider COD Ledger</span>
                         </a>
                         <a href="@Url.Action("Index", "Patient")" class="@navCls(isPatients)">
                             <i class="fas fa-users @iconCls(isPatients)"></i>
@@ -384,6 +392,13 @@
 
                     <div class="mt-6 pt-5 border-t border-slate-100 space-y-1">
                         <p class="text-[10px] font-semibold text-slate-400 uppercase tracking-widest mb-2.5 px-3.5">Command &amp; Safety</p>
+                        <a href="/Admin/Surveillance" class="@navCls(currentController == "Surveillance")">
+                            <i class="fas fa-radar @iconCls(currentController == "Surveillance")"></i>
+                            <span class="text-nowrap flex items-center gap-2">
+                                Surveillance Radar
+                                <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
+                            </span>
+                        </a>
                         <a href="/Admin/Chat/Violations" class="@navCls(currentController == "Chat" && currentAction == "Violations")">
                             <i class="fas fa-ban @iconCls(currentController == "Chat" && currentAction == "Violations")"></i>
                             <span>Violation Logs</span>

@@ -31,7 +31,7 @@
         <!-- Submit Ticket -->
         <div class="bg-white rounded-[2rem] border border-slate-100 shadow-xl shadow-slate-200/50 p-7">
             <h2 class="text-base font-semibold text-slate-900 mb-5">Submit a Complaint</h2>
-            <form asp-action="SubmitTicket" asp-controller="Support" method="post" enctype="multipart/form-data" class="space-y-4 text-xs">
+            <form asp-action="SubmitSupportTicket" asp-controller="Pharmacy" method="post" enctype="multipart/form-data" class="space-y-4 text-xs">
                 @Html.AntiForgeryToken()
                 <div>
                     <label class="block font-semibold text-slate-600 mb-1.5">Category</label>
@@ -89,7 +89,7 @@
                             : t.Status == "InProgress"
                                 ? "bg-blue-50 text-blue-700"
                                 : "bg-amber-50 text-amber-700";
-                        <a href="@Url.Action("ViewTicket", "Support", new { id = t.Id })"
+                        <a href="@Url.Action("SupportTicket", "Pharmacy", new { id = t.Id })"
                            class="flex items-center justify-between px-7 py-4 hover:bg-slate-50 transition-colors gap-4">
                             <div class="min-w-0">
                                 <div class="flex items-center gap-2 flex-wrap">

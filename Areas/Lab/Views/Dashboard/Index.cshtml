@@ -31,9 +31,12 @@
                 </div>
                 <p class="text-[10px] font-semibold text-slate-400 uppercase tracking-widest">Active Requests</p>
                 <h3 class="text-3xl font-semibold text-slate-900 mt-2">@ViewBag.TotalBookings</h3>
-                <div class="flex items-center gap-2 mt-4 text-emerald-600 font-bold text-xs">
-                    <i data-lucide="trending-up" class="w-4 h-4"></i>
-                    <span>+12.5%</span>
+                @{
+                    double gPct = ViewBag.GrowthPct is double gp ? gp : 0.0;
+                }
+                <div class="flex items-center gap-2 mt-4 @(gPct >= 0 ? "text-emerald-600" : "text-rose-600") font-bold text-xs">
+                    <i data-lucide="@(gPct >= 0 ? "trending-up" : "trending-down")" class="w-4 h-4"></i>
+                    <span>@(gPct >= 0 ? "+" : "")@gPct% vs last mo</span>
                 </div>
             </div>
             <div class="absolute -right-10 -bottom-10 w-32 h-32 bg-indigo-50/50 rounded-full group-hover:scale-110 transition-transform duration-500"></div>
@@ -88,7 +91,7 @@
             <div class="flex items-center gap-2">
                 <div class="relative">
                     <i data-lucide="search" class="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400"></i>
-                    <input type="text" placeholder="Search patient..." class="pl-10 pr-4 py-2.5 bg-slate-50 border-none rounded-xl text-xs font-bold focus:ring-2 ring-indigo-500/20 outline-none w-64 transition-all" />
+                    <input type="text" id="patientSearchInput" oninput="filterQueue()" placeholder="Search patient or #ID..." class="pl-10 pr-4 py-2.5 bg-slate-50 border-none rounded-xl text-xs font-bold focus:ring-2 ring-indigo-500/20 outline-none w-64 transition-all" />
                 </div>
             </div>
         </div>
@@ -107,7 +110,9 @@
                 <tbody class="divide-y divide-slate-50">
                     @foreach (var booking in Model)
                     {
-                        <tr class="hover:bg-slate-50/50 transition-all group">
+                        var barcode = string.IsNullOrEmpty(booking.SampleBarcode) ? $"ML-{booking.LaboratoryId:D2}-{booking.Id:D6}" : booking.SampleBarcode;
+                        var latestReport = booking.TestResults?.OrderByDescending(r => r.UploadedDate).FirstOrDefault();
+                        <tr class="hover:bg-slate-50/50 transition-all group queue-row" data-search="@booking.PatientName @booking.Id @barcode">
                             <td class="px-8 py-7">
                                 <div class="flex items-center gap-4">
                                     <div class="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center font-semibold text-sm shadow-sm group-hover:bg-indigo-600 group-hover:text-white transition-all">
@@ -115,7 +120,11 @@
                                     </div>
                                     <div>
                                         <p class="text-sm font-semibold text-slate-900">@booking.PatientName</p>
-                                        <p class="text-[10px] font-bold text-indigo-600 uppercase tracking-widest mt-0.5">#LB-@booking.Id.ToString("D5")</p>
+                                        <p class="text-[10px] font-bold text-indigo-600 uppercase tracking-widest mt-0.5">#LB-@booking.Id.ToString("D5") · @barcode</p>
+                                        @if (booking.IsSampleRejected)
+                                        {
+                                            <span class="inline-block mt-1 px-2 py-0.5 bg-rose-50 text-rose-600 rounded text-[9px] font-bold">Sample Rejected</span>
+                                        }
                                     </div>
                                 </div>
                             </td>
@@ -148,10 +157,27 @@
                                 </div>
                             </td>
                             <td class="px-8 py-7 text-right">
-                                <button onclick="openUploadModal(@booking.Id, '@booking.PatientName')" class="inline-flex items-center gap-2 px-5 py-2.5 bg-slate-900 text-white rounded-xl text-xs font-semibold hover:bg-indigo-600 transition-all shadow-md active:scale-95">
-                                    <i data-lucide="file-up" class="w-3.5 h-3.5"></i>
-                                    Upload Report
-                                </button>
+                                <div class="inline-flex items-center gap-2 flex-wrap justify-end">
+                                    <button onclick="printBarcode('@barcode', '@booking.PatientName', '@booking.PreferredDate.ToString("MMM dd, hh:mm tt")')" title="Sample Barcode Slip" class="px-3 py-2.5 bg-slate-100 text-slate-700 rounded-xl text-xs font-semibold hover:bg-slate-200 transition-all">
+                                        <i data-lucide="qr-code" class="w-3.5 h-3.5"></i>
+                                    </button>
+                                    @if (booking.Status != MedLinkPortal.Models.LabBookingStatus.Ready)
+                                    {
+                                        <button onclick="rejectSample(@booking.Id)" title="Reject Sample & Request Re-collection" class="px-3 py-2.5 bg-rose-50 text-rose-600 rounded-xl text-xs font-semibold hover:bg-rose-100 transition-all">
+                                            <i data-lucide="alert-triangle" class="w-3.5 h-3.5"></i>
+                                        </button>
+                                    }
+                                    @if (latestReport != null)
+                                    {
+                                        <a href="@latestReport.ReportUrl" target="_blank" class="inline-flex items-center gap-1.5 px-3 py-2.5 @(latestReport.IsCritical ? "bg-rose-600 text-white" : "bg-emerald-50 text-emerald-700") rounded-xl text-xs font-semibold">
+                                            <i data-lucide="file-check" class="w-3.5 h-3.5"></i> @(latestReport.IsCritical ? "Critical PDF" : "View PDF")
+                                        </a>
+                                    }
+                                    <button onclick="openUploadModal(@booking.Id, '@booking.PatientName')" class="inline-flex items-center gap-2 px-4 py-2.5 bg-slate-900 text-white rounded-xl text-xs font-semibold hover:bg-indigo-600 transition-all shadow-md active:scale-95">
+                                        <i data-lucide="file-up" class="w-3.5 h-3.5"></i>
+                                        Upload Report
+                                    </button>
+                                </div>
                             </td>
                         </tr>
                     }
@@ -179,14 +205,23 @@
         <form id="uploadForm" onsubmit="handleUpload(event)" class="space-y-6">
             <input type="hidden" id="modalBookingId" name="bookingId" />
             
-            <div class="border-2 border-dashed border-slate-100 rounded-[2rem] p-12 text-center hover:border-indigo-300 hover:bg-indigo-50/30 transition-all cursor-pointer group relative" onclick="document.getElementById('fileInput').click()">
+            <div class="border-2 border-dashed border-slate-100 rounded-[2rem] p-8 text-center hover:border-indigo-300 hover:bg-indigo-50/30 transition-all cursor-pointer group relative" onclick="document.getElementById('fileInput').click()">
                 <input type="file" id="fileInput" name="reportFile" class="hidden" required />
-                <div class="w-16 h-16 bg-slate-50 text-slate-400 rounded-2xl flex items-center justify-center mx-auto mb-4 group-hover:bg-indigo-600 group-hover:text-white transition-all shadow-sm">
-                    <i data-lucide="file-text" class="w-8 h-8"></i>
+                <div class="w-12 h-12 bg-slate-50 text-slate-400 rounded-2xl flex items-center justify-center mx-auto mb-3 group-hover:bg-indigo-600 group-hover:text-white transition-all shadow-sm">
+                    <i data-lucide="file-text" class="w-6 h-6"></i>
                 </div>
                 <p class="text-sm font-semibold text-slate-900">Select PDF Analysis</p>
-                <p class="text-[10px] font-bold text-slate-400 mt-2 uppercase tracking-widest">PDF only • 5MB Limit</p>
-                <p id="fileNameDisplay" class="text-xs font-semibold text-indigo-600 mt-4 hidden truncate"></p>
+                <p class="text-[10px] font-bold text-slate-400 mt-1 uppercase tracking-widest">PDF only • 5MB Limit</p>
+                <p id="fileNameDisplay" class="text-xs font-semibold text-indigo-600 mt-3 hidden truncate"></p>
+            </div>
+
+            <div class="space-y-3 bg-slate-50 p-4 rounded-2xl">
+                <input type="text" name="verifiedByPathologist" placeholder="Verified By Pathologist (e.g. Dr. Tariq, FCPS)" class="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-semibold outline-none" />
+                <label class="flex items-center gap-2.5 cursor-pointer text-xs font-semibold text-rose-700">
+                    <input type="checkbox" name="isCritical" value="true" onchange="document.getElementById('criticalNotesBox').classList.toggle('hidden', !this.checked)" class="w-4 h-4 accent-rose-600" />
+                    Flag as Critical Value (Instant Patient Alert)
+                </label>
+                <input type="text" id="criticalNotesBox" name="criticalNotes" placeholder="Critical finding note (e.g. Hemoglobin 5.2 g/dL)" class="hidden w-full px-4 py-2.5 bg-white border border-rose-200 rounded-xl text-xs outline-none" />
             </div>
 
             <div class="flex gap-4">
@@ -351,5 +386,38 @@
                 alert("Upload failed.");
             }
         });
+    }
+
+    function filterQueue() {
+        const q = (document.getElementById('patientSearchInput').value || '').toLowerCase();
+        document.querySelectorAll('.queue-row').forEach(row => {
+            const hay = (row.getAttribute('data-search') || '').toLowerCase();
+            row.style.display = hay.includes(q) ? '' : 'none';
+        });
+    }
+
+    function rejectSample(bookingId) {
+        const reason = prompt("Enter sample rejection reason (e.g., Hemolyzed / Insufficient volume):");
+        if (reason === null) return;
+        fetch(`@Url.Action("RejectSample", "Dashboard", new { area = "Lab" })`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: `bookingId=${bookingId}&reason=${encodeURIComponent(reason)}`
+        }).then(r => r.json()).then(res => {
+            if (res.success) location.reload();
+            else alert(res.message || "Failed to reject sample");
+        });
+    }
+
+    function printBarcode(barcode, patientName, slot) {
+        const w = window.open('', '_blank', 'width=380,height=280');
+        w.document.write(`<html><body style="font-family:sans-serif;padding:20px;text-align:center;border:2px dashed #334155;margin:10px;">
+            <h3 style="margin:0 0 6px 0;">MEDLINK DIAGNOSTICS</h3>
+            <div style="font-family:monospace;font-size:20px;font-weight:bold;letter-spacing:2px;padding:8px;background:#f1f5f9;margin:8px 0;">${barcode}</div>
+            <p style="margin:4px 0;font-size:13px;"><strong>Patient:</strong> ${patientName}</p>
+            <p style="margin:4px 0;font-size:12px;color:#475569;"><strong>Slot:</strong> ${slot}</p>
+            <script>window.print();<\/script>
+        </body></html>`);
+        w.document.close();
     }
 </script>

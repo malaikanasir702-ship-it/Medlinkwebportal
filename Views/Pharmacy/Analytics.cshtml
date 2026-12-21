@@ -34,7 +34,8 @@
                     <p class="text-[10px] font-semibold text-slate-400 uppercase tracking-widest mb-2">Total Revenue</p>
                     <h3 class="text-3xl font-semibold text-slate-900 tracking-tight">PKR @(((decimal)ViewBag.TotalRevenue).ToString("N0"))</h3>
                     <div class="mt-4 flex items-center gap-2">
-                        <span class="px-2 py-1 bg-emerald-50 text-emerald-600 text-[10px] font-semibold rounded-lg">+12.5%</span>
+                        @{ double rg = ViewBag.RevenueGrowth is double rgg ? rgg : 0; }
+                        <span class="px-2 py-1 @(rg >= 0 ? "bg-emerald-50 text-emerald-600" : "bg-rose-50 text-rose-600") text-[10px] font-semibold rounded-lg">@(rg >= 0 ? "+" : "")@rg%</span>
                         <span class="text-[10px] font-bold text-slate-400">vs last month</span>
                     </div>
                 </div>
@@ -47,7 +48,8 @@
                     <p class="text-[10px] font-semibold text-slate-400 uppercase tracking-widest mb-2">Total Orders</p>
                     <h3 class="text-3xl font-semibold text-slate-900 tracking-tight">@ViewBag.TotalOrders</h3>
                     <div class="mt-4 flex items-center gap-2">
-                        <span class="px-2 py-1 bg-emerald-50 text-emerald-600 text-[10px] font-semibold rounded-lg">+5.2%</span>
+                        @{ double og = ViewBag.OrdersGrowth is double ogg ? ogg : 0; }
+                        <span class="px-2 py-1 @(og >= 0 ? "bg-emerald-50 text-emerald-600" : "bg-rose-50 text-rose-600") text-[10px] font-semibold rounded-lg">@(og >= 0 ? "+" : "")@og%</span>
                         <span class="text-[10px] font-bold text-slate-400">vs last month</span>
                     </div>
                 </div>
@@ -60,13 +62,49 @@
                     <p class="text-[10px] font-semibold text-slate-400 uppercase tracking-widest mb-2">Avg. Order Value</p>
                     <h3 class="text-3xl font-semibold text-slate-900 tracking-tight">PKR @(((decimal)ViewBag.AverageOrderValue).ToString("N0"))</h3>
                      <div class="mt-4 flex items-center gap-2">
-                        <span class="px-2 py-1 bg-amber-50 text-amber-600 text-[10px] font-semibold rounded-lg">-2.1%</span>
-                        <span class="text-[10px] font-bold text-slate-400">vs last month</span>
+                        <span class="px-2 py-1 bg-indigo-50 text-indigo-600 text-[10px] font-semibold rounded-lg">Platform Fee: @(((decimal)(ViewBag.CommissionPercent ?? 10m)).ToString("0.##"))%</span>
                     </div>
                 </div>
                 <div class="absolute -right-10 -bottom-10 w-40 h-40 bg-amber-50 rounded-full group-hover:scale-110 transition-transform duration-500"></div>
                 <i data-lucide="receipt" class="absolute right-8 bottom-8 w-10 h-10 text-amber-100/50 group-hover:text-amber-200 transition-colors"></i>
             </div>
+        </div>
+
+        <!-- Company Settlement & Payouts Ledger -->
+        <div class="bg-white rounded-[2.5rem] p-8 border border-slate-100 shadow-xl mb-10">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+                <div>
+                    <h3 class="font-semibold text-lg text-slate-900">Company Settlement &amp; Payout Ledger</h3>
+                    <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Delivered Orders Net Share vs Admin Payouts</p>
+                </div>
+                <div class="flex flex-wrap gap-3 text-xs">
+                    <span class="px-3 py-1.5 bg-slate-100 rounded-xl font-bold text-slate-700">Net Earnings: PKR @(((decimal)(ViewBag.NetEarnings ?? 0m)).ToString("N0"))</span>
+                    <span class="px-3 py-1.5 bg-emerald-50 rounded-xl font-bold text-emerald-700">Paid Out: PKR @(((decimal)(ViewBag.TotalPaidOut ?? 0m)).ToString("N0"))</span>
+                    <span class="px-3 py-1.5 bg-indigo-600 text-white rounded-xl font-bold">Net Payable: PKR @(((decimal)(ViewBag.NetPayable ?? 0m)).ToString("N0"))</span>
+                </div>
+            </div>
+            @{
+                var payoutsList = ViewBag.Payouts as List<MedLinkPortal.Models.PartnerPayout> ?? new List<MedLinkPortal.Models.PartnerPayout>();
+            }
+            @if (!payoutsList.Any())
+            {
+                <p class="text-xs text-slate-400 text-center py-6">No payouts recorded by MedLink Admin yet.</p>
+            }
+            else
+            {
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                    @foreach (var p in payoutsList)
+                    {
+                        <div class="p-4 bg-emerald-50/50 border border-emerald-100 rounded-2xl flex items-center justify-between">
+                            <div>
+                                <p class="text-sm font-bold text-slate-900">PKR @p.Amount.ToString("N0")</p>
+                                <p class="text-[11px] text-slate-500">Ref: @(string.IsNullOrEmpty(p.ReferenceNumber) ? "—" : p.ReferenceNumber) · @p.CreatedAt.ToString("MMM dd, yyyy")</p>
+                            </div>
+                            <span class="px-2.5 py-1 bg-emerald-100 text-emerald-700 rounded-full text-[10px] font-bold">Settled</span>
+                        </div>
+                    }
+                </div>
+            }
         </div>
 
         <!-- Charts Grid -->

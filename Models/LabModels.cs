@@ -26,6 +26,8 @@ namespace MedLinkPortal.Models
         public string? PhoneNumber { get; set; }
         public string? OpenTime { get; set; }
         public string? CloseTime { get; set; }
+        public int MaxDailyHomeCollections { get; set; } = 20;
+        public int HomeCollectionSlotMinutes { get; set; } = 30;
 
         public int CityId { get; set; }
         [ForeignKey("CityId")]
@@ -51,6 +53,8 @@ namespace MedLinkPortal.Models
         public decimal Price { get; set; }
         public string ReportTime { get; set; }
         public string SampleType { get; set; }
+        public bool IsPackage { get; set; } = false;
+        public string? PackageTestsSummary { get; set; }
 
         public int CategoryId { get; set; }
         [ForeignKey("CategoryId")]
@@ -90,6 +94,9 @@ namespace MedLinkPortal.Models
 
         public LabBookingStatus Status { get; set; } = LabBookingStatus.Booked;
         public DateTime BookingDate { get; set; } = DateTime.Now;
+        public string? SampleBarcode { get; set; }
+        public bool IsSampleRejected { get; set; } = false;
+        public string? RejectionReason { get; set; }
 
         public virtual ICollection<LabBookingItem> BookingItems { get; set; }
         public virtual ICollection<LabTestResult> TestResults { get; set; }
@@ -127,5 +134,8 @@ namespace MedLinkPortal.Models
         [Encrypted]
         public string ReportUrl { get; set; }
         public DateTime UploadedDate { get; set; } = DateTime.Now;
+        public bool IsCritical { get; set; } = false;
+        public string? CriticalNotes { get; set; }
+        public string? VerifiedByPathologist { get; set; }
     }
 }

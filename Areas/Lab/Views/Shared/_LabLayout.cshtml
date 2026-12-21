@@ -28,6 +28,14 @@
 </head>
 <body class="bg-[#FBFBFE] min-h-screen">
     <div class="flex">
+        <!-- Mobile Drawer -->
+        <div id="mobileLabDrawer" class="hidden fixed inset-0 z-[100] lg:hidden">
+            <div onclick="document.getElementById('mobileLabDrawer').classList.add('hidden')" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm"></div>
+            <aside class="relative w-72 h-full bg-white border-r border-slate-100 flex flex-col z-10 overflow-y-auto">
+                <partial name="_LabSidebar" />
+            </aside>
+        </div>
+
         <!-- Desktop Sidebar -->
         <aside class="hidden lg:flex w-72 h-screen sticky top-0 bg-white border-r border-slate-100 flex-col z-50">
             <partial name="_LabSidebar" />
@@ -38,7 +46,7 @@
             <!-- Glass Header -->
             <header class="h-20 bg-white/70 backdrop-blur-md border-b border-slate-100 flex items-center justify-between px-8 sticky top-0 z-40">
                 <div class="flex items-center gap-4">
-                    <button class="lg:hidden w-10 h-10 bg-slate-50 rounded-xl flex items-center justify-center text-slate-400">
+                    <button type="button" onclick="document.getElementById('mobileLabDrawer').classList.remove('hidden')" class="lg:hidden w-10 h-10 bg-slate-50 rounded-xl flex items-center justify-center text-slate-600 hover:bg-slate-100">
                         <i data-lucide="menu"></i>
                     </button>
                     <div>

@@ -9,7 +9,7 @@
 
     <!-- Back + status -->
     <div class="flex items-center justify-between gap-3">
-        <a href="@Url.Action("MyTickets", "Support")"
+        <a href="@Url.Action("Support", "Dashboard", new { area = "Lab" })"
            class="inline-flex items-center gap-2 text-xs font-bold text-slate-500 hover:text-slate-900 transition-colors">
             <i data-lucide="arrow-left" class="w-4 h-4"></i> Back to My Tickets
         </a>
@@ -78,7 +78,7 @@
 
         @if (t.Status != "Closed")
         {
-            <form asp-action="UserReply" asp-controller="Support" method="post" enctype="multipart/form-data"
+            <form asp-area="Lab" asp-controller="Dashboard" asp-action="ReplySupportTicket" method="post" enctype="multipart/form-data"
                   class="bg-white p-6 rounded-[2.5rem] border border-slate-100 shadow-sm space-y-4">
                 @Html.AntiForgeryToken()
                 <input type="hidden" name="ticketId" value="@t.Id" />

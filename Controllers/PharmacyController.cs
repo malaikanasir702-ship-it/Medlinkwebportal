@@ -14,6 +14,7 @@ using Microsoft.AspNetCore.SignalR;
 using System.Text.Json.Serialization;
 using Stripe;
 using Stripe.Checkout;
+using System.Text;
 
 namespace MedLinkPortal.Controllers
 {
@@ -27,6 +28,9 @@ namespace MedLinkPortal.Controllers
         private readonly Microsoft.AspNetCore.SignalR.IHubContext<MedLinkPortal.Hubs.ChatHub> _hubContext;
         private readonly IDbContextFactory<ApplicationDbContext> _contextFactory;
         private readonly ICloudinaryService _cloudinaryService;
+        private readonly PlatformSettingsService _settingsService;
+        private readonly SupportTicketService _ticketService;
+        private readonly CompanySurveillanceService _surveillance;
 
         public PharmacyController(ApplicationDbContext context,
             UserManager<ApplicationUser> userManager,
@@ -34,7 +38,10 @@ namespace MedLinkPortal.Controllers
             IConfiguration configuration,
             Microsoft.AspNetCore.SignalR.IHubContext<MedLinkPortal.Hubs.ChatHub> hubContext,
             IDbContextFactory<ApplicationDbContext> contextFactory,
-            ICloudinaryService cloudinaryService)
+            ICloudinaryService cloudinaryService,
+            PlatformSettingsService settingsService,
+            SupportTicketService ticketService,
+            CompanySurveillanceService surveillance)
         {
             _context = context;
             _userManager = userManager;
@@ -43,6 +50,9 @@ namespace MedLinkPortal.Controllers
             _hubContext = hubContext;
             _contextFactory = contextFactory;
             _cloudinaryService = cloudinaryService;
+            _settingsService = settingsService;
+            _ticketService = ticketService;
+            _surveillance = surveillance;
         }
 
         // --- Master Data APIs (Used by Doctor in Consultation Room) ---
@@ -52,10 +62,20 @@ namespace MedLinkPortal.Controllers
         public async Task<IActionResult> Dashboard()
         {
             var orders = await _context.PharmacyOrders
+                .Include(o => o.Patient)
+                .Include(o => o.Prescription)
+                .Include(o => o.OrderItems).ThenInclude(oi => oi.Medicine)
                 .OrderByDescending(o => o.CreatedAt)
                 .ToListAsync();
 
-            ViewBag.LowStockCount = await _context.Medicines.CountAsync(m => m.StockQuantity < 20);
+            var now = DateTime.UtcNow;
+            var soonCutoff = now.AddDays(30);
+            var meds = await _context.Medicines.AsNoTracking().ToListAsync();
+
+            ViewBag.LowStockCount = meds.Count(m => (m.StockQuantity ?? 0) < 20);
+            ViewBag.ExpiredCount = meds.Count(m => m.ExpiryDate.HasValue && m.ExpiryDate.Value < now);
+            ViewBag.ExpiringSoonCount = meds.Count(m => m.ExpiryDate.HasValue && m.ExpiryDate.Value >= now && m.ExpiryDate.Value <= soonCutoff);
+            ViewBag.LowStockMeds = meds.Where(m => (m.StockQuantity ?? 0) < 20).OrderBy(m => m.StockQuantity).Take(5).ToList();
             return View(orders);
         }
 
@@ -63,31 +83,101 @@ namespace MedLinkPortal.Controllers
         [Authorize(Roles = "Pharmacist")]
         public async Task<IActionResult> UpdateOrderStatus([FromBody] UpdateStatusRequest model)
         {
-            var order = await _context.PharmacyOrders.FindAsync(model.OrderId);
-            if (order == null) return NotFound();
+            var order = await _context.PharmacyOrders
+                .Include(o => o.OrderItems).ThenInclude(oi => oi.Medicine)
+                .FirstOrDefaultAsync(o => o.Id == model.OrderId);
+            if (order == null) return NotFound(new { success = false, message = "Order not found" });
 
-            order.Status = (PharmacyOrderStatus)model.Status;
+            var oldStatus = order.Status;
+            var newStatus = (PharmacyOrderStatus)model.Status;
+
+            // Auto stock deduction on Accept, restore on Cancel
+            if (oldStatus == PharmacyOrderStatus.Pending && newStatus == PharmacyOrderStatus.Accepted)
+            {
+                foreach (var item in order.OrderItems)
+                {
+                    if (item.Medicine != null && item.Medicine.StockQuantity.HasValue)
+                    {
+                        item.Medicine.StockQuantity = Math.Max(0, item.Medicine.StockQuantity.Value - item.Quantity);
+                    }
+                }
+            }
+            else if (oldStatus != PharmacyOrderStatus.Cancelled && newStatus == PharmacyOrderStatus.Cancelled)
+            {
+                if (oldStatus >= PharmacyOrderStatus.Accepted)
+                {
+                    foreach (var item in order.OrderItems)
+                    {
+                        if (item.Medicine != null && item.Medicine.StockQuantity.HasValue)
+                        {
+                            item.Medicine.StockQuantity += item.Quantity;
+                        }
+                    }
+                }
+            }
+
+            order.Status = newStatus;
+            order.UpdatedAt = DateTime.UtcNow;
             await _context.SaveChangesAsync();
-            await _context.SaveChangesAsync();
-            return Json(new { success = true });
+
+            if (!string.IsNullOrEmpty(order.PatientId))
+            {
+                var reasonSuffix = !string.IsNullOrWhiteSpace(model.Reason) ? $" Reason: {model.Reason.Trim()}" : "";
+                await _notificationService.NotifyUserAsync(
+                    order.PatientId,
+                    NotificationType.General,
+                    $"Pharmacy Order #ORD-{order.Id:D5} {newStatus}",
+                    $"Your pharmacy order status is now: {newStatus}.{reasonSuffix}");
+            }
+
+            return Json(new { success = true, newStatus = newStatus.ToString() });
         }
 
         [HttpGet]
         [Authorize(Roles = "Pharmacist")]
         public async Task<IActionResult> Analytics()
         {
+            await _surveillance.EnsureSchemaAsync();
+            var settings = await _settingsService.GetAsync();
+            var pharmacistId = _userManager.GetUserId(User) ?? "";
+
             var orders = await _context.PharmacyOrders
                 .Include(o => o.OrderItems)
                 .ThenInclude(oi => oi.Medicine)
                 .Where(o => o.Status != PharmacyOrderStatus.Cancelled)
                 .ToListAsync();
 
+            var now = DateTime.UtcNow;
+            var thisMonthStart = new DateTime(now.Year, now.Month, 1);
+            var lastMonthStart = thisMonthStart.AddMonths(-1);
+
+            var thisMonthOrders = orders.Where(o => o.CreatedAt >= thisMonthStart).ToList();
+            var lastMonthOrders = orders.Where(o => o.CreatedAt >= lastMonthStart && o.CreatedAt < thisMonthStart).ToList();
+
+            var thisRev = thisMonthOrders.Sum(o => o.TotalAmount);
+            var lastRev = lastMonthOrders.Sum(o => o.TotalAmount);
+            double revGrowth = lastRev == 0 ? (thisRev > 0 ? 100.0 : 0.0) : Math.Round((double)((thisRev - lastRev) / lastRev) * 100.0, 1);
+            double ordGrowth = lastMonthOrders.Count == 0 ? (thisMonthOrders.Count > 0 ? 100.0 : 0.0) : Math.Round(((double)(thisMonthOrders.Count - lastMonthOrders.Count) / lastMonthOrders.Count) * 100.0, 1);
+
             var totalRevenue = orders.Sum(o => o.TotalAmount);
+            var deliveredRevenue = orders.Where(o => o.Status == PharmacyOrderStatus.Delivered).Sum(o => o.TotalAmount);
             var totalOrders = orders.Count;
             var averageOrderValue = totalOrders > 0 ? totalRevenue / totalOrders : 0;
 
+            var payouts = await _context.PartnerPayouts
+                .AsNoTracking()
+                .Where(p => p.PartnerType == "Pharmacy" && (p.PartnerId == pharmacistId || string.IsNullOrEmpty(p.PartnerId)))
+                .OrderByDescending(p => p.CreatedAt)
+                .ToListAsync();
+
+            var commissionPct = settings.PharmacyCommissionPercent;
+            var netEarnings = deliveredRevenue * (1m - (commissionPct / 100m));
+            var totalPaidOut = payouts.Sum(p => p.Amount);
+            var netPayable = Math.Max(0m, netEarnings - totalPaidOut);
+
             var topMedicines = orders
                 .SelectMany(o => o.OrderItems)
+                .Where(oi => oi.Medicine != null)
                 .GroupBy(oi => oi.MedicineId)
                 .Select(g => new MedicinePerformance
                 {
@@ -100,11 +190,18 @@ namespace MedLinkPortal.Controllers
                 .ToList();
 
             ViewBag.TotalRevenue = totalRevenue;
+            ViewBag.DeliveredRevenue = deliveredRevenue;
             ViewBag.TotalOrders = totalOrders;
             ViewBag.AverageOrderValue = averageOrderValue;
+            ViewBag.RevenueGrowth = revGrowth;
+            ViewBag.OrdersGrowth = ordGrowth;
+            ViewBag.CommissionPercent = commissionPct;
+            ViewBag.NetEarnings = netEarnings;
+            ViewBag.TotalPaidOut = totalPaidOut;
+            ViewBag.NetPayable = netPayable;
+            ViewBag.Payouts = payouts;
             ViewBag.TopMedicines = topMedicines;
 
-            // Monthly Revenue (Last 6 months)
             var monthlyRevenue = orders
                 .Where(o => o.CreatedAt > DateTime.UtcNow.AddMonths(-6))
                 .GroupBy(o => o.CreatedAt.ToString("MMM"))
@@ -118,15 +215,164 @@ namespace MedLinkPortal.Controllers
 
         [HttpGet]
         [Authorize(Roles = "Pharmacist")]
-        public async Task<IActionResult> Orders()
+        public async Task<IActionResult> Orders(string? status = null)
         {
-            var orders = await _context.PharmacyOrders
+            var query = _context.PharmacyOrders
+                .Include(o => o.Patient)
                 .Include(o => o.OrderItems)
                 .ThenInclude(oi => oi.Medicine)
-                .OrderByDescending(o => o.CreatedAt)
-                .ToListAsync();
+                .AsQueryable();
 
+            if (!string.IsNullOrWhiteSpace(status) && Enum.TryParse<PharmacyOrderStatus>(status, out var parsedStatus))
+            {
+                query = query.Where(o => o.Status == parsedStatus);
+            }
+
+            var orders = await query.OrderByDescending(o => o.CreatedAt).ToListAsync();
+            ViewBag.StatusFilter = status ?? "";
             return View(orders);
+        }
+
+        [HttpGet]
+        [Authorize(Roles = "Pharmacist")]
+        public async Task<IActionResult> ExportOrdersCsv(string? status = null)
+        {
+            var query = _context.PharmacyOrders
+                .Include(o => o.Patient)
+                .Include(o => o.OrderItems).ThenInclude(oi => oi.Medicine)
+                .AsQueryable();
+
+            if (!string.IsNullOrWhiteSpace(status) && Enum.TryParse<PharmacyOrderStatus>(status, out var parsedStatus))
+                query = query.Where(o => o.Status == parsedStatus);
+
+            var orders = await query.OrderByDescending(o => o.CreatedAt).ToListAsync();
+            var sb = new StringBuilder();
+            sb.AppendLine("OrderId,PatientName,Email,Items,PaymentMethod,PaymentStatus,OrderStatus,TotalPKR,CreatedAt");
+            foreach (var o in orders)
+            {
+                var items = string.Join(" | ", o.OrderItems.Select(i => $"{i.Medicine?.Name} x{i.Quantity}"));
+                sb.AppendLine($"\"ORD-{o.Id:D5}\",\"{o.Patient?.FullName?.Replace("\"", "\"\"") ?? "Patient"}\",\"{o.Patient?.Email}\",\"{items.Replace("\"", "\"\"")}\",\"{o.PaymentMethod}\",\"{o.PaymentStatus}\",\"{o.Status}\",{o.TotalAmount},\"{o.CreatedAt:yyyy-MM-dd HH:mm}\"");
+            }
+            return File(Encoding.UTF8.GetBytes(sb.ToString()), "text/csv", $"PharmacyOrders_{DateTime.Now:yyyyMMdd}.csv");
+        }
+
+        [HttpPost]
+        [Authorize(Roles = "Pharmacist")]
+        public async Task<IActionResult> DeleteMedicine(int id)
+        {
+            var med = await _context.Medicines.FindAsync(id);
+            if (med == null) return Json(new { success = false, message = "Medicine not found" });
+
+            var hasOrders = await _context.PharmacyOrderItems.AnyAsync(i => i.MedicineId == id);
+            if (hasOrders)
+            {
+                med.IsActive = false;
+            }
+            else
+            {
+                _context.Medicines.Remove(med);
+            }
+            await _context.SaveChangesAsync();
+            return Json(new { success = true, archived = hasOrders });
+        }
+
+        [HttpGet]
+        [Authorize(Roles = "Pharmacist")]
+        public async Task<IActionResult> StockAudit()
+        {
+            var now = DateTime.UtcNow;
+            var soon = now.AddDays(30);
+            var meds = await _context.Medicines.AsNoTracking().ToListAsync();
+            return Json(new
+            {
+                total = meds.Count,
+                outOfStock = meds.Where(m => (m.StockQuantity ?? 0) <= 0).Select(m => new { m.Id, m.Name, stock = m.StockQuantity ?? 0 }).ToList(),
+                lowStock = meds.Where(m => (m.StockQuantity ?? 0) > 0 && (m.StockQuantity ?? 0) < 20).Select(m => new { m.Id, m.Name, stock = m.StockQuantity ?? 0 }).ToList(),
+                expired = meds.Where(m => m.ExpiryDate.HasValue && m.ExpiryDate.Value < now).Select(m => new { m.Id, m.Name, expiry = m.ExpiryDate!.Value.ToString("yyyy-MM-dd") }).ToList(),
+                expiringSoon = meds.Where(m => m.ExpiryDate.HasValue && m.ExpiryDate.Value >= now && m.ExpiryDate.Value <= soon).Select(m => new { m.Id, m.Name, expiry = m.ExpiryDate!.Value.ToString("yyyy-MM-dd") }).ToList()
+            });
+        }
+
+        // ─── Dedicated Pharmacy Support ──────────────────────────────────────
+        [HttpGet]
+        [Authorize(Roles = "Pharmacist")]
+        public async Task<IActionResult> Support()
+        {
+            var userId = _userManager.GetUserId(User)!;
+            ViewBag.Tickets = await _context.SupportTickets
+                .Where(t => t.SubmittedByUserId == userId)
+                .OrderByDescending(t => t.CreatedAt)
+                .ToListAsync();
+            ViewBag.KnowledgeBase = await _context.SupportKnowledgeBase
+                .Where(k => k.IsPublic)
+                .OrderByDescending(k => k.Views)
+                .Take(6)
+                .ToListAsync();
+            return View("~/Views/Pharmacy/Support.cshtml");
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [Authorize(Roles = "Pharmacist")]
+        public async Task<IActionResult> SubmitSupportTicket(string category, string subject, string description, IFormFile? attachment = null)
+        {
+            var userId = _userManager.GetUserId(User)!;
+            if (string.IsNullOrWhiteSpace(subject) || string.IsNullOrWhiteSpace(description))
+            {
+                TempData["ErrorMessage"] = "Subject and description are required.";
+                return RedirectToAction(nameof(Support));
+            }
+
+            string? attachmentUrl = null;
+            if (attachment != null && attachment.Length > 0)
+            {
+                attachmentUrl = await _cloudinaryService.UploadRawFileAsync(attachment, "support_attachments");
+            }
+
+            var ticket = await _ticketService.CreateTicketAsync(
+                userId, "Pharmacist", category ?? "Order", null, subject.Trim(), description.Trim(), "Pharmacy", null, attachmentUrl);
+
+            TempData["SuccessMessage"] = $"Ticket {ticket.TicketNumber} submitted.";
+            return RedirectToAction(nameof(SupportTicket), new { id = ticket.Id });
+        }
+
+        [HttpGet]
+        [Authorize(Roles = "Pharmacist")]
+        public async Task<IActionResult> SupportTicket(int id)
+        {
+            var userId = _userManager.GetUserId(User)!;
+            var ticket = await _context.SupportTickets
+                .Include(t => t.Replies.Where(r => !r.IsInternal).OrderBy(r => r.CreatedAt))
+                    .ThenInclude(r => r.Sender)
+                .FirstOrDefaultAsync(t => t.Id == id && t.SubmittedByUserId == userId);
+
+            if (ticket == null) return RedirectToAction(nameof(Support));
+            ViewBag.Ticket = ticket;
+            return View("~/Views/Pharmacy/SupportTicket.cshtml");
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [Authorize(Roles = "Pharmacist")]
+        public async Task<IActionResult> ReplySupportTicket(int ticketId, string message, IFormFile? attachment = null)
+        {
+            var userId = _userManager.GetUserId(User)!;
+            var ticket = await _context.SupportTickets.FirstOrDefaultAsync(t => t.Id == ticketId && t.SubmittedByUserId == userId);
+            if (ticket == null) return RedirectToAction(nameof(Support));
+
+            string? attachmentUrl = null;
+            if (attachment != null && attachment.Length > 0)
+            {
+                attachmentUrl = await _cloudinaryService.UploadRawFileAsync(attachment, "support_attachments");
+            }
+
+            if (!string.IsNullOrWhiteSpace(message) || !string.IsNullOrEmpty(attachmentUrl))
+            {
+                var text = string.IsNullOrWhiteSpace(message) ? $"Attachment: {attachment?.FileName}" : message.Trim();
+                await _ticketService.AddReplyAsync(ticketId, userId, "User", text, false, attachmentUrl);
+            }
+
+            return RedirectToAction(nameof(SupportTicket), new { id = ticketId });
         }
 
         public class MedicinePerformance
@@ -146,6 +392,7 @@ namespace MedLinkPortal.Controllers
         {
             public int OrderId { get; set; }
             public int Status { get; set; }
+            public string? Reason { get; set; }
         }
 
         [HttpGet]

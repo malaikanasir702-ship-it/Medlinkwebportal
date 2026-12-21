@@ -23,8 +23,8 @@
             <h3 class="text-lg font-semibold text-slate-900">Active Test List</h3>
             <div class="flex items-center gap-2">
                 <span class="text-xs font-bold text-slate-400">Filter by Category:</span>
-                <select class="bg-slate-50 border-none rounded-xl px-4 py-2 text-[10px] font-semibold uppercase tracking-widest text-slate-600 outline-none">
-                    <option>All Categories</option>
+                <select id="categoryFilterDropdown" onchange="filterTestsByCategory(this.value)" class="bg-slate-50 border-none rounded-xl px-4 py-2 text-[10px] font-semibold uppercase tracking-widest text-slate-600 outline-none">
+                    <option value="">All Categories</option>
                     @foreach(var cat in categories) {
                         <option value="@cat.Id">@cat.Name</option>
                     }
@@ -47,10 +47,16 @@
                 <tbody class="divide-y divide-slate-50">
                     @foreach (var test in Model)
                     {
-                        <tr class="hover:bg-indigo-50/20 transition-all group">
+                        <tr class="hover:bg-indigo-50/20 transition-all group test-row" data-category-id="@test.CategoryId">
                             <td class="px-8 py-6">
-                                <p class="text-sm font-semibold text-slate-900">@test.Name</p>
-                                <p class="text-[10px] font-bold text-indigo-500 uppercase mt-0.5 tracking-tighter">ID: @test.Id.ToString("D4")</p>
+                                <div class="flex items-center gap-2">
+                                    <p class="text-sm font-semibold text-slate-900">@test.Name</p>
+                                    @if (test.IsPackage)
+                                    {
+                                        <span class="px-2 py-0.5 bg-purple-100 text-purple-700 rounded-md text-[9px] font-bold uppercase">Package</span>
+                                    }
+                                </div>
+                                <p class="text-[10px] font-bold text-indigo-500 uppercase mt-0.5 tracking-tighter">ID: @test.Id.ToString("D4") @(string.IsNullOrEmpty(test.PackageTestsSummary) ? "" : $"· {test.PackageTestsSummary}")</p>
                             </td>
                             <td class="px-8 py-6">
                                 <span class="px-2.5 py-1 bg-slate-100 rounded-lg text-[10px] font-bold text-slate-600">@test.Category?.Name</span>
@@ -127,6 +133,16 @@
                     <label class="text-[10px] font-semibold text-slate-400 uppercase tracking-widest ml-1">Sample Protocol</label>
                     <input type="text" id="testSample" name="SampleType" required placeholder="e.g. Blood, Urine" class="w-full px-5 py-4 bg-slate-50 border-none rounded-2xl font-semibold text-sm focus:ring-2 ring-indigo-500/20 outline-none transition-all" />
                 </div>
+
+                <div class="col-span-2 p-4 bg-purple-50/50 rounded-2xl space-y-3">
+                    <label class="flex items-center gap-2.5 cursor-pointer text-xs font-semibold text-purple-900">
+                        <input type="checkbox" id="testIsPackage" name="IsPackage" value="true" onchange="document.getElementById('pkgSummaryWrap').classList.toggle('hidden', !this.checked)" class="w-4 h-4 accent-purple-600" />
+                        Bundle as Diagnostic Health Package
+                    </label>
+                    <div id="pkgSummaryWrap" class="hidden">
+                        <input type="text" id="testPackageSummary" name="PackageTestsSummary" placeholder="Included tests (e.g. CBC, HbA1c, Lipid Profile, LFT)" class="w-full px-4 py-3 bg-white border border-purple-100 rounded-xl text-xs font-semibold outline-none" />
+                    </div>
+                </div>
             </div>
 
             <div class="flex gap-4 pt-4">
@@ -167,8 +183,18 @@
         document.getElementById('testTAT').value = test.reportTime;
         document.getElementById('testSample').value = test.sampleType;
         document.getElementById('testCategory').value = test.categoryId;
+        const isPkg = !!test.isPackage;
+        document.getElementById('testIsPackage').checked = isPkg;
+        document.getElementById('testPackageSummary').value = test.packageTestsSummary || '';
+        document.getElementById('pkgSummaryWrap').classList.toggle('hidden', !isPkg);
         document.getElementById('editNewCategoryContainer').classList.add('hidden');
         document.getElementById('testModal').classList.remove('hidden');
+    }
+
+    function filterTestsByCategory(catId) {
+        document.querySelectorAll('.test-row').forEach(row => {
+            row.style.display = (!catId || row.getAttribute('data-category-id') === catId) ? '' : 'none';
+        });
     }
 
     function closeModal() {

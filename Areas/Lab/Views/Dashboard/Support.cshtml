@@ -36,7 +36,7 @@
                 <i data-lucide="life-buoy" class="w-6 h-6"></i>
             </div>
             <h2 class="text-base font-semibold text-slate-900 mb-5">Submit a Complaint</h2>
-            <form asp-action="SubmitTicket" asp-controller="Support" method="post" enctype="multipart/form-data" class="space-y-4 text-xs">
+            <form asp-area="Lab" asp-controller="Dashboard" asp-action="SubmitSupportTicket" method="post" enctype="multipart/form-data" class="space-y-4 text-xs">
                 @Html.AntiForgeryToken()
                 <div>
                     <label class="block font-semibold text-slate-600 mb-1.5">Category</label>
@@ -94,7 +94,7 @@
                             ? "bg-emerald-50 text-emerald-700"
                             : t.Status == "InProgress" ? "bg-indigo-50 text-indigo-700"
                             : "bg-amber-50 text-amber-700";
-                        <a href="@Url.Action("ViewTicket", "Support", new { id = t.Id })"
+                        <a href="@Url.Action("SupportTicket", "Dashboard", new { area = "Lab", id = t.Id })"
                            class="flex items-center justify-between px-8 py-4 hover:bg-slate-50 transition-colors gap-4">
                             <div class="min-w-0">
                                 <div class="flex items-center gap-2 flex-wrap">

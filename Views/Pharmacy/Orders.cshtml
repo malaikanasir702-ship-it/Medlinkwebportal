@@ -18,9 +18,21 @@
                 </div>
             </div>
             
-            <div class="relative group z-20">
-                <i data-lucide="search" class="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 group-focus-within:text-blue-500 transition-colors"></i>
-                <input type="text" id="orderSearch" placeholder="Search orders..." class="pl-12 pr-4 py-3 bg-white border border-slate-100 rounded-xl text-sm font-bold text-slate-700 shadow-sm focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none w-64 transition-all">
+            <div class="flex flex-wrap items-center gap-3 z-20">
+                <div class="relative group">
+                    <i data-lucide="search" class="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 group-focus-within:text-blue-500 transition-colors"></i>
+                    <input type="text" id="orderSearch" placeholder="Search orders..." class="pl-12 pr-4 py-3 bg-white border border-slate-100 rounded-xl text-sm font-bold text-slate-700 shadow-sm focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none w-56 transition-all">
+                </div>
+                <select onchange="location.href='/Pharmacy/Orders?status='+this.value" class="px-4 py-3 bg-white border border-slate-100 rounded-xl text-xs font-bold text-slate-700 shadow-sm outline-none">
+                    <option value="">All Statuses</option>
+                    @foreach (var s in Enum.GetNames(typeof(MedLinkPortal.Models.PharmacyOrderStatus)))
+                    {
+                        <option value="@s" selected="@((string)ViewBag.StatusFilter == s)">@s</option>
+                    }
+                </select>
+                <a href="/Pharmacy/ExportOrdersCsv?status=@ViewBag.StatusFilter" class="px-5 py-3 bg-emerald-600 text-white rounded-xl text-xs font-bold shadow-lg shadow-emerald-500/20 hover:bg-emerald-700 flex items-center gap-2">
+                    <i data-lucide="download" class="w-4 h-4"></i> Export CSV
+                </a>
             </div>
         </div>
 

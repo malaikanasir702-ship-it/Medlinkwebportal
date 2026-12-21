@@ -36,7 +36,8 @@
             <p class="px-4 text-[10px] font-semibold text-slate-400 uppercase tracking-widest mb-4">Reports & Stats</p>
         </div>
 
-        <a href="#" class="flex items-center gap-3 px-4 py-4 rounded-2xl text-slate-500 hover:bg-slate-50 hover:text-indigo-600 transition-all duration-300 group">
+        <a href="@Url.Action("Performance", "Dashboard", new { area = "Lab" })" 
+           class="flex items-center gap-3 px-4 py-4 rounded-2xl transition-all duration-300 group @(ViewContext.RouteData.Values["action"]?.ToString() == "Performance" ? "bg-indigo-600 text-white shadow-lg shadow-indigo-500/20" : "text-slate-500 hover:bg-slate-50 hover:text-indigo-600")">
             <i data-lucide="bar-chart-3" class="w-5 h-5"></i>
             <span class="text-[13px] font-bold">Performance</span>
         </a>
@@ -47,8 +48,8 @@
             <span class="text-[13px] font-bold">Lab Settings</span>
         </a>
 
-        <a href="/Support/MyTickets"
-           class="flex items-center gap-3 px-4 py-4 rounded-2xl transition-all duration-300 group text-slate-500 hover:bg-slate-50 hover:text-indigo-600">
+        <a href="@Url.Action("Support", "Dashboard", new { area = "Lab" })"
+           class="flex items-center gap-3 px-4 py-4 rounded-2xl transition-all duration-300 group @(ViewContext.RouteData.Values["action"]?.ToString() == "Support" || ViewContext.RouteData.Values["action"]?.ToString() == "SupportTicket" ? "bg-indigo-600 text-white shadow-lg shadow-indigo-500/20" : "text-slate-500 hover:bg-slate-50 hover:text-indigo-600")">
             <i data-lucide="life-buoy" class="w-5 h-5"></i>
             <span class="text-[13px] font-bold">Help &amp; Support</span>
         </a>

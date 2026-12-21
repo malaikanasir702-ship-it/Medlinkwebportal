@@ -2,67 +2,80 @@
 @using MedLinkPortal.Areas.Identity.Pages.Account
 @inject UserManager<ApplicationUser> UserManager
 @{
-    var user = await UserManager.GetUserAsync(User);
+    var currentAction = ViewContext.RouteData.Values["Action"]?.ToString() ?? "";
+    Func<bool, string> navCls = active => active
+        ? "flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-[13px] font-semibold bg-slate-900/[0.06] text-slate-900 transition-colors"
+        : "flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-[13px] font-medium text-slate-600 hover:bg-slate-900/[0.03] hover:text-slate-900 transition-colors";
+    Func<bool, string> iconCls = active => active
+        ? "w-4 h-4 text-emerald-600 shrink-0"
+        : "w-4 h-4 text-slate-400 group-hover:text-emerald-600 transition-colors shrink-0";
 }
 
-<div class="p-6 flex-1 flex flex-col h-full bg-black text-white">
+<div class="flex flex-col h-full bg-white text-slate-700">
     <!-- Brand -->
-    <div class="flex items-center gap-3 mb-10 group cursor-pointer px-2">
-        <div class="rounded-2xl overflow-hidden shadow-lg shadow-emerald-500/20 group-hover:scale-110 transition-transform duration-300 w-11 h-11 flex-shrink-0">
-            <img src="/images/medlink-logo.png" alt="MedLink Logo" class="w-10 h-10 rounded-2xl object-cover shadow-lg">
+    <div class="px-6 py-5 flex items-center gap-3 border-b border-slate-100">
+        <div class="w-9 h-9 rounded-xl overflow-hidden border border-slate-200 shrink-0">
+            <img src="/images/medlink-logo.png" alt="MedLink Logo" class="w-full h-full object-cover">
         </div>
         <div>
-            <span class="text-xl font-black text-white tracking-tight block leading-none">MedLink</span>
-            <span class="text-[10px] font-bold text-emerald-500 uppercase tracking-widest mt-1 block tracking-[0.2em]">Pharmacist Hub</span>
+            <span class="text-base font-bold text-slate-900 tracking-tight block leading-none">MedLink</span>
+            <span class="text-[10px] font-semibold text-emerald-600 uppercase tracking-widest mt-1 block">Pharmacy Portal</span>
         </div>
     </div>
 
     <!-- Navigation -->
-    <nav class="space-y-2 flex-1">
-        <p class="px-2 text-[10px] font-black text-white/30 uppercase tracking-[0.2em] mb-4">Command Center</p>
-        
-        <a href="/Pharmacy/Dashboard" class="flex items-center gap-3 px-4 py-3.5 rounded-2xl text-[13px] font-bold transition-all duration-200 group hover:bg-white/5 active:scale-95">
-            <i data-lucide="layout-grid" class="w-5 h-5 text-emerald-500"></i>
-            Dashboard
+    <nav class="px-4 py-5 space-y-1 flex-1 overflow-y-auto">
+        <p class="px-3.5 text-[10px] font-semibold text-slate-400 uppercase tracking-widest mb-2">Command Center</p>
+
+        <a href="/Pharmacy/Dashboard" class="group @navCls(currentAction == "Dashboard")">
+            <i data-lucide="layout-grid" class="@iconCls(currentAction == "Dashboard")"></i>
+            <span>Dashboard</span>
         </a>
 
-        <a href="/Pharmacy/Inventory" class="flex items-center gap-3 px-4 py-3.5 rounded-2xl text-[13px] font-bold transition-all duration-200 group hover:bg-white/5 active:scale-95">
-            <i data-lucide="package" class="w-5 h-5 text-emerald-500"></i>
-            Inventory CMS
+        <a href="/Pharmacy/Inventory" class="group @navCls(currentAction == "Inventory" || currentAction == "AddStock" || currentAction == "UpdateStock")">
+            <i data-lucide="package" class="@iconCls(currentAction == "Inventory" || currentAction == "AddStock" || currentAction == "UpdateStock")"></i>
+            <span>Inventory CMS</span>
         </a>
 
-        <a href="/Pharmacy/Orders" class="flex items-center gap-3 px-4 py-3.5 rounded-2xl text-[13px] font-bold transition-all duration-200 group hover:bg-white/5 active:scale-95">
-            <i data-lucide="history" class="w-5 h-5 text-emerald-500"></i>
-            History
+        <a href="/Pharmacy/Orders" class="group @navCls(currentAction == "Orders" || currentAction == "OrderDetails")">
+            <i data-lucide="history" class="@iconCls(currentAction == "Orders" || currentAction == "OrderDetails")"></i>
+            <span>Order History</span>
         </a>
-        
-        <div class="pt-8">
-            <p class="px-2 text-[10px] font-black text-white/30 uppercase tracking-[0.2em] mb-4">Operations</p>
-            <a href="/Pharmacy/Analytics" class="flex items-center gap-3 px-4 py-3.5 rounded-2xl text-[13px] font-bold transition-all duration-200 group hover:bg-white/5 active:scale-95">
-                <i data-lucide="trending-up" class="w-5 h-5 text-emerald-500"></i>
-                Revenue Intel
+
+        <div class="pt-5 mt-5 border-t border-slate-100 space-y-1">
+            <p class="px-3.5 text-[10px] font-semibold text-slate-400 uppercase tracking-widest mb-2">Operations</p>
+
+            <a href="/Pharmacy/Analytics" class="group @navCls(currentAction == "Analytics")">
+                <i data-lucide="trending-up" class="@iconCls(currentAction == "Analytics")"></i>
+                <span>Revenue Intel</span>
             </a>
-            <a href="/Pharmacy/CustomerSupport" class="flex items-center gap-3 px-4 py-3.5 rounded-2xl text-[13px] font-bold transition-all duration-200 group hover:bg-white/5 active:scale-95">
-                <i data-lucide="message-circle" class="w-5 h-5 text-emerald-500"></i>
-                Customer Support
+
+            <a href="/Pharmacy/CustomerSupport" class="group @navCls(currentAction == "CustomerSupport")">
+                <i data-lucide="message-circle" class="@iconCls(currentAction == "CustomerSupport")"></i>
+                <span>Customer Support</span>
             </a>
-            <p class="px-2 text-[10px] font-black text-white/30 uppercase tracking-[0.2em] mb-4 mt-6">Settings</p>
-            <a href="/Pharmacy/Profile" class="flex items-center gap-3 px-4 py-3.5 rounded-2xl text-[13px] font-bold transition-all duration-200 group hover:bg-white/5 active:scale-95">
-                <i data-lucide="user-cog" class="w-5 h-5 text-emerald-500"></i>
-                Profile Config
+        </div>
+
+        <div class="pt-5 mt-5 border-t border-slate-100 space-y-1">
+            <p class="px-3.5 text-[10px] font-semibold text-slate-400 uppercase tracking-widest mb-2">Settings</p>
+
+            <a href="/Pharmacy/Profile" class="group @navCls(currentAction == "Profile")">
+                <i data-lucide="user-cog" class="@iconCls(currentAction == "Profile")"></i>
+                <span>Profile Config</span>
             </a>
-            <a href="/Pharmacy/Support" class="flex items-center gap-3 px-4 py-3.5 rounded-2xl text-[13px] font-bold transition-all duration-200 group hover:bg-white/5 active:scale-95">
-                <i data-lucide="life-buoy" class="w-5 h-5 text-emerald-500"></i>
-                Help &amp; Support
+
+            <a href="/Pharmacy/Support" class="group @navCls(currentAction == "Support" || currentAction == "SupportTicket")">
+                <i data-lucide="life-buoy" class="@iconCls(currentAction == "Support" || currentAction == "SupportTicket")"></i>
+                <span>Help &amp; Support</span>
             </a>
         </div>
     </nav>
 
-    <div class="pt-6 border-t border-white/5">
+    <div class="p-4 border-t border-slate-100">
         <form asp-area="Identity" asp-page="/Account/Logout" asp-route-returnUrl="@Url.Action("Index", "Home", new { area = "" })" method="post">
-            <button type="submit" class="w-full flex items-center gap-3 px-4 py-3.5 rounded-2xl text-[13px] font-bold text-rose-500 hover:bg-rose-500/10 transition-all duration-200 group">
-                <i data-lucide="log-out" class="w-4 h-4 group-hover:rotate-12 transition-transform"></i>
-                Terminal Sign Out
+            <button type="submit" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-[13px] font-semibold text-rose-600 hover:bg-rose-50 transition-colors">
+                <i data-lucide="log-out" class="w-4 h-4"></i>
+                <span>Sign Out</span>
             </button>
         </form>
     </div>

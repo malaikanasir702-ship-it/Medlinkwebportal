@@ -1,163 +1,119 @@
 @{
     ViewData["Title"] = "Revenue Intelligence";
     Layout = "_PharmacistLayout";
-    
+
     var topMedicines = ViewBag.TopMedicines as IEnumerable<MedLinkPortal.Controllers.PharmacyController.MedicinePerformance>;
     var monthlyRevenue = ViewBag.MonthlyRevenue as IEnumerable<MedLinkPortal.Controllers.PharmacyController.MonthlyRevenue>;
+    var payoutsList = ViewBag.Payouts as List<MedLinkPortal.Models.PartnerPayout> ?? new List<MedLinkPortal.Models.PartnerPayout>();
 }
 
-<div class="min-h-screen bg-slate-50/50 pb-20">
-    <div class="max-w-7xl mx-auto px-4 py-8 lg:py-12">
-        <!-- Header -->
-        <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 mb-10">
-            <div class="flex items-center gap-6">
-                <div class="w-16 h-16 bg-indigo-600 rounded-2xl flex items-center justify-center text-white shadow-xl shadow-indigo-600/20">
-                    <i data-lucide="trending-up" class="w-8 h-8"></i>
-                </div>
-                <div>
-                    <h1 class="text-2xl md:text-3xl font-semibold text-slate-900 tracking-tight">Revenue Intel</h1>
-                    <p class="text-xs font-bold text-slate-400 uppercase tracking-widest mt-1">Financial Performance & Analytics</p>
-                </div>
+<div class="max-w-7xl mx-auto space-y-6 pb-12">
+    <!-- Corporate Header -->
+    <div class="bg-white rounded-xl p-5 border border-slate-200 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div class="flex items-center gap-3.5">
+            <div class="w-10 h-10 bg-slate-900 rounded-lg flex items-center justify-center text-white shrink-0">
+                <i data-lucide="trending-up" class="w-5 h-5"></i>
             </div>
-            
-            <div class="flex items-center gap-4">
-                <button onclick="window.print()" class="px-6 py-3 bg-white text-slate-600 font-bold text-xs rounded-xl hover:bg-slate-50 transition-all border border-slate-100 shadow-sm print:hidden flex items-center gap-2">
-                    <i data-lucide="printer" class="w-4 h-4"></i> Export Report
-                </button>
+            <div>
+                <h1 class="text-lg font-bold text-slate-900 tracking-tight">Revenue &amp; Settlement Intelligence</h1>
+                <p class="text-xs text-slate-500">Financial performance, top products, and company payout ledger</p>
             </div>
         </div>
+        <button onclick="window.print()" class="px-4 py-2 bg-white text-slate-700 font-semibold text-xs rounded-lg hover:bg-slate-50 border border-slate-200 print:hidden inline-flex items-center gap-2">
+            <i data-lucide="printer" class="w-4 h-4"></i> Print Report
+        </button>
+    </div>
 
-        <!-- KPI Cards -->
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
-            <div class="bg-white rounded-[2rem] p-8 border border-slate-100 shadow-xl relative overflow-hidden group">
-                <div class="relative z-10">
-                    <p class="text-[10px] font-semibold text-slate-400 uppercase tracking-widest mb-2">Total Revenue</p>
-                    <h3 class="text-3xl font-semibold text-slate-900 tracking-tight">PKR @(((decimal)ViewBag.TotalRevenue).ToString("N0"))</h3>
-                    <div class="mt-4 flex items-center gap-2">
-                        @{ double rg = ViewBag.RevenueGrowth is double rgg ? rgg : 0; }
-                        <span class="px-2 py-1 @(rg >= 0 ? "bg-emerald-50 text-emerald-600" : "bg-rose-50 text-rose-600") text-[10px] font-semibold rounded-lg">@(rg >= 0 ? "+" : "")@rg%</span>
-                        <span class="text-[10px] font-bold text-slate-400">vs last month</span>
-                    </div>
-                </div>
-                <div class="absolute -right-10 -bottom-10 w-40 h-40 bg-indigo-50 rounded-full group-hover:scale-110 transition-transform duration-500"></div>
-                <i data-lucide="wallet" class="absolute right-8 bottom-8 w-10 h-10 text-indigo-100/50 group-hover:text-indigo-200 transition-colors"></i>
-            </div>
-
-            <div class="bg-white rounded-[2rem] p-8 border border-slate-100 shadow-xl relative overflow-hidden group">
-                 <div class="relative z-10">
-                    <p class="text-[10px] font-semibold text-slate-400 uppercase tracking-widest mb-2">Total Orders</p>
-                    <h3 class="text-3xl font-semibold text-slate-900 tracking-tight">@ViewBag.TotalOrders</h3>
-                    <div class="mt-4 flex items-center gap-2">
-                        @{ double og = ViewBag.OrdersGrowth is double ogg ? ogg : 0; }
-                        <span class="px-2 py-1 @(og >= 0 ? "bg-emerald-50 text-emerald-600" : "bg-rose-50 text-rose-600") text-[10px] font-semibold rounded-lg">@(og >= 0 ? "+" : "")@og%</span>
-                        <span class="text-[10px] font-bold text-slate-400">vs last month</span>
-                    </div>
-                </div>
-                <div class="absolute -right-10 -bottom-10 w-40 h-40 bg-blue-50 rounded-full group-hover:scale-110 transition-transform duration-500"></div>
-                <i data-lucide="shopping-bag" class="absolute right-8 bottom-8 w-10 h-10 text-blue-100/50 group-hover:text-blue-200 transition-colors"></i>
-            </div>
-
-            <div class="bg-white rounded-[2rem] p-8 border border-slate-100 shadow-xl relative overflow-hidden group">
-                 <div class="relative z-10">
-                    <p class="text-[10px] font-semibold text-slate-400 uppercase tracking-widest mb-2">Avg. Order Value</p>
-                    <h3 class="text-3xl font-semibold text-slate-900 tracking-tight">PKR @(((decimal)ViewBag.AverageOrderValue).ToString("N0"))</h3>
-                     <div class="mt-4 flex items-center gap-2">
-                        <span class="px-2 py-1 bg-indigo-50 text-indigo-600 text-[10px] font-semibold rounded-lg">Platform Fee: @(((decimal)(ViewBag.CommissionPercent ?? 10m)).ToString("0.##"))%</span>
-                    </div>
-                </div>
-                <div class="absolute -right-10 -bottom-10 w-40 h-40 bg-amber-50 rounded-full group-hover:scale-110 transition-transform duration-500"></div>
-                <i data-lucide="receipt" class="absolute right-8 bottom-8 w-10 h-10 text-amber-100/50 group-hover:text-amber-200 transition-colors"></i>
-            </div>
+    <!-- KPI Cards -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="bg-white rounded-xl p-5 border border-slate-200">
+            <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-1">Total Revenue</p>
+            <h3 class="text-2xl font-bold text-slate-900 tabular-nums">PKR @(((decimal)ViewBag.TotalRevenue).ToString("N0"))</h3>
+            @{ double rg = ViewBag.RevenueGrowth is double rgg ? rgg : 0; }
+            <p class="mt-2 text-xs font-semibold @(rg >= 0 ? "text-emerald-600" : "text-rose-600")">@(rg >= 0 ? "+" : "")@rg% <span class="text-slate-400 font-normal">vs last month</span></p>
         </div>
 
-        <!-- Company Settlement & Payouts Ledger -->
-        <div class="bg-white rounded-[2.5rem] p-8 border border-slate-100 shadow-xl mb-10">
-            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
-                <div>
-                    <h3 class="font-semibold text-lg text-slate-900">Company Settlement &amp; Payout Ledger</h3>
-                    <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Delivered Orders Net Share vs Admin Payouts</p>
-                </div>
-                <div class="flex flex-wrap gap-3 text-xs">
-                    <span class="px-3 py-1.5 bg-slate-100 rounded-xl font-bold text-slate-700">Net Earnings: PKR @(((decimal)(ViewBag.NetEarnings ?? 0m)).ToString("N0"))</span>
-                    <span class="px-3 py-1.5 bg-emerald-50 rounded-xl font-bold text-emerald-700">Paid Out: PKR @(((decimal)(ViewBag.TotalPaidOut ?? 0m)).ToString("N0"))</span>
-                    <span class="px-3 py-1.5 bg-indigo-600 text-white rounded-xl font-bold">Net Payable: PKR @(((decimal)(ViewBag.NetPayable ?? 0m)).ToString("N0"))</span>
-                </div>
+        <div class="bg-white rounded-xl p-5 border border-slate-200">
+            <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-1">Total Orders</p>
+            <h3 class="text-2xl font-bold text-slate-900 tabular-nums">@ViewBag.TotalOrders</h3>
+            @{ double og = ViewBag.OrdersGrowth is double ogg ? ogg : 0; }
+            <p class="mt-2 text-xs font-semibold @(og >= 0 ? "text-emerald-600" : "text-rose-600")">@(og >= 0 ? "+" : "")@og% <span class="text-slate-400 font-normal">vs last month</span></p>
+        </div>
+
+        <div class="bg-white rounded-xl p-5 border border-slate-200">
+            <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-1">Avg. Order Value</p>
+            <h3 class="text-2xl font-bold text-slate-900 tabular-nums">PKR @(((decimal)ViewBag.AverageOrderValue).ToString("N0"))</h3>
+            <p class="mt-2 text-xs font-semibold text-slate-500">Platform Fee: @(((decimal)(ViewBag.CommissionPercent ?? 10m)).ToString("0.##"))%</p>
+        </div>
+    </div>
+
+    <!-- Settlement Ledger -->
+    <div class="bg-white rounded-xl p-6 border border-slate-200">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-5 pb-4 border-b border-slate-100">
+            <div>
+                <h3 class="font-bold text-sm text-slate-900">Company Settlement &amp; Payout Ledger</h3>
+                <p class="text-xs text-slate-500">Delivered orders net share vs payouts received from MedLink</p>
             </div>
-            @{
-                var payoutsList = ViewBag.Payouts as List<MedLinkPortal.Models.PartnerPayout> ?? new List<MedLinkPortal.Models.PartnerPayout>();
-            }
-            @if (!payoutsList.Any())
-            {
-                <p class="text-xs text-slate-400 text-center py-6">No payouts recorded by MedLink Admin yet.</p>
-            }
-            else
-            {
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-                    @foreach (var p in payoutsList)
+            <div class="flex flex-wrap gap-2 text-xs">
+                <span class="px-3 py-1.5 bg-slate-100 rounded-lg font-semibold text-slate-700">Net Earnings: PKR @(((decimal)(ViewBag.NetEarnings ?? 0m)).ToString("N0"))</span>
+                <span class="px-3 py-1.5 bg-emerald-50 border border-emerald-200 rounded-lg font-semibold text-emerald-700">Paid Out: PKR @(((decimal)(ViewBag.TotalPaidOut ?? 0m)).ToString("N0"))</span>
+                <span class="px-3 py-1.5 bg-slate-900 text-white rounded-lg font-semibold">Net Payable: PKR @(((decimal)(ViewBag.NetPayable ?? 0m)).ToString("N0"))</span>
+            </div>
+        </div>
+        @if (!payoutsList.Any())
+        {
+            <p class="text-xs text-slate-400 text-center py-6">No payouts recorded by MedLink Admin yet.</p>
+        }
+        else
+        {
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                @foreach (var p in payoutsList)
+                {
+                    <div class="p-4 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-between">
+                        <div>
+                            <p class="text-sm font-bold text-slate-900">PKR @p.Amount.ToString("N0")</p>
+                            <p class="text-[11px] text-slate-500">Ref: @(string.IsNullOrEmpty(p.ReferenceNumber) ? "—" : p.ReferenceNumber) · @p.CreatedAt.ToString("MMM dd, yyyy")</p>
+                        </div>
+                        <span class="px-2.5 py-1 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-md text-[10px] font-semibold">Settled</span>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+
+    <!-- Charts Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div class="bg-white rounded-xl p-6 border border-slate-200">
+            <h3 class="font-bold text-sm text-slate-900 mb-1">Revenue Trend</h3>
+            <p class="text-xs text-slate-400 mb-4">Last 6 Months</p>
+            <canvas id="revenueChart" height="220"></canvas>
+        </div>
+
+        <div class="bg-white rounded-xl p-6 border border-slate-200">
+            <h3 class="font-bold text-sm text-slate-900 mb-1">Top Performing Medicines</h3>
+            <p class="text-xs text-slate-400 mb-4">By Units Sold</p>
+            <div class="space-y-4">
+                @if(topMedicines != null && topMedicines.Any())
+                {
+                    var maxSold = topMedicines.Max(m => m.Sold);
+                    foreach(var med in topMedicines)
                     {
-                        <div class="p-4 bg-emerald-50/50 border border-emerald-100 rounded-2xl flex items-center justify-between">
-                            <div>
-                                <p class="text-sm font-bold text-slate-900">PKR @p.Amount.ToString("N0")</p>
-                                <p class="text-[11px] text-slate-500">Ref: @(string.IsNullOrEmpty(p.ReferenceNumber) ? "—" : p.ReferenceNumber) · @p.CreatedAt.ToString("MMM dd, yyyy")</p>
+                        var percentage = maxSold > 0 ? (double)med.Sold / maxSold * 100 : 0;
+                        <div>
+                            <div class="flex justify-between items-end mb-1.5 text-xs">
+                                <span class="font-semibold text-slate-800">@med.Name</span>
+                                <span class="font-semibold text-slate-900">@med.Sold sold · <span class="text-emerald-600">PKR @med.Revenue.ToString("N0")</span></span>
                             </div>
-                            <span class="px-2.5 py-1 bg-emerald-100 text-emerald-700 rounded-full text-[10px] font-bold">Settled</span>
+                            <div class="h-2 w-full bg-slate-100 rounded-full overflow-hidden">
+                                <div class="h-full bg-slate-900 rounded-full" style="width: @percentage%"></div>
+                            </div>
                         </div>
                     }
-                </div>
-            }
-        </div>
-
-        <!-- Charts Grid -->
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-10">
-            <!-- Revenue Trend -->
-            <div class="bg-white rounded-[2.5rem] p-8 border border-slate-100 shadow-xl">
-                <div class="flex justify-between items-center mb-8">
-                     <div>
-                        <h3 class="font-semibold text-lg text-slate-900">Revenue Trend</h3>
-                        <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Last 6 Months</p>
-                    </div>
-                    <div class="w-10 h-10 bg-indigo-50 rounded-xl flex items-center justify-center text-indigo-500">
-                        <i data-lucide="bar-chart-3" class="w-5 h-5"></i>
-                    </div>
-                </div>
-                <canvas id="revenueChart" height="250"></canvas>
-            </div>
-
-            <!-- Top Products -->
-            <div class="bg-white rounded-[2.5rem] p-8 border border-slate-100 shadow-xl">
-                 <div class="flex justify-between items-center mb-8">
-                     <div>
-                        <h3 class="font-semibold text-lg text-slate-900">Top Performing Medicines</h3>
-                        <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">By Units Sold</p>
-                    </div>
-                    <div class="w-10 h-10 bg-emerald-50 rounded-xl flex items-center justify-center text-emerald-500">
-                        <i data-lucide="award" class="w-5 h-5"></i>
-                    </div>
-                </div>
-                
-                <div class="space-y-6">
-                    @if(topMedicines != null)
-                    {
-                        var maxSold = topMedicines.Any() ? topMedicines.Max(m => m.Sold) : 100;
-
-                        foreach(var med in topMedicines)
-                        {
-                            var percentage = (double)med.Sold / maxSold * 100;
-
-                            <div>
-                                <div class="flex justify-between items-end mb-2">
-                                    <span class="text-sm font-bold text-slate-700">@med.Name</span>
-                                    <span class="text-xs font-semibold text-slate-900">@med.Sold sold <span class="text-slate-300 font-normal">|</span> <span class="text-emerald-600">PKR @med.Revenue.ToString("N0")</span></span>
-                                </div>
-                                <div class="h-2 w-full bg-slate-100 rounded-full overflow-hidden">
-                                    <div class="h-full bg-indigo-500 rounded-full" style="width: @percentage%"></div>
-                                </div>
-                            </div>
-                        }
-                    } else {
-                        <p class="text-slate-400 text-center py-10">No sales data available yet.</p>
-                    }
-                </div>
+                }
+                else
+                {
+                    <p class="text-slate-400 text-xs text-center py-10">No sales data available yet.</p>
+                }
             </div>
         </div>
     </div>
@@ -165,12 +121,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script>
-    // Revenue Data
     const revenueCtx = document.getElementById('revenueChart').getContext('2d');
-    
-    // Parse Monthly Data from View
-    // Since we are iterating simpler in razor, let's just mock or pass JSON if complex
-    // For now simple passing:
     const months = @Html.Raw(Json.Serialize(monthlyRevenue?.Select(m => m.Month)));
     const revenues = @Html.Raw(Json.Serialize(monthlyRevenue?.Select(m => m.Revenue)));
 
@@ -181,52 +132,28 @@
             datasets: [{
                 label: 'Monthly Revenue (PKR)',
                 data: revenues && revenues.length ? revenues : [0, 0, 0, 0, 0, 0],
-                borderColor: '#4f46e5',
-                backgroundColor: 'rgba(79, 70, 229, 0.05)',
-                borderWidth: 3,
-                tension: 0.4,
+                borderColor: '#0f172a',
+                backgroundColor: 'rgba(15, 23, 42, 0.04)',
+                borderWidth: 2,
+                tension: 0.3,
                 fill: true,
                 pointBackgroundColor: '#fff',
-                pointBorderColor: '#4f46e5',
+                pointBorderColor: '#0f172a',
                 pointBorderWidth: 2,
-                pointRadius: 4,
-                pointHoverRadius: 6
+                pointRadius: 3
             }]
         },
         options: {
             responsive: true,
-            plugins: {
-                legend: { display: false },
-                tooltip: {
-                    backgroundColor: '#1e293b',
-                    padding: 12,
-                    titleFont: { family: 'Outfit', size: 13 },
-                    bodyFont: { family: 'Outfit', size: 13 },
-                    displayColors: false,
-                    callbacks: {
-                        label: function(context) {
-                            return 'PKR ' + context.parsed.y.toLocaleString();
-                        }
-                    }
-                }
-            },
+            plugins: { legend: { display: false } },
             scales: {
-                y: {
-                    beginAtZero: true,
-                    grid: { color: '#f1f5f9', drawBorder: false },
-                    ticks: { font: { family: 'Outfit', size: 10 }, color: '#94a3b8' }
-                },
-                x: {
-                    grid: { display: false, drawBorder: false },
-                    ticks: { font: { family: 'Outfit', size: 10 }, color: '#94a3b8' }
-                }
+                y: { beginAtZero: true, grid: { color: '#f1f5f9', drawBorder: false } },
+                x: { grid: { display: false, drawBorder: false } }
             }
         }
     });
 
     document.addEventListener('DOMContentLoaded', () => {
-        if (window.lucide) {
-            lucide.createIcons();
-        }
+        if (window.lucide) lucide.createIcons();
     });
 </script>

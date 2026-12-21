@@ -4,116 +4,73 @@
     Layout = "~/Views/Shared/_PharmacistLayout.cshtml";
 }
 
-<div class="max-w-4xl mx-auto">
-    <!-- Header -->
-    <div class="mb-8">
-        <h1 class="text-2xl font-semibold text-slate-900">Pharmacy Profile</h1>
-        <p class="text-slate-500">Manage your account and pharmacy details.</p>
+<div class="max-w-4xl mx-auto space-y-5 pb-12">
+    <div class="bg-white rounded-xl p-5 border border-slate-200">
+        <h1 class="text-lg font-bold text-slate-900">Pharmacy Profile Configuration</h1>
+        <p class="text-xs text-slate-500 mt-0.5">Manage your pharmacist credentials and pharmacy outlet details.</p>
     </div>
 
     @if (TempData["SuccessMessage"] != null)
     {
-        <div class="mb-6 bg-emerald-50 text-emerald-600 px-4 py-3 rounded-xl border border-emerald-100 flex items-center gap-3">
-            <i data-lucide="check-circle" class="w-5 h-5"></i>
-            <span class="font-medium">@TempData["SuccessMessage"]</span>
+        <div class="bg-emerald-50 text-emerald-700 px-4 py-3 rounded-xl border border-emerald-200 flex items-center gap-2 text-xs font-semibold">
+            <i data-lucide="check-circle" class="w-4 h-4"></i>
+            <span>@TempData["SuccessMessage"]</span>
         </div>
     }
 
-    <form asp-action="Profile" method="post" enctype="multipart/form-data" class="space-y-6">
+    <form asp-action="Profile" method="post" enctype="multipart/form-data" class="bg-white rounded-xl p-6 border border-slate-200 space-y-6">
         @Html.AntiForgeryToken()
 
-        <!-- Profile Card -->
-        <div class="bg-white rounded-3xl p-8 border border-slate-100 shadow-xl shadow-slate-200/50">
-            <div class="flex flex-col md:flex-row gap-8 items-start">
-                
-                <!-- Image Upload -->
-                <div class="w-full md:w-auto flex flex-col items-center gap-4">
-                    <div class="relative group">
-                        <img src="@Model.ProfileImageUrl" alt="Profile" 
-                             class="w-32 h-32 rounded-full object-cover border-4 border-slate-50 shadow-lg group-hover:brightness-90 transition-all"
-                             id="profilePreview">
-                        <label for="imageUpload" class="absolute bottom-0 right-0 w-10 h-10 bg-emerald-600 rounded-full text-white flex items-center justify-center cursor-pointer hover:bg-emerald-700 transition-colors shadow-lg">
-                            <i data-lucide="camera" class="w-5 h-5"></i>
-                        </label>
-                        <input type="file" id="imageUpload" name="ProfileImage" class="hidden" accept="image/*" onchange="previewImage(this)">
-                    </div>
-                    <p class="text-xs text-slate-400 font-medium">Allowed *.jpeg, *.jpg, *.png</p>
+        <div class="flex flex-col md:flex-row gap-6 items-start">
+            <div class="flex flex-col items-center gap-3 shrink-0">
+                <div class="relative">
+                    <img src="@Model.ProfileImageUrl" alt="Profile" class="w-24 h-24 rounded-xl object-cover border border-slate-200" id="profilePreview">
+                    <label for="imageUpload" class="absolute -bottom-2 -right-2 w-8 h-8 bg-slate-900 rounded-lg text-white flex items-center justify-center cursor-pointer hover:bg-slate-800">
+                        <i data-lucide="camera" class="w-4 h-4"></i>
+                    </label>
+                    <input type="file" id="imageUpload" name="ProfileImage" class="hidden" accept="image/*" onchange="previewImage(this)">
                 </div>
-
-                <!-- Fields -->
-                <div class="flex-1 grid grid-cols-1 md:grid-cols-2 gap-6 w-full">
-                    
-                    <div class="col-span-2">
-                         <h3 class="text-lg font-bold text-slate-900 mb-4 flex items-center gap-2">
-                            <i data-lucide="user" class="w-5 h-5 text-emerald-500"></i>
-                            Personal Information
-                         </h3>
-                    </div>
-
-                    <div class="space-y-2">
-                        <label asp-for="FirstName" class="text-sm font-bold text-slate-700"></label>
-                        <input asp-for="FirstName" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all font-medium text-slate-900">
-                        <span asp-validation-for="FirstName" class="text-xs text-rose-500 font-bold"></span>
-                    </div>
-
-                    <div class="space-y-2">
-                        <label asp-for="LastName" class="text-sm font-bold text-slate-700"></label>
-                        <input asp-for="LastName" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all font-medium text-slate-900">
-                        <span asp-validation-for="LastName" class="text-xs text-rose-500 font-bold"></span>
-                    </div>
-
-                    <div class="space-y-2">
-                        <label asp-for="Email" class="text-sm font-bold text-slate-700"></label>
-                        <div class="relative">
-                            <input asp-for="Email" readonly class="w-full px-4 py-3 bg-slate-100 border border-slate-200 rounded-xl text-slate-500 cursor-not-allowed font-medium">
-                            @if(Model.IsEmailVerified) {
-                                <i data-lucide="badge-check" class="w-5 h-5 text-emerald-500 absolute right-3 top-3.5" title="Verified"></i>
-                            }
-                        </div>
-                    </div>
-
-                    <div class="space-y-2">
-                        <label asp-for="PhoneNumber" class="text-sm font-bold text-slate-700"></label>
-                        <input asp-for="PhoneNumber" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all font-medium text-slate-900">
-                        <span asp-validation-for="PhoneNumber" class="text-xs text-rose-500 font-bold"></span>
-                    </div>
-
-                    <div class="col-span-2 mt-4">
-                         <h3 class="text-lg font-bold text-slate-900 mb-4 flex items-center gap-2">
-                            <i data-lucide="building-2" class="w-5 h-5 text-emerald-500"></i>
-                            Pharmacy Details
-                         </h3>
-                    </div>
-
-                    <div class="col-span-2 space-y-2">
-                        <label asp-for="Workplace" class="text-sm font-bold text-slate-700"></label>
-                        <input asp-for="Workplace" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all font-medium text-slate-900 placeholder:text-slate-400" placeholder="e.g. MedLink Central Pharmacy">
-                        <span asp-validation-for="Workplace" class="text-xs text-rose-500 font-bold"></span>
-                    </div>
-
-                    <div class="space-y-2">
-                        <label asp-for="City" class="text-sm font-bold text-slate-700"></label>
-                        <input asp-for="City" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all font-medium text-slate-900">
-                         <span asp-validation-for="City" class="text-xs text-rose-500 font-bold"></span>
-                    </div>
-
-                    <div class="space-y-2">
-                        <label asp-for="ResidentialAddress" class="text-sm font-bold text-slate-700"></label>
-                        <input asp-for="ResidentialAddress" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all font-medium text-slate-900">
-                        <span asp-validation-for="ResidentialAddress" class="text-xs text-rose-500 font-bold"></span>
-                    </div>
-                </div>
+                <p class="text-[11px] text-slate-400">JPG or PNG</p>
             </div>
 
-            <!-- Actions -->
-            <div class="pt-8 mt-8 border-t border-slate-100 flex justify-end gap-3">
-                <button type="reset" class="px-6 py-3 rounded-xl text-sm font-bold text-slate-600 hover:bg-slate-50 transition-colors">
-                    Cancel
-                </button>
-                <button type="submit" class="px-8 py-3 rounded-xl text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 shadow-lg shadow-emerald-500/30 transition-all hover:scale-[1.02] active:scale-95">
-                    Save Changes
-                </button>
+            <div class="flex-1 grid grid-cols-1 md:grid-cols-2 gap-4 w-full">
+                <div>
+                    <label asp-for="FirstName" class="text-[11px] font-semibold text-slate-600 block mb-1"></label>
+                    <input asp-for="FirstName" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold outline-none focus:border-slate-900">
+                    <span asp-validation-for="FirstName" class="text-[11px] text-rose-600"></span>
+                </div>
+                <div>
+                    <label asp-for="LastName" class="text-[11px] font-semibold text-slate-600 block mb-1"></label>
+                    <input asp-for="LastName" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold outline-none focus:border-slate-900">
+                    <span asp-validation-for="LastName" class="text-[11px] text-rose-600"></span>
+                </div>
+                <div>
+                    <label asp-for="Email" class="text-[11px] font-semibold text-slate-600 block mb-1"></label>
+                    <input asp-for="Email" readonly class="w-full px-3.5 py-2.5 bg-slate-100 border border-slate-200 rounded-lg text-xs text-slate-500 cursor-not-allowed">
+                </div>
+                <div>
+                    <label asp-for="PhoneNumber" class="text-[11px] font-semibold text-slate-600 block mb-1"></label>
+                    <input asp-for="PhoneNumber" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold outline-none focus:border-slate-900">
+                    <span asp-validation-for="PhoneNumber" class="text-[11px] text-rose-600"></span>
+                </div>
+                <div class="md:col-span-2">
+                    <label asp-for="Workplace" class="text-[11px] font-semibold text-slate-600 block mb-1"></label>
+                    <input asp-for="Workplace" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold outline-none focus:border-slate-900" placeholder="e.g. MedLink Central Pharmacy">
+                </div>
+                <div>
+                    <label asp-for="City" class="text-[11px] font-semibold text-slate-600 block mb-1"></label>
+                    <input asp-for="City" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold outline-none focus:border-slate-900">
+                </div>
+                <div>
+                    <label asp-for="ResidentialAddress" class="text-[11px] font-semibold text-slate-600 block mb-1"></label>
+                    <input asp-for="ResidentialAddress" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold outline-none focus:border-slate-900">
+                </div>
             </div>
+        </div>
+
+        <div class="pt-4 border-t border-slate-100 flex justify-end gap-2">
+            <button type="reset" class="px-4 py-2 rounded-lg text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200">Cancel</button>
+            <button type="submit" class="px-5 py-2 rounded-lg text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800">Save Changes</button>
         </div>
     </form>
 </div>
@@ -124,9 +81,7 @@
         function previewImage(input) {
             if (input.files && input.files[0]) {
                 var reader = new FileReader();
-                reader.onload = function(e) {
-                    document.getElementById('profilePreview').src = e.target.result;
-                }
+                reader.onload = function(e) { document.getElementById('profilePreview').src = e.target.result; }
                 reader.readAsDataURL(input.files[0]);
             }
         }

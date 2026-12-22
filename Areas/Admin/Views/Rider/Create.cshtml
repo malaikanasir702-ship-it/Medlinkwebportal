@@ -1,4 +1,4 @@
-﻿@using MedLinkPortal.Models
+@using MedLinkPortal.Models
 @model CreateRiderViewModel
 @{
     ViewData["Title"] = "Create Rider";
@@ -12,7 +12,7 @@
             <h1 class="text-2xl font-black text-slate-900 mt-2">Create New Rider</h1>
         </div>
 
-        <div class="bg-white rounded-2xl shadow-xl border border-slate-100 p-8">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-8">
             <form asp-action="Create" method="post">
                 <div asp-validation-summary="ModelOnly" class="mb-4 text-sm text-rose-600 font-medium"></div>
 
@@ -62,7 +62,7 @@
                 </div>
 
                 <button type="submit"
-                        class="w-full py-4 bg-blue-600 text-white font-black text-sm rounded-2xl hover:bg-blue-700 shadow-xl shadow-blue-600/20 transition-all active:scale-95">
+                        class="w-full py-4 bg-blue-600 text-white font-black text-sm rounded-2xl hover:bg-blue-700 shadow-sm shadow-blue-600/20 transition-all active:scale-95">
                     Create Rider Account
                 </button>
             </form>

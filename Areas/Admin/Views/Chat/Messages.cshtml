@@ -30,7 +30,7 @@
                         class="w-full p-6 flex items-center gap-4 hover:bg-white transition-all text-left group contact-item" 
                         id="contact-@patient.Id">
                     <div class="relative">
-                        <div class="w-12 h-12 bg-gradient-to-br from-slate-100 to-slate-200 rounded-2xl flex items-center justify-center text-slate-600 font-semibold text-lg shadow-inner group-hover:scale-105 transition-transform">
+                        <div class="w-12 h-12 bg-slate-900 rounded-2xl flex items-center justify-center text-slate-600 font-semibold text-lg shadow-inner group-hover:scale-105 transition-transform">
                             @((patient.FullName ?? patient.Name ?? patient.UserName ?? "PT").Substring(0, 1).ToUpper())
                         </div>
                     </div>
@@ -41,7 +41,7 @@
                         </p>
                     </div>
                     <div id="unread-@patient.Id" class="hidden">
-                        <div class="bg-blue-600 text-white min-w-[20px] h-5 rounded-full flex items-center justify-center px-1.5 shadow-lg shadow-blue-500/20">
+                        <div class="bg-blue-600 text-white min-w-[20px] h-5 rounded-full flex items-center justify-center px-1.5 shadow-sm ">
                             <span class="text-[9px] font-semibold unread-count">0</span>
                         </div>
                     </div>
@@ -59,10 +59,10 @@
                     <i class="fas fa-chevron-left text-xs"></i>
                 </button>
                 <div class="relative">
-                    <div id="activeUserAvatar" class="w-12 h-12 bg-blue-600 rounded-2xl flex items-center justify-center text-white font-semibold text-lg shadow-xl shadow-blue-500/20">
+                    <div id="activeUserAvatar" class="w-12 h-12 bg-blue-600 rounded-2xl flex items-center justify-center text-white font-semibold text-lg shadow-sm ">
                         ?
                     </div>
-                    <div id="activeUserStatus" class="absolute -bottom-1 -right-1 w-4 h-4 bg-emerald-500 border-2 border-white rounded-full shadow-lg"></div>
+                    <div id="activeUserStatus" class="absolute -bottom-1 -right-1 w-4 h-4 bg-emerald-500 border-2 border-white rounded-full shadow-sm"></div>
                 </div>
                 <div class="min-w-0">
                     <h3 id="activeUserName" class="text-lg font-semibold text-slate-900 tracking-tight leading-none truncate">Select Contact</h3>
@@ -97,7 +97,7 @@
 
         <!-- Input Terminal -->
         <div id="inputArea" class="p-8 hidden bg-white">
-            <form id="chatForm" onsubmit="event.preventDefault(); sendMessage();" class="flex items-center gap-4 p-3 bg-slate-50 rounded-[32px] border border-transparent focus-within:border-blue-500/30 transition-all shadow-inner">
+            <form id="chatForm" onsubmit="event.preventDefault(); sendMessage();" class="flex items-center gap-4 p-3 bg-slate-50 rounded-2xl border border-transparent focus-within:border-blue-500/30 transition-all shadow-inner">
                 <div class="flex gap-2 ml-2">
                     <label class="cursor-pointer w-10 h-10 flex items-center justify-center text-slate-400 hover:text-blue-500 hover:bg-white rounded-xl transition-all">
                         <i class="fas fa-image text-sm"></i>
@@ -111,7 +111,7 @@
                 <div class="flex-grow">
                     <input type="text" id="messageInput" placeholder="Type a message..." class="w-full bg-transparent border-none text-sm font-bold text-slate-800 placeholder-slate-400 p-0 focus:ring-0">
                 </div>
-                <button type="submit" class="w-12 h-12 bg-blue-600 text-white rounded-2xl flex items-center justify-center hover:bg-blue-700 transition-all shadow-xl shadow-blue-500/30 active:scale-90">
+                <button type="submit" class="w-12 h-12 bg-blue-600 text-white rounded-2xl flex items-center justify-center hover:bg-blue-700 transition-all shadow-sm  active:scale-90">
                     <i class="fas fa-paper-plane text-sm"></i>
                 </button>
             </form>

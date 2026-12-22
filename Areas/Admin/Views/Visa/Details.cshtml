@@ -32,7 +32,7 @@
         <div class="lg:col-span-2 space-y-6">
 
             <!-- Patient Info -->
-            <div class="bg-white rounded-[2rem] p-8 border border-gray-100 shadow-sm">
+            <div class="bg-white rounded-xl p-8 border border-gray-100 shadow-sm">
                 <h3 class="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-6 flex items-center gap-2">
                     <i data-lucide="user" class="w-4 h-4"></i> Patient Information
                 </h3>
@@ -75,7 +75,7 @@
             </div>
 
             <!-- Invitation Letter -->
-            <div class="bg-white rounded-[2rem] p-8 border border-gray-100 shadow-sm">
+            <div class="bg-white rounded-xl p-8 border border-gray-100 shadow-sm">
                 <h3 class="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-5 flex items-center gap-2">
                     <i data-lucide="file-text" class="w-4 h-4"></i> Invitation Letter
                 </h3>
@@ -101,7 +101,7 @@
                     <div class="text-center py-6">
                         <p class="text-gray-400 text-sm mb-4">No invitation letter generated yet</p>
                         <button onclick="generateLetter()" id="generateBtn"
-                                class="px-6 py-3 bg-indigo-600 text-white rounded-2xl font-black text-xs uppercase tracking-widest hover:bg-indigo-700 transition-all shadow-lg shadow-indigo-200 flex items-center gap-2 mx-auto">
+                                class="px-6 py-3 bg-indigo-600 text-white rounded-2xl font-black text-xs uppercase tracking-widest hover:bg-indigo-700 transition-all shadow-sm shadow-indigo-200 flex items-center gap-2 mx-auto">
                             <i data-lucide="file-plus" class="w-4 h-4"></i> Generate Invitation Letter (PDF)
                         </button>
                     </div>
@@ -111,7 +111,7 @@
 
         <!-- Right: Status Update -->
         <div class="space-y-6">
-            <div class="bg-black rounded-[2rem] p-8 text-white">
+            <div class="bg-black rounded-xl p-8 text-white">
                 <h3 class="text-[10px] font-black text-white/40 uppercase tracking-widest mb-6">Update Status</h3>
                 <form asp-action="UpdateStatus" asp-controller="Visa" asp-area="Admin" method="post" class="space-y-4">
                     @Html.AntiForgeryToken()
@@ -143,14 +143,14 @@
                     </div>
 
                     <button type="submit"
-                            class="w-full py-4 bg-indigo-600 text-white rounded-2xl font-black text-xs uppercase tracking-widest hover:bg-indigo-500 transition-all shadow-lg active:scale-95">
+                            class="w-full py-4 bg-indigo-600 text-white rounded-2xl font-black text-xs uppercase tracking-widest hover:bg-indigo-500 transition-all shadow-sm active:scale-95">
                         Update & Notify Patient
                     </button>
                 </form>
             </div>
 
             <!-- Status Timeline -->
-            <div class="bg-white rounded-[2rem] p-6 border border-gray-100 shadow-sm">
+            <div class="bg-white rounded-xl p-6 border border-gray-100 shadow-sm">
                 <h3 class="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-5">Progress</h3>
                 <div class="relative pl-6 border-l-2 border-gray-100 space-y-5">
                     @{

@@ -72,7 +72,7 @@
         </div>
 
         <!-- Bulk Action Bar -->
-        <div id="bulkActionBar" class="hidden mb-8 p-5 bg-black text-white rounded-[24px] shadow-2xl border border-slate-700/50 flex flex-col md:flex-row items-center justify-between gap-5 transition-all duration-300 animate-in fade-in slide-in-from-top-4">
+        <div id="bulkActionBar" class="hidden mb-8 p-5 bg-black text-white rounded-xl shadow-sm border border-slate-700/50 flex flex-col md:flex-row items-center justify-between gap-5 transition-all duration-300 animate-in fade-in slide-in-from-top-4">
             <div class="flex items-center gap-4">
                 <div class="w-11 h-11 rounded-2xl bg-blue-500/20 text-blue-400 flex items-center justify-center font-black text-base border border-blue-400/30 shadow-inner" id="selectedBadge">0</div>
                 <div>
@@ -86,10 +86,10 @@
                 <button type="button" id="btnSelectAllPending" class="px-5 py-3 bg-slate-800/80 hover:bg-slate-700 text-slate-200 text-xs font-semibold rounded-[16px] border border-slate-600/50 transition-all flex items-center gap-2 shadow-sm active:scale-95">
                     <i class="fas fa-clock text-amber-400"></i> Select All Pending
                 </button>
-                <button type="button" id="btnBulkApprove" class="px-6 py-3 bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white text-xs font-bold rounded-[16px] transition-all flex items-center gap-2 shadow-lg shadow-emerald-950/40">
+                <button type="button" id="btnBulkApprove" class="px-6 py-3 bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white text-xs font-bold rounded-[16px] transition-all flex items-center gap-2 shadow-sm shadow-emerald-950/40">
                     <i class="fas fa-check-circle text-sm"></i> Approve Selected (<span class="bulk-count">0</span>)
                 </button>
-                <button type="button" id="btnBulkReject" class="px-6 py-3 bg-rose-600 hover:bg-rose-500 active:scale-95 text-white text-xs font-bold rounded-[16px] transition-all flex items-center gap-2 shadow-lg shadow-rose-950/40">
+                <button type="button" id="btnBulkReject" class="px-6 py-3 bg-rose-600 hover:bg-rose-500 active:scale-95 text-white text-xs font-bold rounded-[16px] transition-all flex items-center gap-2 shadow-sm shadow-rose-950/40">
                     <i class="fas fa-times-circle text-sm"></i> Reject Selected (<span class="bulk-count">0</span>)
                 </button>
                 <button type="button" id="btnClearSelection" class="w-10 h-10 flex items-center justify-center rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white transition-all ml-1" title="Deselect All">
@@ -250,7 +250,7 @@
     </div>
 </div>
 <div id="registerModal" class="fixed inset-0 hidden items-center justify-center modal-overlay p-4 z-[100]">
-    <div class="modal-content w-full max-w-sm max-h-[90vh] overflow-hidden relative flex flex-col bg-white rounded-2xl shadow-2xl" style="background-color: #ffffff !important;">
+    <div class="modal-content w-full max-w-sm max-h-[90vh] overflow-hidden relative flex flex-col bg-white rounded-2xl shadow-sm" style="background-color: #ffffff !important;">
         <div class="p-4 md:p-5 pb-2 flex justify-between items-start flex-shrink-0 border-b border-slate-100">
             <div>
                 <h3 class="text-lg font-semibold text-slate-900 tracking-tight">Doctor <span class="text-blue-600">Registry</span></h3>
@@ -338,7 +338,7 @@
                 </div>
             </div>
             <div class="pt-2 flex-shrink-0 border-t border-slate-100 mt-3">
-                <button type="submit" class="w-full py-3 bg-black text-white rounded-xl text-xs font-semibold uppercase tracking-widest hover:bg-black transition-all shadow-lg active:scale-95">
+                <button type="submit" class="w-full py-3 bg-black text-white rounded-xl text-xs font-semibold uppercase tracking-widest hover:bg-black transition-all shadow-sm active:scale-95">
                     Authorize Onboarding
                 </button>
             </div>
@@ -346,7 +346,7 @@
     </div>
 </div>
 <div id="editModal" class="fixed inset-0 hidden items-center justify-center modal-overlay p-4 z-[100]">
-    <div class="modal-content w-full max-w-sm max-h-[90vh] overflow-hidden relative flex flex-col bg-white rounded-2xl shadow-2xl" style="background-color: #ffffff !important;">
+    <div class="modal-content w-full max-w-sm max-h-[90vh] overflow-hidden relative flex flex-col bg-white rounded-2xl shadow-sm" style="background-color: #ffffff !important;">
         <div class="p-4 md:p-5 pb-2 flex justify-between items-start flex-shrink-0 border-b border-slate-100">
             <div>
                 <h3 class="text-lg font-semibold text-slate-900 tracking-tight">Edit <span class="text-blue-600">Doctor</span></h3>
@@ -429,7 +429,7 @@
                 </div>
             </div>
             <div class="pt-2 flex-shrink-0 border-t border-slate-100 mt-3">
-                <button type="submit" class="w-full py-3 bg-blue-600 text-white rounded-xl text-xs font-semibold uppercase tracking-widest hover:bg-blue-700 transition-all shadow-lg active:scale-95">
+                <button type="submit" class="w-full py-3 bg-blue-600 text-white rounded-xl text-xs font-semibold uppercase tracking-widest hover:bg-blue-700 transition-all shadow-sm active:scale-95">
                     Update Credentials
                 </button>
             </div>
@@ -445,7 +445,7 @@
         <p class="text-slate-500 font-medium mb-8">This action will permanently remove the physician from the network registry.</p>
         <div class="flex gap-4">
             <button id="btnCancelDelete" class="flex-1 py-4 bg-slate-50 text-slate-500 rounded-xl text-xs font-semibold uppercase tracking-widest hover:bg-slate-100 transition-all">Cancel</button>
-            <button id="btnConfirmDelete" class="flex-1 py-4 bg-red-500 text-white rounded-xl text-xs font-semibold uppercase tracking-widest hover:bg-red-600 transition-all shadow-lg active:scale-95">Confirm</button>
+            <button id="btnConfirmDelete" class="flex-1 py-4 bg-red-500 text-white rounded-xl text-xs font-semibold uppercase tracking-widest hover:bg-red-600 transition-all shadow-sm active:scale-95">Confirm</button>
         </div>
     </div>
 </div>

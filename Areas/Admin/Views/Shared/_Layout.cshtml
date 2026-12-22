@@ -56,7 +56,7 @@
             box-shadow: 0 30px 60px -12px rgba(0, 0, 0, 0.08), 0 18px 36px -18px rgba(0, 0, 0, 0.05);
             border-color: rgba(37, 99, 235, 0.1);
         }
-        .glow-pulse {
+        . {
             box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4);
             animation: pulse-glow 2s infinite;
         }
@@ -447,12 +447,12 @@
                 <div class="flex items-center gap-3 lg:gap-8 header-actions animate-in fade-in slide-in-from-right-8 duration-1000">
                     <!-- Notification Bell -->
                     <div class="relative dropdown">
-                        <button id="notificationToggle" class="w-9 h-9 bg-white border border-slate-200 rounded-xl flex items-center justify-center text-slate-400 hover:text-blue-600 hover:border-blue-200 hover:shadow-xl hover:shadow-blue-500/10 transition-all relative group">
+                        <button id="notificationToggle" class="w-9 h-9 bg-white border border-slate-200 rounded-xl flex items-center justify-center text-slate-400 hover:text-slate-900 hover:border-slate-300 transition-colors relative group">
                             <i class="fas fa-bell text-base group-hover:block transition-all"></i>
-                            <span id="unreadDot" class="absolute top-2 right-2 w-2 h-2 bg-red-500 border-2 border-white rounded-full glow-pulse shadow-[0_0_10px_rgba(239,68,68,0.5)]"></span>
+                            <span id="unreadDot" class="absolute top-2 right-2 w-2 h-2 bg-red-500 border-2 border-white rounded-full"></span>
                         </button>
 
-                        <div id="notificationDropdown" class="hidden absolute right-0 mt-6 w-[320px] bg-white rounded-[32px] shadow-[0_30px_70px_-15px_rgba(0,0,0,0.2)] border border-slate-100 overflow-hidden transform origin-top-right transition-all z-[100] animate-in slide-in-from-top-4 duration-500">
+                        <div id="notificationDropdown" class="hidden absolute right-0 mt-3 w-[320px] bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden z-[100]">
                             <!-- List View -->
                             <div id="notificationListContainer">
                                 <div class="px-6 py-4 flex items-center justify-between border-b border-slate-50">
@@ -467,13 +467,13 @@
                                          data-title="Consultation Pending" 
                                          data-msg="Dr. Miller has requested a review for Patient-774 regarding surgical clearance."
                                          data-time="Just Now" data-icon="fa-stethoscope" data-color="bg-blue-600">
-                                        <div class="w-10 h-10 bg-blue-600 rounded-[14px] flex items-center justify-center text-white text-base shadow-lg shadow-blue-500/20 group-hover:scale-110 transition-transform">
+                                        <div class="w-10 h-10 bg-blue-600 rounded-[14px] flex items-center justify-center text-white text-base shadow-sm  group-hover:scale-110 transition-transform">
                                             <i class="fas fa-stethoscope"></i>
                                         </div>
                                         <div class="flex-1">
                                             <div class="flex items-center justify-between mb-0.5">
                                                 <p class="text-[12px] font-semibold text-slate-800">Consultation Pending</p>
-                                                <div class="w-1.5 h-1.5 bg-blue-600 rounded-full unread-mark shadow-[0_0_8px_rgba(37,99,235,0.4)]"></div>
+                                                <div class="w-1.5 h-1.5 bg-blue-600 rounded-full unread-mark shadow-sm"></div>
                                             </div>
                                             <p class="text-[10px] font-medium text-slate-500 mb-1 leading-relaxed line-clamp-1">Dr. Miller has requested a review for P...</p>
                                             <p class="text-[8px] font-semibold text-blue-600 uppercase tracking-widest">Just Now</p>
@@ -485,13 +485,13 @@
                                          data-title="Critical Status Alert" 
                                          data-msg="Patient ID: P-1024 vital sensors reporting irregular cardiac rhythm. Immediate review advised."
                                          data-time="12 Mins Ago" data-icon="fa-exclamation-triangle" data-color="bg-amber-500">
-                                        <div class="w-10 h-10 bg-amber-500 rounded-[14px] flex items-center justify-center text-white text-base shadow-lg shadow-amber-500/20 group-hover:scale-110 transition-transform">
+                                        <div class="w-10 h-10 bg-amber-500 rounded-[14px] flex items-center justify-center text-white text-base shadow-sm shadow-amber-500/20 group-hover:scale-110 transition-transform">
                                             <i class="fas fa-exclamation-triangle"></i>
                                         </div>
                                         <div class="flex-1">
                                             <div class="flex items-center justify-between mb-0.5">
                                                 <p class="text-[12px] font-semibold text-slate-800">Critical Status Alert</p>
-                                                <div class="w-1.5 h-1.5 bg-blue-600 rounded-full unread-mark shadow-[0_0_8px_rgba(37,99,235,0.4)]"></div>
+                                                <div class="w-1.5 h-1.5 bg-blue-600 rounded-full unread-mark shadow-sm"></div>
                                             </div>
                                             <p class="text-[10px] font-medium text-slate-500 mb-1 leading-relaxed line-clamp-1">Patient ID: P-1024 vital sensors report...</p>
                                             <p class="text-[8px] font-semibold text-slate-400 uppercase tracking-widest">12 Mins Ago</p>
@@ -499,7 +499,7 @@
                                     </div>
                                 </div>
                                 <div class="p-5 border-t border-slate-50 bg-slate-50/50">
-                                    <button id="btnClearAllNotifs" class="w-full py-3.5 text-[9px] font-semibold text-blue-600 uppercase tracking-[0.2em] hover:bg-white hover:shadow-lg rounded-xl transition-all">Clear All History</button>
+                                    <button id="btnClearAllNotifs" class="w-full py-3.5 text-[9px] font-semibold text-blue-600 uppercase tracking-[0.2em] hover:bg-white hover:shadow-sm rounded-xl transition-all">Clear All History</button>
                                 </div>
                             </div>
 
@@ -509,13 +509,13 @@
                                     <button id="btnBackToNotifications" class="flex items-center gap-2 text-[9px] font-semibold text-slate-400 uppercase tracking-widest hover:text-blue-600 transition-all mb-6">
                                         <i class="fas fa-arrow-left"></i> Back to Alerts
                                     </button>
-                                    <div id="notifDetailHeader" class="w-12 h-12 rounded-[18px] flex items-center justify-center text-white text-xl mb-4 shadow-2xl">
+                                    <div id="notifDetailHeader" class="w-12 h-12 rounded-[18px] flex items-center justify-center text-white text-xl mb-4 shadow-sm">
                                         <i class="fas"></i>
                                     </div>
                                     <h4 id="notifDetailTitle" class="text-lg font-semibold text-slate-900 mb-2 tracking-tight"></h4>
                                     <p id="notifDetailTime" class="text-[9px] font-semibold text-blue-600 uppercase tracking-widest mb-4"></p>
                                     <p id="notifDetailMsg" class="text-[12px] font-medium text-slate-500 leading-relaxed mb-6"></p>
-                                    <button class="w-full py-3.5 bg-black text-white rounded-[18px] text-[10px] font-semibold uppercase tracking-widest hover:bg-black hover:shadow-2xl transition-all shadow-xl active:scale-95">Exec Action: Review Record</button>
+                                    <button class="w-full py-3.5 bg-black text-white rounded-[18px] text-[10px] font-semibold uppercase tracking-widest hover:bg-black hover:shadow-sm transition-all shadow-sm active:scale-95">Exec Action: Review Record</button>
                                 </div>
                             </div>
                         </div>
@@ -619,7 +619,7 @@
                 $('#notifDetailTitle').text(title);
                 $('#notifDetailMsg').text(msg);
                 $('#notifDetailTime').text(`Received ${time}`);
-                $('#notifDetailHeader').removeClass().addClass(`w-16 h-16 rounded-[24px] flex items-center justify-center text-white text-2xl mb-6 shadow-2xl ${color}`);
+                $('#notifDetailHeader').removeClass().addClass(`w-16 h-16 rounded-xl flex items-center justify-center text-white text-2xl mb-6 shadow-sm ${color}`);
                 $('#notifDetailHeader i').removeClass().addClass(`fas ${icon}`);
                 // Switch Views
                 $('#notificationListContainer').addClass('hidden');
@@ -695,8 +695,8 @@
                 if (e.ctrlKey || e.metaKey || !url || url === '#' || url.startsWith('http')) return;
                 e.preventDefault();
                 // Visual Feedback & Optimization
-                $('.nav-link').removeClass('text-white bg-white/10 shadow-[0_0_20px_rgba(255,255,255,0.1)] border-white/10').addClass('text-slate-400 border-transparent');
-                $(this).addClass('text-white bg-white/10 shadow-[0_0_20px_rgba(255,255,255,0.1)] border-white/10').removeClass('text-slate-400 border-transparent');
+                $('.nav-link').removeClass('text-white bg-white/10 shadow-sm border-white/10').addClass('text-slate-400 border-transparent');
+                $(this).addClass('text-white bg-white/10 shadow-sm border-white/10').removeClass('text-slate-400 border-transparent');
                 // Show Skeleton
                 $('.main-content-actual').addClass('hidden');
                 $('.skeleton-container').removeClass('hidden').show();
@@ -746,7 +746,7 @@
         <!-- Collapsed pill -->
         <button id="adminLinkToggle"
                 onclick="adminLinkWidget.toggle()"
-                class="flex items-center gap-2 px-4 py-2.5 bg-slate-900 text-white text-xs font-semibold rounded-2xl shadow-2xl hover:bg-slate-800 transition-all border border-slate-700"
+                class="flex items-center gap-2 px-4 py-2.5 bg-slate-900 text-white text-xs font-semibold rounded-2xl shadow-sm hover:bg-slate-800 transition-all border border-slate-700"
                 title="Admin Secret Link Manager">
             <i class="fas fa-shield-alt text-amber-400"></i>
             <span class="hidden sm:inline">Secret Link</span>
@@ -754,7 +754,7 @@
 
         <!-- Expanded panel -->
         <div id="adminLinkPanel"
-             class="hidden absolute bottom-12 right-0 w-80 bg-slate-900 border border-slate-700 rounded-3xl shadow-2xl p-5 text-white">
+             class="hidden absolute bottom-12 right-0 w-80 bg-slate-900 border border-slate-700 rounded-3xl shadow-sm p-5 text-white">
             <div class="flex items-center justify-between mb-4">
                 <div class="flex items-center gap-2">
                     <i class="fas fa-shield-alt text-amber-400"></i>

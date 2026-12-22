@@ -42,7 +42,7 @@
         <div class="lg:col-span-2 space-y-8">
             
             <!-- Hero Card -->
-            <div class="bg-white rounded-2xl overflow-hidden shadow-[0_30px_60px_rgba(0,0,0,0.06)] border border-slate-100">
+            <div class="bg-white rounded-2xl overflow-hidden shadow-sm border border-slate-100">
                 <div class="relative h-64 md:h-80 w-full bg-slate-100">
                     @if (!string.IsNullOrEmpty(Model.ImageUrl))
                     {
@@ -54,12 +54,12 @@
                             
                         </div>
                     }
-                    <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent"></div>
+                    <div class="absolute inset-0 bg-slate-900"></div>
                     <div class="absolute bottom-8 left-8 right-8 flex items-end justify-between">
                         <div>
                             @if (Model.IsVerified)
                             {
-                                <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-500 text-white text-[10px] font-semibold uppercase tracking-widest mb-3 shadow-lg shadow-blue-500/30">
+                                <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-500 text-white text-[10px] font-semibold uppercase tracking-widest mb-3 shadow-sm ">
                                     
                                     <span>Verified Partner</span>
                                 </div>
@@ -84,7 +84,7 @@
             </div>
 
             <!-- Specialized Services -->
-            <div class="bg-white rounded-2xl p-8 md:p-12 shadow-[0_30px_60px_rgba(0,0,0,0.04)] border border-slate-100">
+            <div class="bg-white rounded-2xl p-8 md:p-12 shadow-sm border border-slate-100">
                 <h3 class="text-[11px] uppercase tracking-[0.2em] font-semibold text-slate-400 mb-8">Clinical Specialties</h3>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     @if (!string.IsNullOrEmpty(Model.Specialties))
@@ -111,7 +111,7 @@
         <div class="space-y-8">
             
             <!-- Location Card -->
-            <div class="bg-black rounded-2xl p-8 text-white shadow-2xl shadow-slate-900/20">
+            <div class="bg-black rounded-2xl p-8 text-white shadow-sm shadow-slate-900/20">
                 <h3 class="text-[10px] uppercase tracking-[0.2em] font-semibold text-white/30 mb-8">Global Location</h3>
                 <div class="space-y-6">
                     <div class="flex items-center gap-5">
@@ -143,7 +143,7 @@
             </div>
 
             <!-- Stats Card -->
-            <div class="bg-white rounded-2xl p-8 shadow-[0_20px_50px_rgba(0,0,0,0.04)] border border-slate-100">
+            <div class="bg-white rounded-2xl p-8 shadow-sm border border-slate-100">
                 <h3 class="text-[11px] uppercase tracking-[0.2em] font-semibold text-slate-400 mb-8">Clinical Insights</h3>
                 <div class="space-y-1">
                     <div class="flex items-center justify-between p-4 rounded-2xl hover:bg-slate-50 transition-colors">

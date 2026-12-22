@@ -45,7 +45,7 @@
                                         @if(!string.IsNullOrEmpty(item.ImageUrl)) {
                                             <img src="@item.ImageUrl" class="w-14 h-14 rounded-2xl object-cover border-2 border-white shadow-md group-hover:scale-105 transition-transform duration-500" alt="@item.Name" />
                                         } else {
-                                            <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-blue-50 to-indigo-50 flex items-center justify-center text-blue-600 font-semibold text-xl border-2 border-white shadow-md">
+                                            <div class="w-14 h-14 rounded-2xl bg-slate-900 flex items-center justify-center text-blue-600 font-semibold text-xl border-2 border-white shadow-md">
                                                 @item.Name.Substring(0,1)
                                             </div>
                                         }
@@ -88,7 +88,7 @@
                             </td>
                              <td class="px-8 py-3">
                                 @if (item.IsVerified) {
-                                    <div class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-blue-50 text-blue-700 w-fit border border-blue-100 shadow-sm shadow-blue-500/5">
+                                    <div class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-blue-50 text-blue-700 w-fit border border-blue-100 shadow-sm ">
                                         <span class="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse"></span>
                                         <span class="text-[11px] font-semibold uppercase tracking-wider">Verified</span>
                                     </div>
@@ -121,7 +121,7 @@
         @if (!Model.Any())
         {
             <div class="py-20 flex flex-col items-center justify-center text-center">
-                <div class="w-24 h-24 rounded-[32px] bg-slate-50 flex items-center justify-center text-slate-200 mb-6">
+                <div class="w-24 h-24 rounded-2xl bg-slate-50 flex items-center justify-center text-slate-200 mb-6">
                     <i data-lucide="pro-hospital" class="w-12 h-12"></i>
                 </div>
                 <h3 class="text-xl font-bold text-slate-900 mb-1">No Hospitals Found</h3>

@@ -4,178 +4,144 @@
     ViewData["Title"] = "Operations Center";
 }
 
-<div class="space-y-10">
-    <!-- Welcome Section -->
-    <div class="flex flex-col md:flex-row md:items-center justify-between gap-6">
+<div class="max-w-7xl mx-auto space-y-6 pb-12">
+    <!-- Corporate Header -->
+    <div class="bg-white rounded-xl p-5 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-            <h1 class="text-3xl font-semibold text-slate-900 tracking-tight">Welcome back, @ViewBag.LabName</h1>
-            <p class="text-slate-500 font-bold mt-1">Here's what's happening in your laboratory today.</p>
+            <h1 class="text-lg font-bold text-slate-900 tracking-tight">Welcome back, @ViewBag.LabName</h1>
+            <p class="text-xs text-slate-500 mt-0.5">Monitor sample collections, processing queue, and diagnostic reports.</p>
         </div>
-        <div class="flex items-center gap-3">
-            <div class="px-5 py-3 bg-white border border-slate-100 rounded-2xl shadow-sm flex items-center gap-3">
-                <div class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></div>
-                <span class="text-xs font-semibold text-slate-600 uppercase tracking-widest">Live Terminal</span>
-            </div>
-            <button onclick="openAddTestModal()" class="bg-indigo-600 text-white p-3 rounded-2xl shadow-lg shadow-indigo-500/20 hover:scale-105 transition-transform">
-                <i data-lucide="plus" class="w-6 h-6"></i>
+        <div class="flex items-center gap-2.5">
+            <span class="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-[11px] font-semibold text-slate-600 inline-flex items-center gap-1.5">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Live Terminal
+            </span>
+            <button onclick="openAddTestModal()" class="px-4 py-2 bg-slate-900 text-white rounded-lg text-xs font-semibold hover:bg-slate-800 inline-flex items-center gap-1.5 transition-colors">
+                <i data-lucide="plus" class="w-4 h-4"></i> Add Test
             </button>
         </div>
     </div>
 
-    <!-- Analytics Cards -->
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <div class="bg-white p-8 rounded-[2.5rem] border border-slate-100 shadow-sm relative overflow-hidden group">
-            <div class="relative z-10">
-                <div class="w-12 h-12 bg-indigo-50 text-indigo-600 rounded-2xl flex items-center justify-center mb-6">
-                    <i data-lucide="inbox" class="w-6 h-6"></i>
-                </div>
-                <p class="text-[10px] font-semibold text-slate-400 uppercase tracking-widest">Active Requests</p>
-                <h3 class="text-3xl font-semibold text-slate-900 mt-2">@ViewBag.TotalBookings</h3>
-                @{
-                    double gPct = ViewBag.GrowthPct is double gp ? gp : 0.0;
-                }
-                <div class="flex items-center gap-2 mt-4 @(gPct >= 0 ? "text-emerald-600" : "text-rose-600") font-bold text-xs">
-                    <i data-lucide="@(gPct >= 0 ? "trending-up" : "trending-down")" class="w-4 h-4"></i>
-                    <span>@(gPct >= 0 ? "+" : "")@gPct% vs last mo</span>
+    <!-- KPI Cards -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white p-5 rounded-xl border border-slate-200">
+            <div class="flex items-center justify-between mb-3">
+                <span class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Active Requests</span>
+                <div class="w-8 h-8 bg-blue-50 text-blue-600 rounded-lg flex items-center justify-center">
+                    <i data-lucide="inbox" class="w-4 h-4"></i>
                 </div>
             </div>
-            <div class="absolute -right-10 -bottom-10 w-32 h-32 bg-indigo-50/50 rounded-full group-hover:scale-110 transition-transform duration-500"></div>
+            <h3 class="text-2xl font-bold text-slate-900 tabular-nums">@ViewBag.TotalBookings</h3>
+            @{ double gPct = ViewBag.GrowthPct is double gp ? gp : 0.0; }
+            <p class="text-xs font-semibold @(gPct >= 0 ? "text-emerald-600" : "text-rose-600") mt-1.5">@(gPct >= 0 ? "+" : "")@gPct% <span class="text-slate-400 font-normal">vs last mo</span></p>
         </div>
 
-        <div class="bg-white p-8 rounded-[2.5rem] border border-slate-100 shadow-sm relative overflow-hidden group">
-            <div class="relative z-10">
-                <div class="w-12 h-12 bg-amber-50 text-amber-600 rounded-2xl flex items-center justify-center mb-6">
-                    <i data-lucide="truck" class="w-6 h-6"></i>
+        <div class="bg-white p-5 rounded-xl border border-slate-200">
+            <div class="flex items-center justify-between mb-3">
+                <span class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Pending Collection</span>
+                <div class="w-8 h-8 bg-amber-50 text-amber-600 rounded-lg flex items-center justify-center">
+                    <i data-lucide="truck" class="w-4 h-4"></i>
                 </div>
-                <p class="text-[10px] font-semibold text-slate-400 uppercase tracking-widest">Pending Collection</p>
-                <h3 class="text-3xl font-semibold text-slate-900 mt-2">@ViewBag.PendingCollections</h3>
-                <p class="text-[10px] font-bold text-slate-400 mt-4 uppercase tracking-widest">Requires attention</p>
             </div>
-            <div class="absolute -right-10 -bottom-10 w-32 h-32 bg-amber-50/50 rounded-full group-hover:scale-110 transition-transform duration-500"></div>
+            <h3 class="text-2xl font-bold text-slate-900 tabular-nums">@ViewBag.PendingCollections</h3>
+            <p class="text-xs text-slate-400 mt-1.5">Requires attention</p>
         </div>
 
-        <div class="bg-white p-8 rounded-[2.5rem] border border-slate-100 shadow-sm relative overflow-hidden group">
-            <div class="relative z-10">
-                <div class="w-12 h-12 bg-violet-50 text-violet-600 rounded-2xl flex items-center justify-center mb-6">
-                    <i data-lucide="microscope" class="w-6 h-6"></i>
+        <div class="bg-white p-5 rounded-xl border border-slate-200">
+            <div class="flex items-center justify-between mb-3">
+                <span class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">In Processing</span>
+                <div class="w-8 h-8 bg-slate-100 text-slate-700 rounded-lg flex items-center justify-center">
+                    <i data-lucide="microscope" class="w-4 h-4"></i>
                 </div>
-                <p class="text-[10px] font-semibold text-slate-400 uppercase tracking-widest">In Processing</p>
-                <h3 class="text-3xl font-semibold text-slate-900 mt-2">@ViewBag.InProcessing</h3>
-                <p class="text-[10px] font-bold text-slate-400 mt-4 uppercase tracking-widest">Lab queue active</p>
             </div>
-            <div class="absolute -right-10 -bottom-10 w-32 h-32 bg-violet-50/50 rounded-full group-hover:scale-110 transition-transform duration-500"></div>
+            <h3 class="text-2xl font-bold text-slate-900 tabular-nums">@ViewBag.InProcessing</h3>
+            <p class="text-xs text-slate-400 mt-1.5">Lab queue active</p>
         </div>
 
-        <div class="bg-indigo-600 p-8 rounded-[2.5rem] shadow-xl shadow-indigo-200 relative overflow-hidden group">
-            <div class="relative z-10">
-                <div class="w-12 h-12 bg-white/20 text-white rounded-2xl flex items-center justify-center mb-6 backdrop-blur-md">
-                    <i data-lucide="wallet" class="w-6 h-6"></i>
-                </div>
-                <p class="text-[10px] font-semibold text-white/60 uppercase tracking-widest">Estimated Gross</p>
-                <h3 class="text-3xl font-semibold text-white mt-2">Rs. @ViewBag.Revenue.ToString("N0")</h3>
-                <div class="inline-flex items-center gap-2 px-3 py-1 bg-white/10 rounded-full text-white/80 font-bold text-[10px] mt-4 backdrop-blur-md">
-                    <span>MTD Performance</span>
+        <div class="bg-white p-5 rounded-xl border border-slate-200">
+            <div class="flex items-center justify-between mb-3">
+                <span class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Estimated Gross</span>
+                <div class="w-8 h-8 bg-emerald-50 text-emerald-600 rounded-lg flex items-center justify-center">
+                    <i data-lucide="wallet" class="w-4 h-4"></i>
                 </div>
             </div>
-            <i data-lucide="circle-dot" class="absolute -right-8 -top-8 w-40 h-40 text-white/5 rotate-12"></i>
+            <h3 class="text-2xl font-bold text-slate-900 tabular-nums">Rs. @ViewBag.Revenue.ToString("N0")</h3>
+            <p class="text-xs text-slate-400 mt-1.5">MTD Performance</p>
         </div>
     </div>
 
-    <!-- Requests Table -->
-    <div class="bg-white rounded-[2.5rem] border border-slate-100 shadow-sm overflow-hidden">
-        <div class="p-8 border-b border-slate-50 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <!-- Fulfillment Queue Table -->
+    <div class="bg-white rounded-xl border border-slate-200 overflow-hidden">
+        <div class="p-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50/50">
             <div>
-                <h3 class="text-xl font-semibold text-slate-900 tracking-tight">Fulfillment Queue</h3>
-                <p class="text-xs font-bold text-slate-400 mt-1">Manage sample collections and report uploads</p>
+                <h3 class="text-sm font-bold text-slate-900">Fulfillment Queue</h3>
+                <p class="text-xs text-slate-500">Manage sample collections, barcodes, and report uploads</p>
             </div>
-            <div class="flex items-center gap-2">
-                <div class="relative">
-                    <i data-lucide="search" class="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400"></i>
-                    <input type="text" id="patientSearchInput" oninput="filterQueue()" placeholder="Search patient or #ID..." class="pl-10 pr-4 py-2.5 bg-slate-50 border-none rounded-xl text-xs font-bold focus:ring-2 ring-indigo-500/20 outline-none w-64 transition-all" />
-                </div>
-            </div>
+            <input type="text" id="patientSearchInput" oninput="filterQueue()" placeholder="Search patient or #ID..." class="px-3.5 py-2 bg-white border border-slate-200 rounded-lg text-xs font-medium outline-none focus:border-slate-900 w-full sm:w-64" />
         </div>
-        
+
         <div class="overflow-x-auto">
-            <table class="w-full text-left">
+            <table class="w-full text-left border-collapse">
                 <thead>
-                    <tr class="bg-slate-50/50 border-b border-slate-100">
-                        <th class="px-8 py-5 text-[10px] font-semibold text-slate-400 uppercase tracking-[0.2em]">Patient / ID</th>
-                        <th class="px-8 py-5 text-[10px] font-semibold text-slate-400 uppercase tracking-[0.2em]">Priority & Slot</th>
-                        <th class="px-8 py-5 text-[10px] font-semibold text-slate-400 uppercase tracking-[0.2em]">Service Mode</th>
-                        <th class="px-8 py-5 text-[10px] font-semibold text-slate-400 uppercase tracking-[0.2em]">Fulfillment Status</th>
-                        <th class="px-8 py-5 text-[10px] font-semibold text-slate-400 uppercase tracking-[0.2em] text-right">Operations</th>
+                    <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+                        <th class="px-5 py-3.5">Patient / Barcode</th>
+                        <th class="px-5 py-3.5">Slot</th>
+                        <th class="px-5 py-3.5">Service Mode</th>
+                        <th class="px-5 py-3.5">Fulfillment Status</th>
+                        <th class="px-5 py-3.5 text-right">Operations</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-slate-50">
+                <tbody class="divide-y divide-slate-200 text-xs">
                     @foreach (var booking in Model)
                     {
                         var barcode = string.IsNullOrEmpty(booking.SampleBarcode) ? $"ML-{booking.LaboratoryId:D2}-{booking.Id:D6}" : booking.SampleBarcode;
                         var latestReport = booking.TestResults?.OrderByDescending(r => r.UploadedDate).FirstOrDefault();
-                        <tr class="hover:bg-slate-50/50 transition-all group queue-row" data-search="@booking.PatientName @booking.Id @barcode">
-                            <td class="px-8 py-7">
-                                <div class="flex items-center gap-4">
-                                    <div class="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center font-semibold text-sm shadow-sm group-hover:bg-indigo-600 group-hover:text-white transition-all">
-                                        @booking.PatientName.Substring(0, 1)
-                                    </div>
-                                    <div>
-                                        <p class="text-sm font-semibold text-slate-900">@booking.PatientName</p>
-                                        <p class="text-[10px] font-bold text-indigo-600 uppercase tracking-widest mt-0.5">#LB-@booking.Id.ToString("D5") · @barcode</p>
-                                        @if (booking.IsSampleRejected)
-                                        {
-                                            <span class="inline-block mt-1 px-2 py-0.5 bg-rose-50 text-rose-600 rounded text-[9px] font-bold">Sample Rejected</span>
-                                        }
-                                    </div>
-                                </div>
-                            </td>
-                            <td class="px-8 py-7">
-                                <p class="text-sm font-semibold text-slate-900">@booking.PreferredDate.ToString("MMM dd")</p>
-                                <p class="text-[10px] font-bold text-slate-400 uppercase mt-0.5">@booking.PreferredDate.ToString("hh:mm tt") Slot</p>
-                            </td>
-                            <td class="px-8 py-7">
-                                @if(booking.IsHomeCollection) {
-                                    <span class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-amber-50 rounded-full text-[10px] font-semibold text-amber-600 uppercase tracking-widest border border-amber-100">
-                                        <i data-lucide="home" class="w-3 h-3"></i>
-                                        Home
-                                    </span>
-                                } else {
-                                    <span class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-50 rounded-full text-[10px] font-semibold text-blue-600 uppercase tracking-widest border border-blue-100">
-                                        <i data-lucide="building" class="w-3 h-3"></i>
-                                        Walk-in
-                                    </span>
+                        <tr class="hover:bg-slate-50/70 transition-colors queue-row" data-search="@booking.PatientName @booking.Id @barcode">
+                            <td class="px-5 py-3.5">
+                                <p class="font-semibold text-slate-900">@booking.PatientName</p>
+                                <p class="text-[11px] font-mono text-slate-500">#LB-@booking.Id.ToString("D5") · @barcode</p>
+                                @if (booking.IsSampleRejected)
+                                {
+                                    <span class="inline-block mt-1 px-2 py-0.5 bg-rose-50 text-rose-700 border border-rose-200 rounded text-[10px] font-semibold">Sample Rejected</span>
                                 }
                             </td>
-                            <td class="px-8 py-7">
-                                <div class="relative inline-block w-48">
-                                    <select onchange="updateStatus(@booking.Id, this.value)" class="w-full bg-slate-50 border border-slate-100 rounded-xl px-4 py-2 text-xs font-semibold text-slate-600 focus:ring-2 ring-indigo-500/10 outline-none appearance-none cursor-pointer transition-all">
-                                        @foreach (var status in Enum.GetValues(typeof(MedLinkPortal.Models.LabBookingStatus)))
-                                        {
-                                            <option value="@((int)status)" selected="@((int)status == (int)booking.Status)">@status</option>
-                                        }
-                                    </select>
-                                    <i data-lucide="chevron-down" class="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none"></i>
-                                </div>
+                            <td class="px-5 py-3.5">
+                                <p class="font-semibold text-slate-900">@booking.PreferredDate.ToString("MMM dd")</p>
+                                <p class="text-[11px] text-slate-400">@booking.PreferredDate.ToString("hh:mm tt")</p>
                             </td>
-                            <td class="px-8 py-7 text-right">
-                                <div class="inline-flex items-center gap-2 flex-wrap justify-end">
-                                    <button onclick="printBarcode('@barcode', '@booking.PatientName', '@booking.PreferredDate.ToString("MMM dd, hh:mm tt")')" title="Sample Barcode Slip" class="px-3 py-2.5 bg-slate-100 text-slate-700 rounded-xl text-xs font-semibold hover:bg-slate-200 transition-all">
+                            <td class="px-5 py-3.5">
+                                @if(booking.IsHomeCollection) {
+                                    <span class="inline-flex items-center gap-1 px-2.5 py-1 bg-amber-50 text-amber-700 border border-amber-200 rounded-md text-[10px] font-semibold uppercase">Home</span>
+                                } else {
+                                    <span class="inline-flex items-center gap-1 px-2.5 py-1 bg-blue-50 text-blue-700 border border-blue-200 rounded-md text-[10px] font-semibold uppercase">Walk-in</span>
+                                }
+                            </td>
+                            <td class="px-5 py-3.5">
+                                <select onchange="updateStatus(@booking.Id, this.value)" class="bg-slate-50 border border-slate-200 rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-700 outline-none focus:border-slate-900">
+                                    @foreach (var status in Enum.GetValues(typeof(MedLinkPortal.Models.LabBookingStatus)))
+                                    {
+                                        <option value="@((int)status)" selected="@((int)status == (int)booking.Status)">@status</option>
+                                    }
+                                </select>
+                            </td>
+                            <td class="px-5 py-3.5 text-right">
+                                <div class="inline-flex items-center gap-1.5 flex-wrap justify-end">
+                                    <button onclick="printBarcode('@barcode', '@booking.PatientName', '@booking.PreferredDate.ToString("MMM dd, hh:mm tt")')" title="Sample Barcode Slip" class="p-2 bg-slate-100 text-slate-700 rounded-lg hover:bg-slate-200">
                                         <i data-lucide="qr-code" class="w-3.5 h-3.5"></i>
                                     </button>
                                     @if (booking.Status != MedLinkPortal.Models.LabBookingStatus.Ready)
                                     {
-                                        <button onclick="rejectSample(@booking.Id)" title="Reject Sample & Request Re-collection" class="px-3 py-2.5 bg-rose-50 text-rose-600 rounded-xl text-xs font-semibold hover:bg-rose-100 transition-all">
+                                        <button onclick="rejectSample(@booking.Id)" title="Reject Sample" class="p-2 bg-rose-50 text-rose-600 border border-rose-200 rounded-lg hover:bg-rose-100">
                                             <i data-lucide="alert-triangle" class="w-3.5 h-3.5"></i>
                                         </button>
                                     }
                                     @if (latestReport != null)
                                     {
-                                        <a href="@latestReport.ReportUrl" target="_blank" class="inline-flex items-center gap-1.5 px-3 py-2.5 @(latestReport.IsCritical ? "bg-rose-600 text-white" : "bg-emerald-50 text-emerald-700") rounded-xl text-xs font-semibold">
-                                            <i data-lucide="file-check" class="w-3.5 h-3.5"></i> @(latestReport.IsCritical ? "Critical PDF" : "View PDF")
+                                        <a href="@latestReport.ReportUrl" target="_blank" class="inline-flex items-center gap-1 px-2.5 py-1.5 @(latestReport.IsCritical ? "bg-rose-600 text-white" : "bg-emerald-50 text-emerald-700 border border-emerald-200") rounded-lg text-xs font-semibold">
+                                            <i data-lucide="file-check" class="w-3.5 h-3.5"></i> @(latestReport.IsCritical ? "Critical PDF" : "PDF")
                                         </a>
                                     }
-                                    <button onclick="openUploadModal(@booking.Id, '@booking.PatientName')" class="inline-flex items-center gap-2 px-4 py-2.5 bg-slate-900 text-white rounded-xl text-xs font-semibold hover:bg-indigo-600 transition-all shadow-md active:scale-95">
-                                        <i data-lucide="file-up" class="w-3.5 h-3.5"></i>
-                                        Upload Report
+                                    <button onclick="openUploadModal(@booking.Id, '@booking.PatientName')" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-900 text-white rounded-lg text-xs font-semibold hover:bg-slate-800">
+                                        <i data-lucide="file-up" class="w-3.5 h-3.5"></i> Upload
                                     </button>
                                 </div>
                             </td>
@@ -187,100 +153,91 @@
     </div>
 </div>
 
-<!-- Glass Upload Modal -->
-<div id="uploadModal" class="hidden fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-md">
-    <div class="bg-white rounded-[3rem] p-10 max-w-md w-full shadow-2xl relative animate-in zoom-in-95 duration-300 border border-white/20">
-        <div class="flex items-center gap-4 mb-8">
-            <div class="w-14 h-14 bg-indigo-50 text-indigo-600 rounded-2xl flex items-center justify-center">
-                <i data-lucide="clipboard-check" class="w-7 h-7"></i>
-            </div>
+<!-- Upload Modal -->
+<div id="uploadModal" class="hidden fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/50">
+    <div class="bg-white rounded-2xl p-6 max-w-md w-full border border-slate-200">
+        <div class="flex items-center justify-between mb-4">
             <div>
-                <h3 class="text-xl font-semibold text-slate-900">Upload Report</h3>
-                <p class="text-xs font-bold text-slate-400 uppercase tracking-widest mt-1">Ref ID: <span id="modalIdDisplay"></span></p>
+                <h3 class="text-base font-bold text-slate-900">Upload Diagnostic Report</h3>
+                <p class="text-[11px] text-slate-500">Ref: <span id="modalIdDisplay"></span> · <span id="modalPatientName" class="font-semibold text-slate-800"></span></p>
             </div>
+            <button onclick="closeModal()" class="text-slate-400 hover:text-slate-700 font-bold">✕</button>
         </div>
 
-        <p class="text-sm font-bold text-slate-400 mb-8 leading-relaxed">Processing report for <span id="modalPatientName" class="text-indigo-600 font-semibold"></span>. Ensure the PDF is correctly signed and validated.</p>
-        
-        <form id="uploadForm" onsubmit="handleUpload(event)" class="space-y-6">
+        <form id="uploadForm" onsubmit="handleUpload(event)" class="space-y-4">
             <input type="hidden" id="modalBookingId" name="bookingId" />
-            
-            <div class="border-2 border-dashed border-slate-100 rounded-[2rem] p-8 text-center hover:border-indigo-300 hover:bg-indigo-50/30 transition-all cursor-pointer group relative" onclick="document.getElementById('fileInput').click()">
+
+            <div class="border-2 border-dashed border-slate-200 rounded-xl p-6 text-center hover:border-slate-400 cursor-pointer" onclick="document.getElementById('fileInput').click()">
                 <input type="file" id="fileInput" name="reportFile" class="hidden" required />
-                <div class="w-12 h-12 bg-slate-50 text-slate-400 rounded-2xl flex items-center justify-center mx-auto mb-3 group-hover:bg-indigo-600 group-hover:text-white transition-all shadow-sm">
-                    <i data-lucide="file-text" class="w-6 h-6"></i>
-                </div>
-                <p class="text-sm font-semibold text-slate-900">Select PDF Analysis</p>
-                <p class="text-[10px] font-bold text-slate-400 mt-1 uppercase tracking-widest">PDF only • 5MB Limit</p>
-                <p id="fileNameDisplay" class="text-xs font-semibold text-indigo-600 mt-3 hidden truncate"></p>
+                <i data-lucide="file-text" class="w-7 h-7 text-slate-400 mx-auto mb-2"></i>
+                <p class="text-xs font-semibold text-slate-800">Select PDF Report (Max 5MB)</p>
+                <p id="fileNameDisplay" class="text-xs font-semibold text-blue-600 mt-2 hidden truncate"></p>
             </div>
 
-            <div class="space-y-3 bg-slate-50 p-4 rounded-2xl">
-                <input type="text" name="verifiedByPathologist" placeholder="Verified By Pathologist (e.g. Dr. Tariq, FCPS)" class="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-semibold outline-none" />
-                <label class="flex items-center gap-2.5 cursor-pointer text-xs font-semibold text-rose-700">
+            <div class="space-y-2.5 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+                <input type="text" name="verifiedByPathologist" placeholder="Verified By Pathologist (e.g. Dr. Tariq, FCPS)" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-xs font-medium outline-none" />
+                <label class="flex items-center gap-2 cursor-pointer text-xs font-semibold text-rose-700">
                     <input type="checkbox" name="isCritical" value="true" onchange="document.getElementById('criticalNotesBox').classList.toggle('hidden', !this.checked)" class="w-4 h-4 accent-rose-600" />
                     Flag as Critical Value (Instant Patient Alert)
                 </label>
-                <input type="text" id="criticalNotesBox" name="criticalNotes" placeholder="Critical finding note (e.g. Hemoglobin 5.2 g/dL)" class="hidden w-full px-4 py-2.5 bg-white border border-rose-200 rounded-xl text-xs outline-none" />
+                <input type="text" id="criticalNotesBox" name="criticalNotes" placeholder="Critical finding note" class="hidden w-full px-3 py-2 bg-white border border-rose-200 rounded-lg text-xs outline-none" />
             </div>
 
-            <div class="flex gap-4">
-                <button type="button" onclick="closeModal()" class="flex-1 py-4 bg-slate-50 text-slate-500 rounded-2xl font-semibold text-xs hover:bg-slate-100 transition-all">Discard</button>
-                <button type="submit" class="flex-1 py-4 bg-indigo-600 text-white rounded-2xl font-semibold text-xs shadow-xl shadow-indigo-600/20 hover:bg-indigo-700 transition-all">System Upload</button>
+            <div class="flex gap-2">
+                <button type="button" onclick="closeModal()" class="flex-1 py-2.5 bg-slate-100 text-slate-700 rounded-lg font-semibold text-xs hover:bg-slate-200">Cancel</button>
+                <button type="submit" class="flex-1 py-2.5 bg-slate-900 text-white rounded-lg font-semibold text-xs hover:bg-slate-800">Upload Report</button>
             </div>
         </form>
     </div>
 </div>
 
 <!-- Add Test Modal -->
-<div id="testModal" class="hidden fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
-    <div class="bg-white rounded-[3rem] p-10 max-w-lg w-full shadow-2xl relative border border-white/20 animate-in fade-in zoom-in-95 duration-200">
-        <h3 class="text-2xl font-semibold text-slate-900 mb-8 tracking-tight">Launch New Protocol</h3>
-        
-        <form id="testForm" onsubmit="handleTestSubmit(event)" class="space-y-6">
-            <div class="grid grid-cols-2 gap-6">
-                <div class="col-span-2 space-y-2">
-                    <label class="text-[10px] font-semibold text-slate-400 uppercase tracking-widest ml-1">Official Test Name</label>
-                    <input type="text" name="Name" required class="w-full px-5 py-4 bg-slate-50 border-none rounded-2xl font-semibold text-sm focus:ring-2 ring-indigo-500/20 outline-none transition-all" />
+<div id="testModal" class="hidden fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/50">
+    <div class="bg-white rounded-2xl p-6 max-w-lg w-full border border-slate-200">
+        <div class="flex items-center justify-between mb-4">
+            <h3 class="text-base font-bold text-slate-900">Add Diagnostic Test</h3>
+            <button onclick="closeTestModal()" class="text-slate-400 hover:text-slate-700 font-bold">✕</button>
+        </div>
+
+        <form id="testForm" onsubmit="handleTestSubmit(event)" class="space-y-4">
+            <div class="grid grid-cols-2 gap-3">
+                <div class="col-span-2">
+                    <label class="text-[11px] font-semibold text-slate-600 block mb-1">Test Name</label>
+                    <input type="text" name="Name" required class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold outline-none" />
                 </div>
-                
-                <div class="space-y-2">
-                    <label class="text-[10px] font-semibold text-slate-400 uppercase tracking-widest ml-1">Market Category</label>
-                    <select name="CategoryId" id="categorySelect" required onchange="toggleNewCategoryInput(this, 'newCategoryContainer')" class="w-full px-5 py-4 bg-slate-50 border-none rounded-2xl font-semibold text-sm focus:ring-2 ring-indigo-500/20 outline-none transition-all appearance-none">
+                <div>
+                    <label class="text-[11px] font-semibold text-slate-600 block mb-1">Category</label>
+                    <select name="CategoryId" id="categorySelect" required onchange="toggleNewCategoryInput(this, 'newCategoryContainer')" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold outline-none">
                         <option value="">Select Category</option>
                         @if (ViewBag.Categories != null) {
                             @foreach(var cat in (List<MedLinkPortal.Models.MedicalTestCategory>)ViewBag.Categories) {
                                 <option value="@cat.Id">@cat.Name</option>
                             }
                         }
-                        <option value="-1" class="text-indigo-600">+ Add New Category...</option>
+                        <option value="-1">+ Add New Category...</option>
                     </select>
                 </div>
-
-                <div id="newCategoryContainer" class="hidden col-span-2 space-y-2 animate-in fade-in slide-in-from-top-2 duration-300">
-                    <label class="text-[10px] font-semibold text-indigo-600 uppercase tracking-widest ml-1">New Category Name</label>
-                    <input type="text" name="newCategoryName" placeholder="e.g. Genetics, Cardiology" class="w-full px-5 py-4 bg-indigo-50 border-none rounded-2xl font-semibold text-sm focus:ring-2 ring-indigo-500/20 outline-none transition-all" />
+                <div>
+                    <label class="text-[11px] font-semibold text-slate-600 block mb-1">Fee (PKR)</label>
+                    <input type="number" name="Price" required class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold outline-none" />
                 </div>
-                
-                <div class="space-y-2">
-                    <label class="text-[10px] font-semibold text-slate-400 uppercase tracking-widest ml-1">Service Fee (PKR)</label>
-                    <input type="number" name="Price" required class="w-full px-5 py-4 bg-slate-50 border-none rounded-2xl font-semibold text-sm focus:ring-2 ring-indigo-500/20 outline-none transition-all" />
+                <div id="newCategoryContainer" class="hidden col-span-2">
+                    <label class="text-[11px] font-semibold text-slate-600 block mb-1">New Category Name</label>
+                    <input type="text" name="newCategoryName" placeholder="e.g. Genetics, Cardiology" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold outline-none" />
                 </div>
-
-                <div class="space-y-2">
-                    <label class="text-[10px] font-semibold text-slate-400 uppercase tracking-widest ml-1">Report TAT</label>
-                    <input type="text" name="ReportTime" required placeholder="e.g. 24 Hours" class="w-full px-5 py-4 bg-slate-50 border-none rounded-2xl font-semibold text-sm focus:ring-2 ring-indigo-500/20 outline-none transition-all" />
+                <div>
+                    <label class="text-[11px] font-semibold text-slate-600 block mb-1">Report TAT</label>
+                    <input type="text" name="ReportTime" required placeholder="e.g. 24 Hours" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold outline-none" />
                 </div>
-
-                <div class="space-y-2">
-                    <label class="text-[10px] font-semibold text-slate-400 uppercase tracking-widest ml-1">Sample Protocol</label>
-                    <input type="text" name="SampleType" required placeholder="e.g. Blood, Urine" class="w-full px-5 py-4 bg-slate-50 border-none rounded-2xl font-semibold text-sm focus:ring-2 ring-indigo-500/20 outline-none transition-all" />
+                <div>
+                    <label class="text-[11px] font-semibold text-slate-600 block mb-1">Sample Type</label>
+                    <input type="text" name="SampleType" required placeholder="e.g. Blood, Urine" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold outline-none" />
                 </div>
             </div>
 
-            <div class="flex gap-4 pt-4">
-                <button type="button" onclick="closeTestModal()" class="flex-1 py-4 bg-slate-50 text-slate-500 rounded-2xl font-semibold hover:bg-slate-100 transition-all">Discard</button>
-                <button type="submit" class="flex-1 py-4 bg-indigo-600 text-white rounded-2xl font-semibold shadow-xl shadow-indigo-600/20 hover:bg-indigo-700 transition-all">Add Test</button>
+            <div class="flex gap-2 pt-2">
+                <button type="button" onclick="closeTestModal()" class="flex-1 py-2.5 bg-slate-100 text-slate-700 rounded-lg font-semibold text-xs">Cancel</button>
+                <button type="submit" class="flex-1 py-2.5 bg-slate-900 text-white rounded-lg font-semibold text-xs">Add Test</button>
             </div>
         </form>
     </div>
@@ -290,75 +247,45 @@
     function toggleNewCategoryInput(select, containerId) {
         const container = document.getElementById(containerId);
         const input = container.querySelector('input');
-        if (select.value === "-1") {
-            container.classList.remove('hidden');
-            input.required = true;
-            input.focus();
-        } else {
-            container.classList.add('hidden');
-            input.required = false;
-        }
+        if (select.value === "-1") { container.classList.remove('hidden'); input.required = true; input.focus(); }
+        else { container.classList.add('hidden'); input.required = false; }
     }
-
     function openAddTestModal() {
         document.getElementById('testModal').classList.remove('hidden');
         document.getElementById('testForm').reset();
         document.getElementById('newCategoryContainer').classList.add('hidden');
     }
-
-    function closeTestModal() {
-        document.getElementById('testModal').classList.add('hidden');
-    }
-
+    function closeTestModal() { document.getElementById('testModal').classList.add('hidden'); }
     function handleTestSubmit(e) {
         e.preventDefault();
         const data = new FormData(e.target);
-        
-        // Ensure CategoryId is not -1 if we have a new name
-        if (data.get('CategoryId') === "-1") {
-            data.delete('CategoryId');
-        }
-
+        if (data.get('CategoryId') === "-1") data.delete('CategoryId');
         const params = new URLSearchParams();
         for (const pair of data) params.append(pair[0], pair[1]);
-
-        fetch(`@Url.Action("AddTest", "Dashboard", new { area = "Lab" })`, {
-            method: 'POST',
-            body: params
-        }).then(r => r.json()).then(res => {
-            if (res.success) {
-                location.href = `@Url.Action("Tests", "Dashboard", new { area = "Lab" })`;
-            } else {
-                alert("Operation failed. Verify category mapping.");
-            }
-        });
+        fetch(`@Url.Action("AddTest", "Dashboard", new { area = "Lab" })`, { method: 'POST', body: params })
+            .then(r => r.json()).then(res => {
+                if (res.success) location.href = `@Url.Action("Tests", "Dashboard", new { area = "Lab" })`;
+                else alert("Operation failed.");
+            });
     }
-
     function updateStatus(id, status) {
         fetch(`@Url.Action("UpdateStatus", "Dashboard", new { area = "Lab" })`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
             body: `bookingId=${id}&status=${status}`
-        }).then(r => r.json()).then(res => {
-            if (res.success) {
-                // Status updated
-            }
         });
     }
-
     function openUploadModal(id, name) {
         document.getElementById('modalBookingId').value = id;
         document.getElementById('modalIdDisplay').innerText = `#LB-${id.toString().padStart(5, '0')}`;
         document.getElementById('modalPatientName').innerText = name;
         document.getElementById('uploadModal').classList.remove('hidden');
     }
-
     function closeModal() {
         document.getElementById('uploadModal').classList.add('hidden');
         document.getElementById('uploadForm').reset();
         document.getElementById('fileNameDisplay').classList.add('hidden');
     }
-
     document.getElementById('fileInput').onchange = function() {
         if (this.files && this.files[0]) {
             const display = document.getElementById('fileNameDisplay');
@@ -366,36 +293,23 @@
             display.classList.remove('hidden');
         }
     };
-
     function handleUpload(e) {
         e.preventDefault();
         const formData = new FormData(e.target);
         const submitBtn = e.target.querySelector('button[type="submit"]');
-        submitBtn.disabled = true;
-        submitBtn.innerHTML = '<span class="animate-pulse">Processing...</span>';
-        
-        fetch(`@Url.Action("UploadReport", "Dashboard", new { area = "Lab" })`, {
-            method: 'POST',
-            body: formData
-        }).then(r => r.json()).then(res => {
-            if (res.success) {
-                location.reload();
-            } else {
-                submitBtn.disabled = false;
-                submitBtn.innerText = 'System Upload';
-                alert("Upload failed.");
-            }
-        });
+        submitBtn.disabled = true; submitBtn.innerText = 'Uploading...';
+        fetch(`@Url.Action("UploadReport", "Dashboard", new { area = "Lab" })`, { method: 'POST', body: formData })
+            .then(r => r.json()).then(res => {
+                if (res.success) location.reload();
+                else { submitBtn.disabled = false; submitBtn.innerText = 'Upload Report'; alert("Upload failed."); }
+            });
     }
-
     function filterQueue() {
         const q = (document.getElementById('patientSearchInput').value || '').toLowerCase();
         document.querySelectorAll('.queue-row').forEach(row => {
-            const hay = (row.getAttribute('data-search') || '').toLowerCase();
-            row.style.display = hay.includes(q) ? '' : 'none';
+            row.style.display = (row.getAttribute('data-search') || '').toLowerCase().includes(q) ? '' : 'none';
         });
     }
-
     function rejectSample(bookingId) {
         const reason = prompt("Enter sample rejection reason (e.g., Hemolyzed / Insufficient volume):");
         if (reason === null) return;
@@ -408,7 +322,6 @@
             else alert(res.message || "Failed to reject sample");
         });
     }
-
     function printBarcode(barcode, patientName, slot) {
         const w = window.open('', '_blank', 'width=380,height=280');
         w.document.write(`<html><body style="font-family:sans-serif;padding:20px;text-align:center;border:2px dashed #334155;margin:10px;">

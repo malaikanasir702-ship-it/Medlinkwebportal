@@ -15,7 +15,7 @@
             <div class="skeleton skeleton-title w-full h-16 md:h-24"></div>
             <div class="skeleton skeleton-text w-3/4 h-6"></div>
         </div>
-        <div class="skeleton w-48 h-16 rounded-[24px]"></div>
+        <div class="skeleton w-48 h-16 rounded-xl"></div>
     </div>
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-6">
         @for (int i = 0; i < 4; i++) {
@@ -26,7 +26,7 @@
         <div class="space-y-4">
             @for (int i = 0; i < 5; i++) {
                 <div class="flex items-center gap-6 p-6 border-b border-slate-50">
-                    <div class="skeleton w-16 h-16 rounded-[24px]"></div>
+                    <div class="skeleton w-16 h-16 rounded-xl"></div>
                     <div class="flex-1 space-y-2">
                         <div class="skeleton skeleton-text w-48 h-6"></div>
                         <div class="skeleton skeleton-text w-32"></div>
@@ -222,7 +222,7 @@
 
 <!-- Suspend Modal -->
 <div id="suspendModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-sm border border-slate-200">
         <h3 class="text-base font-bold text-slate-900">Suspend Pharmacist</h3>
         <p class="text-xs text-slate-500 mt-1" id="suspendTargetName"></p>
         <form asp-action="SuspendPharmacist" method="post" class="mt-4 space-y-4">
@@ -241,7 +241,7 @@
 
 <!-- Payout Modal -->
 <div id="payoutModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-sm border border-slate-200">
         <h3 class="text-base font-bold text-slate-900">Record Pharmacy Payout</h3>
         <p class="text-xs text-slate-500 mt-1" id="payoutTargetName"></p>
         <form asp-action="RecordPayout" method="post" class="mt-4 space-y-3">

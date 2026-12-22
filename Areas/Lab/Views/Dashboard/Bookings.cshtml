@@ -1,90 +1,86 @@
 @model List<MedLinkPortal.Models.LabBooking>
 @{
     Layout = "_LabLayout";
-    ViewData["Title"] = "Fulfillment Manager";
+    ViewData["Title"] = "Booking Database";
 }
 
-<div class="space-y-8">
-    <div class="flex items-center justify-between">
+<div class="max-w-7xl mx-auto space-y-5 pb-12">
+    <div class="bg-white rounded-xl p-5 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-            <h1 class="text-2xl font-semibold text-slate-900 tracking-tight">Booking Database</h1>
-            <p class="text-slate-500 font-bold text-sm">Review historical and upcoming lab appointments</p>
+            <h1 class="text-lg font-bold text-slate-900 tracking-tight">Booking Database</h1>
+            <p class="text-xs text-slate-500">Review historical and upcoming diagnostic appointments</p>
         </div>
-        <div class="flex gap-3">
-             <button type="button" onclick="document.getElementById('bookingsFilterBar').classList.toggle('hidden')" class="px-5 py-3 bg-white border border-slate-100 rounded-2xl text-xs font-semibold text-slate-600 hover:bg-slate-50 transition-all flex items-center gap-2">
-                <i data-lucide="filter" class="w-4 h-4"></i>
-                Advanced Filters
-             </button>
-             <a href="/Lab/Dashboard/ExportBookingsCsv?status=@ViewBag.StatusFilter&mode=@ViewBag.ModeFilter" class="px-5 py-3 bg-indigo-600 text-white rounded-2xl text-xs font-semibold shadow-lg shadow-indigo-500/20 hover:scale-105 transition-transform flex items-center gap-2">
-                <i data-lucide="download" class="w-4 h-4"></i>
-                Export CSV
-             </a>
+        <div class="flex gap-2">
+            <button type="button" onclick="document.getElementById('bookingsFilterBar').classList.toggle('hidden')" class="px-4 py-2 bg-white border border-slate-200 rounded-lg text-xs font-semibold text-slate-700 hover:bg-slate-50 inline-flex items-center gap-1.5">
+                <i data-lucide="filter" class="w-3.5 h-3.5"></i> Filters
+            </button>
+            <a href="/Lab/Dashboard/ExportBookingsCsv?status=@ViewBag.StatusFilter&mode=@ViewBag.ModeFilter" class="px-4 py-2 bg-slate-900 text-white rounded-lg text-xs font-semibold hover:bg-slate-800 inline-flex items-center gap-1.5">
+                <i data-lucide="download" class="w-3.5 h-3.5"></i> Export CSV
+            </a>
         </div>
     </div>
 
-    <form id="bookingsFilterBar" method="get" asp-action="Bookings" class="@(string.IsNullOrEmpty((string)ViewBag.StatusFilter) && string.IsNullOrEmpty((string)ViewBag.ModeFilter) && string.IsNullOrEmpty((string)ViewBag.SearchQuery) ? "hidden" : "") bg-white p-5 rounded-3xl border border-slate-100 shadow-sm grid grid-cols-1 sm:grid-cols-4 gap-3">
-        <input type="text" name="search" value="@ViewBag.SearchQuery" placeholder="Search patient, phone, barcode..." class="px-4 py-2.5 bg-slate-50 rounded-xl text-xs font-semibold outline-none" />
-        <select name="status" class="px-4 py-2.5 bg-slate-50 rounded-xl text-xs font-semibold outline-none">
+    <form id="bookingsFilterBar" method="get" asp-action="Bookings" class="@(string.IsNullOrEmpty((string)ViewBag.StatusFilter) && string.IsNullOrEmpty((string)ViewBag.ModeFilter) && string.IsNullOrEmpty((string)ViewBag.SearchQuery) ? "hidden" : "") bg-white p-4 rounded-xl border border-slate-200 grid grid-cols-1 sm:grid-cols-4 gap-3">
+        <input type="text" name="search" value="@ViewBag.SearchQuery" placeholder="Search patient, phone, barcode..." class="px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium outline-none" />
+        <select name="status" class="px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium outline-none">
             <option value="">All Statuses</option>
             @foreach (var s in Enum.GetNames(typeof(MedLinkPortal.Models.LabBookingStatus)))
             {
                 <option value="@s" selected="@((string)ViewBag.StatusFilter == s)">@s</option>
             }
         </select>
-        <select name="mode" class="px-4 py-2.5 bg-slate-50 rounded-xl text-xs font-semibold outline-none">
+        <select name="mode" class="px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium outline-none">
             <option value="">All Modes</option>
             <option value="home" selected="@((string)ViewBag.ModeFilter == "home")">Home Collection</option>
             <option value="walkin" selected="@((string)ViewBag.ModeFilter == "walkin")">Walk-in Lab</option>
         </select>
         <div class="flex gap-2">
-            <button type="submit" class="flex-1 py-2.5 bg-indigo-600 text-white rounded-xl text-xs font-semibold">Apply</button>
-            <a href="/Lab/Dashboard/Bookings" class="px-4 py-2.5 bg-slate-100 text-slate-600 rounded-xl text-xs font-semibold">Reset</a>
+            <button type="submit" class="flex-1 py-2 bg-slate-900 text-white rounded-lg text-xs font-semibold">Apply</button>
+            <a href="/Lab/Dashboard/Bookings" class="px-4 py-2 bg-slate-100 text-slate-700 rounded-lg text-xs font-semibold">Reset</a>
         </div>
     </form>
 
-    <div class="bg-white rounded-[2.5rem] border border-slate-100 shadow-sm overflow-hidden">
+    <div class="bg-white rounded-xl border border-slate-200 overflow-hidden">
         <div class="overflow-x-auto">
-            <table class="w-full text-left">
+            <table class="w-full text-left border-collapse">
                 <thead>
-                    <tr class="bg-slate-50/50 border-b border-slate-100">
-                        <th class="px-8 py-5 text-[10px] font-semibold text-slate-400 uppercase tracking-widest">Appointment ID</th>
-                        <th class="px-8 py-5 text-[10px] font-semibold text-slate-400 uppercase tracking-widest">Patient Details</th>
-                        <th class="px-8 py-5 text-[10px] font-semibold text-slate-400 uppercase tracking-widest">Included Tests</th>
-                        <th class="px-8 py-5 text-[10px] font-semibold text-slate-400 uppercase tracking-widest">Status</th>
-                        <th class="px-8 py-5 text-[10px] font-semibold text-slate-400 uppercase tracking-widest text-right">Revenue</th>
+                    <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+                        <th class="px-5 py-3.5">Booking ID</th>
+                        <th class="px-5 py-3.5">Patient</th>
+                        <th class="px-5 py-3.5">Included Tests</th>
+                        <th class="px-5 py-3.5">Status</th>
+                        <th class="px-5 py-3.5 text-right">Revenue</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-slate-50">
+                <tbody class="divide-y divide-slate-200 text-xs">
                     @foreach (var booking in Model)
                     {
-                        <tr class="hover:bg-slate-50/10 transition-all">
-                            <td class="px-8 py-6 font-semibold text-indigo-600 text-xs">#LB-@booking.Id.ToString("D5")</td>
-                            <td class="px-8 py-6">
-                                <p class="text-sm font-semibold text-slate-900">@booking.PatientName</p>
-                                <p class="text-[10px] font-bold text-slate-400">@booking.PhoneNumber</p>
+                        <tr class="hover:bg-slate-50/70 transition-colors">
+                            <td class="px-5 py-3.5 font-mono font-bold text-slate-900">#LB-@booking.Id.ToString("D5")</td>
+                            <td class="px-5 py-3.5">
+                                <p class="font-semibold text-slate-900">@booking.PatientName</p>
+                                <p class="text-[11px] text-slate-400">@booking.PhoneNumber</p>
                             </td>
-                            <td class="px-8 py-6">
-                                <div class="flex flex-wrap gap-1.5 max-w-xs">
+                            <td class="px-5 py-3.5">
+                                <div class="flex flex-wrap gap-1 max-w-xs">
                                     @foreach(var item in booking.BookingItems)
                                     {
-                                        <span class="px-2.5 py-1 bg-slate-50 border border-slate-100 rounded-lg text-[10px] font-bold text-slate-600">@item.MedicalTest.Name</span>
+                                        <span class="px-2 py-0.5 bg-slate-100 rounded text-[11px] font-medium text-slate-700">@item.MedicalTest.Name</span>
                                     }
                                 </div>
                             </td>
-                            <td class="px-8 py-6">
-                                <span class="px-3 py-1.5 rounded-full text-[10px] font-semibold uppercase tracking-widest
-                                    @(booking.Status == MedLinkPortal.Models.LabBookingStatus.Ready ? "bg-emerald-50 text-emerald-600 border border-emerald-100" : "bg-indigo-50 text-indigo-600 border border-indigo-100")">
+                            <td class="px-5 py-3.5">
+                                <span class="px-2.5 py-1 rounded-md text-[10px] font-semibold uppercase tracking-wider border @(booking.Status == MedLinkPortal.Models.LabBookingStatus.Ready ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-blue-50 text-blue-700 border-blue-200")">
                                     @booking.Status
                                 </span>
                                 @if (booking.IsHomeCollection && booking.Status == MedLinkPortal.Models.LabBookingStatus.Booked)
                                 {
-                                    <button onclick="openAssignCollector(@booking.Id)"
-                                            class="mt-2 block px-3 py-1.5 bg-blue-600 text-white text-[9px] font-black rounded-lg hover:bg-blue-700 transition-all">
-                                        🏍 Assign Collector
+                                    <button onclick="openAssignCollector(@booking.Id)" class="mt-1.5 block px-2.5 py-1 bg-slate-900 text-white text-[10px] font-semibold rounded-md hover:bg-slate-800">
+                                        Assign Collector
                                     </button>
                                 }
                             </td>
-                            <td class="px-8 py-6 text-right font-semibold text-slate-900">
+                            <td class="px-5 py-3.5 text-right font-bold text-slate-900 tabular-nums">
                                 Rs. @booking.BookingItems.Sum(bi => bi.MedicalTest.Price).ToString("N0")
                             </td>
                         </tr>
@@ -95,29 +91,20 @@
     </div>
 </div>
 
-<!-- Assign Collector Rider Modal (Task 6.6) -->
-<div id="assignCollectorModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-    <div class="bg-white rounded-3xl shadow-2xl p-8 w-full max-w-md mx-4">
-        <div class="flex items-center justify-between mb-6">
-            <h3 class="text-lg font-black text-slate-900">🏍️ Assign Collector Rider</h3>
-            <button onclick="closeAssignCollector()" class="text-slate-400 hover:text-slate-700 text-xl font-bold">✕</button>
+<!-- Assign Collector Modal -->
+<div id="assignCollectorModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 p-6 w-full max-w-md">
+        <div class="flex items-center justify-between mb-4">
+            <h3 class="text-base font-bold text-slate-900">Assign Collector Rider</h3>
+            <button onclick="closeAssignCollector()" class="text-slate-400 hover:text-slate-700 font-bold">✕</button>
         </div>
-
-        <p class="text-sm text-slate-500 mb-4">Select a collector for Booking <strong id="collectorModalBookingId"></strong></p>
-
-        <div id="collectorRidersList" class="space-y-2 mb-6 max-h-60 overflow-y-auto">
-            <p class="text-sm text-slate-400 text-center py-4">Loading riders...</p>
+        <p class="text-xs text-slate-500 mb-4">Select a collector for Booking <strong id="collectorModalBookingId"></strong></p>
+        <div id="collectorRidersList" class="space-y-2 mb-5 max-h-60 overflow-y-auto">
+            <p class="text-xs text-slate-400 text-center py-4">Loading riders...</p>
         </div>
-
-        <div class="flex gap-3">
-            <button onclick="closeAssignCollector()"
-                    class="flex-1 py-3 bg-slate-100 text-slate-700 font-bold text-sm rounded-xl hover:bg-slate-200 transition-all">
-                Cancel
-            </button>
-            <button id="confirmCollectorBtn" onclick="confirmAssignCollector()" disabled
-                    class="flex-1 py-3 bg-indigo-600 text-white font-bold text-sm rounded-xl hover:bg-indigo-700 disabled:opacity-40 disabled:cursor-not-allowed transition-all">
-                Assign Collector
-            </button>
+        <div class="flex gap-2">
+            <button onclick="closeAssignCollector()" class="flex-1 py-2.5 bg-slate-100 text-slate-700 font-semibold text-xs rounded-lg hover:bg-slate-200">Cancel</button>
+            <button id="confirmCollectorBtn" onclick="confirmAssignCollector()" disabled class="flex-1 py-2.5 bg-slate-900 text-white font-semibold text-xs rounded-lg hover:bg-slate-800 disabled:opacity-40">Assign Collector</button>
         </div>
     </div>
 </div>
@@ -138,33 +125,29 @@ async function openAssignCollector(bookingId) {
     const container = document.getElementById('collectorRidersList');
 
     if (!riders.length) {
-        container.innerHTML = '<p class="text-sm text-slate-400 text-center py-4">No available collectors right now.</p>';
+        container.innerHTML = '<p class="text-xs text-slate-400 text-center py-4">No available collectors right now.</p>';
         return;
     }
 
     container.innerHTML = riders.map(r => `
-        <div onclick="selectCollector(${r.id}, this)"
-             class="flex items-center gap-3 p-3 rounded-xl border border-slate-100 cursor-pointer hover:border-indigo-300 hover:bg-indigo-50 transition-all"
-             data-rider-id="${r.id}">
-            <div class="w-9 h-9 bg-indigo-600 rounded-xl flex items-center justify-center text-white font-black text-sm">
-                ${r.name.charAt(0).toUpperCase()}
-            </div>
+        <div onclick="selectCollector(${r.id}, this)" class="flex items-center gap-3 p-3 rounded-xl border border-slate-200 cursor-pointer hover:border-slate-900" data-rider-id="${r.id}">
+            <div class="w-8 h-8 bg-slate-900 rounded-lg flex items-center justify-center text-white font-semibold text-xs">${r.name.charAt(0).toUpperCase()}</div>
             <div class="flex-1">
-                <p class="font-bold text-slate-900 text-sm">${r.name}</p>
-                <p class="text-xs text-slate-400">${r.vehicleType} · ${r.vehicleNumber || '—'}</p>
+                <p class="font-semibold text-slate-900 text-xs">${r.name}</p>
+                <p class="text-[11px] text-slate-400">${r.vehicleType} · ${r.vehicleNumber || '—'}</p>
             </div>
-            <span class="text-xs font-bold text-emerald-600">Available</span>
+            <span class="text-[11px] font-semibold text-emerald-600">Available</span>
         </div>
     `).join('');
 }
 
 function selectCollector(riderId, el) {
     document.querySelectorAll('#collectorRidersList [data-rider-id]').forEach(d => {
-        d.classList.remove('border-indigo-500', 'bg-indigo-50');
-        d.classList.add('border-slate-100');
+        d.classList.remove('border-slate-900', 'bg-slate-50');
+        d.classList.add('border-slate-200');
     });
-    el.classList.add('border-indigo-500', 'bg-indigo-50');
-    el.classList.remove('border-slate-100');
+    el.classList.add('border-slate-900', 'bg-slate-50');
+    el.classList.remove('border-slate-200');
     _selectedCollectorId = riderId;
     document.getElementById('confirmCollectorBtn').disabled = false;
 }
@@ -173,20 +156,14 @@ async function confirmAssignCollector() {
     if (!_selectedCollectorId || !_currentBookingId) return;
     const btn = document.getElementById('confirmCollectorBtn');
     btn.textContent = 'Assigning...'; btn.disabled = true;
-
     const res = await fetch('/Lab/Dashboard/AssignCollectorRider', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ orderId: _currentBookingId, orderType: 'LabBooking', riderId: _selectedCollectorId })
     });
     const data = await res.json();
-    if (data.success) {
-        closeAssignCollector();
-        window.location.reload();
-    } else {
-        alert('Error: ' + (data.message || 'Failed to assign collector'));
-        btn.textContent = 'Assign Collector'; btn.disabled = false;
-    }
+    if (data.success) { closeAssignCollector(); window.location.reload(); }
+    else { alert('Error: ' + (data.message || 'Failed to assign collector')); btn.textContent = 'Assign Collector'; btn.disabled = false; }
 }
 
 function closeAssignCollector() {

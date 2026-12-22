@@ -10,17 +10,17 @@
             <div class="skeleton skeleton-title w-full h-16 md:h-24"></div>
             <div class="skeleton skeleton-text w-3/4 h-6"></div>
         </div>
-        <div class="skeleton w-48 h-16 rounded-[24px]"></div>
+        <div class="skeleton w-48 h-16 rounded-xl"></div>
     </div>
     <div class="skeleton-card p-5">
         <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-8 mb-5">
-            <div class="skeleton w-full max-w-2xl h-16 rounded-[28px]"></div>
+            <div class="skeleton w-full max-w-2xl h-16 rounded-2xl"></div>
             <div class="skeleton w-40 h-14 rounded-[20px]"></div>
         </div>
         <div class="space-y-4">
             @for(int i=0; i<5; i++) {
                 <div class="flex items-center gap-6 p-6 border-b border-slate-50">
-                    <div class="skeleton w-16 h-16 rounded-[24px]"></div>
+                    <div class="skeleton w-16 h-16 rounded-xl"></div>
                     <div class="flex-1 space-y-2">
                         <div class="skeleton skeleton-text w-48 h-6"></div>
                         <div class="skeleton skeleton-text w-32"></div>
@@ -164,7 +164,7 @@
 </div>
 
 <div id="registerModal" class="fixed inset-0 hidden items-center justify-center modal-overlay p-4 z-[100]">
-    <div class="modal-content w-full max-w-md max-h-[90vh] overflow-hidden relative flex flex-col bg-white rounded-3xl shadow-2xl">
+    <div class="modal-content w-full max-w-md max-h-[90vh] overflow-hidden relative flex flex-col bg-white rounded-3xl shadow-sm">
         <div class="p-6 md:p-8 pb-4 flex justify-between items-start flex-shrink-0 border-b border-slate-50">
             <div>
                 <h3 class="text-2xl font-semibold text-slate-900 tracking-tight">Register <span class="text-blue-600">Laboratory</span></h3>
@@ -225,7 +225,7 @@
             </div>
 
             <div class="pt-6 flex-shrink-0">
-                <button type="submit" class="w-full py-4 bg-black text-white rounded-2xl text-sm font-semibold uppercase tracking-widest hover:bg-black transition-all shadow-xl active:scale-95">
+                <button type="submit" class="w-full py-4 bg-black text-white rounded-2xl text-sm font-semibold uppercase tracking-widest hover:bg-black transition-all shadow-sm active:scale-95">
                     Authorize & Register Laboratory
                 </button>
             </div>
@@ -242,7 +242,7 @@
         <p class="text-slate-500 font-medium mb-8">This will de-register the laboratory and all associated tests from the platform.</p>
         <div class="flex gap-4">
             <button id="btnCancelDelete" class="flex-1 py-4 bg-slate-50 text-slate-500 rounded-xl text-xs font-semibold uppercase tracking-widest hover:bg-slate-100 transition-all">Cancel</button>
-            <button id="btnConfirmDelete" class="flex-1 py-4 bg-red-500 text-white rounded-xl text-xs font-semibold uppercase tracking-widest hover:bg-red-600 transition-all shadow-lg active:scale-95">Confirm</button>
+            <button id="btnConfirmDelete" class="flex-1 py-4 bg-red-500 text-white rounded-xl text-xs font-semibold uppercase tracking-widest hover:bg-red-600 transition-all shadow-sm active:scale-95">Confirm</button>
         </div>
     </div>
 </div>

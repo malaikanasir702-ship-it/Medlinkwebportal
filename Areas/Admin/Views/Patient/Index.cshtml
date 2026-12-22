@@ -6,11 +6,11 @@
             <div class="skeleton skeleton-title w-full h-16 md:h-24"></div>
             <div class="skeleton skeleton-text w-3/4 h-6"></div>
         </div>
-        <div class="skeleton w-48 h-16 rounded-[24px]"></div>
+        <div class="skeleton w-48 h-16 rounded-xl"></div>
     </div>
     <div class="skeleton-card p-5">
         <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-8 mb-5">
-            <div class="skeleton w-full max-w-2xl h-16 rounded-[28px]"></div>
+            <div class="skeleton w-full max-w-2xl h-16 rounded-2xl"></div>
             <div class="skeleton w-40 h-14 rounded-[20px]"></div>
         </div>
         <div class="space-y-4">
@@ -107,7 +107,7 @@
                             </td>
                             <td class="px-6 py-3.5">
                                 <div class="flex items-center gap-4">
-                                    <div class="w-3 h-3 rounded-full @patient.StatusColor glow-pulse status-indicator"></div>
+                                    <div class="w-3 h-3 rounded-full @patient.StatusColor  status-indicator"></div>
                                     <span class="text-sm font-semibold text-slate-700 uppercase tracking-widest patient-status">@patient.Status</span>
                                 </div>
                             </td>
@@ -134,10 +134,10 @@
                                     <button type="button" onclick="forceLogoutPatient('@patient.Id')" class="w-8 h-8 flex items-center justify-center bg-white border border-slate-200 text-slate-500 hover:text-slate-900 rounded-lg transition-all" title="Force Logout">
                                         <i class="fas fa-sign-out-alt text-xs"></i>
                                     </button>
-                                    <button class="w-8 h-8 flex items-center justify-center bg-white border border-slate-100 text-slate-400 hover:text-blue-600 hover:shadow-xl hover:scale-110 rounded-2xl transition-all btn-edit-patient">
+                                    <button class="w-8 h-8 flex items-center justify-center bg-white border border-slate-100 text-slate-400 hover:text-blue-600 hover:shadow-sm hover:scale-110 rounded-2xl transition-all btn-edit-patient">
                                         <i class="fas fa-file-medical"></i>
                                     </button>
-                                    <button class="w-8 h-8 flex items-center justify-center bg-white border border-slate-100 text-slate-400 hover:text-red-500 hover:shadow-xl hover:scale-110 rounded-2xl transition-all btn-delete-patient">
+                                    <button class="w-8 h-8 flex items-center justify-center bg-white border border-slate-100 text-slate-400 hover:text-red-500 hover:shadow-sm hover:scale-110 rounded-2xl transition-all btn-delete-patient">
                                         <i class="fas fa-trash"></i>
                                     </button>
                                 </div>
@@ -173,7 +173,7 @@
     }
 </script>
 <div id="admissionModal" class="fixed inset-0 hidden items-center justify-center modal-overlay p-4">
-    <div class="modal-content w-full max-w-md max-h-[90vh] overflow-hidden relative flex flex-col bg-white rounded-2xl shadow-2xl" style="background-color: #ffffff !important;">
+    <div class="modal-content w-full max-w-md max-h-[90vh] overflow-hidden relative flex flex-col bg-white rounded-2xl shadow-sm" style="background-color: #ffffff !important;">
         <div class="p-4 md:p-5 pb-2 flex justify-between items-start flex-shrink-0 border-b border-slate-100">
             <div>
                 <h3 class="text-lg font-semibold text-slate-900 tracking-tight">New <span class="text-blue-600">Admission</span></h3>
@@ -223,7 +223,7 @@
                 </div>
             </div>
             <div class="pt-2 flex-shrink-0 border-t border-slate-100 mt-3">
-                <button type="submit" class="w-full py-3 bg-black text-white rounded-xl text-xs font-semibold uppercase tracking-widest hover:bg-black transition-all shadow-lg active:scale-95">
+                <button type="submit" class="w-full py-3 bg-black text-white rounded-xl text-xs font-semibold uppercase tracking-widest hover:bg-black transition-all shadow-sm active:scale-95">
                     Confirm Admission
                 </button>
             </div>
@@ -231,7 +231,7 @@
     </div>
 </div>
 <div id="editAdmissionModal" class="fixed inset-0 hidden items-center justify-center modal-overlay p-4">
-    <div class="modal-content w-full max-w-md max-h-[90vh] overflow-hidden relative flex flex-col bg-white rounded-2xl shadow-2xl" style="background-color: #ffffff !important;">
+    <div class="modal-content w-full max-w-md max-h-[90vh] overflow-hidden relative flex flex-col bg-white rounded-2xl shadow-sm" style="background-color: #ffffff !important;">
         <div class="p-4 md:p-5 pb-2 flex justify-between items-start flex-shrink-0 border-b border-slate-100">
             <div>
                 <h3 class="text-lg font-semibold text-slate-900 tracking-tight">Edit <span class="text-blue-600">Admission</span></h3>
@@ -273,7 +273,7 @@
                 </div>
             </div>
             <div class="pt-2 flex-shrink-0 border-t border-slate-100 mt-3">
-                <button type="submit" class="w-full py-3 bg-blue-600 text-white rounded-xl text-xs font-semibold uppercase tracking-widest hover:bg-blue-700 transition-all shadow-lg active:scale-95">
+                <button type="submit" class="w-full py-3 bg-blue-600 text-white rounded-xl text-xs font-semibold uppercase tracking-widest hover:bg-blue-700 transition-all shadow-sm active:scale-95">
                     Update Admission
                 </button>
             </div>
@@ -289,7 +289,7 @@
         <p class="text-slate-500 font-medium mb-8">This will permanently remove the patient record from the active registry.</p>
         <div class="flex gap-4">
             <button id="btnCancelDelete" class="flex-1 py-4 bg-slate-50 text-slate-500 rounded-xl text-xs font-semibold uppercase tracking-widest hover:bg-slate-100 transition-all">Cancel</button>
-            <button id="btnConfirmDelete" class="flex-1 py-4 bg-red-500 text-white rounded-xl text-xs font-semibold uppercase tracking-widest hover:bg-red-600 transition-all shadow-lg active:scale-95">Confirm</button>
+            <button id="btnConfirmDelete" class="flex-1 py-4 bg-red-500 text-white rounded-xl text-xs font-semibold uppercase tracking-widest hover:bg-red-600 transition-all shadow-sm active:scale-95">Confirm</button>
         </div>
     </div>
 </div>

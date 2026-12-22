@@ -24,14 +24,14 @@
         </div>
         <div class="flex items-center gap-3">
             <span class="px-4 py-2 bg-purple-50 text-purple-700 rounded-2xl text-xs font-bold font-mono">
-                @ViewBag.NodeCount Concepts · @ViewBag.LinkCount Relations
+                @ViewBag.NodeCount Concepts ï¿½ @ViewBag.LinkCount Relations
             </span>
         </div>
     </div>
 
     <!-- Graph Stats & Insights -->
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div class="lg:col-span-2 bg-black rounded-2xl p-6 border border-neutral-800 shadow-xl relative overflow-hidden text-white flex flex-col justify-between" style="min-height: 520px;">
+        <div class="lg:col-span-2 bg-black rounded-2xl p-6 border border-neutral-800 shadow-sm relative overflow-hidden text-white flex flex-col justify-between" style="min-height: 520px;">
             <!-- Top Controls -->
             <div class="flex items-center justify-between z-10 bg-black/80 backdrop-blur p-2 rounded-2xl border border-white/10">
                 <div class="flex items-center gap-2">
@@ -52,7 +52,7 @@
             <!-- Canvas Container -->
             <div class="relative w-full flex-1 my-3 overflow-hidden flex items-center justify-center">
                 <canvas id="knowledgeGraphCanvas" class="w-full h-full cursor-grab active:cursor-grabbing"></canvas>
-                <div id="graphTooltip" class="absolute hidden bg-slate-800/95 border border-purple-500/30 text-white p-3 rounded-2xl text-xs shadow-2xl backdrop-blur pointer-events-none max-w-xs z-20">
+                <div id="graphTooltip" class="absolute hidden bg-slate-800/95 border border-purple-500/30 text-white p-3 rounded-2xl text-xs shadow-sm backdrop-blur pointer-events-none max-w-xs z-20">
                     <div id="tooltipTitle" class="font-bold text-purple-300"></div>
                     <div id="tooltipType" class="text-[10px] text-slate-400 uppercase tracking-widest mt-0.5"></div>
                     <div id="tooltipCode" class="text-[10px] font-mono text-emerald-400 mt-1"></div>

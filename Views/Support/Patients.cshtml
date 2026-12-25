@@ -44,7 +44,7 @@
                             var isLocked = p.LockoutEnd.HasValue && p.LockoutEnd.Value > DateTimeOffset.UtcNow;
                             <tr class="hover:bg-slate-50">
                                 <td class="px-4 py-3">
-                                    <p class="font-semibold text-slate-900">@p.FullName</p>
+                                    <p class="font-semibold text-slate-900">@(!string.IsNullOrWhiteSpace(p.FullName) ? p.FullName.Trim() : (!string.IsNullOrWhiteSpace(p.Name) ? p.Name : p.Email))</p>
                                     <p class="text-[11px] text-slate-500">@p.Email</p>
                                 </td>
                                 <td class="px-4 py-3 font-mono text-[11px] text-slate-600">@p.Id</td>

@@ -831,6 +831,15 @@ namespace MedLinkPortal.Controllers
                 .Take(20)
                 .ToListAsync();
 
+            var tourismRequests = await _context.MedicalTourismRequests
+                .Include(r => r.AssignedPackage)
+                .ThenInclude(p => p!.Hospital)
+                .Include(r => r.AssignedPackage)
+                .ThenInclude(p => p!.Doctor)
+                .Where(r => r.UserId == id)
+                .OrderByDescending(r => r.CreatedAt)
+                .ToListAsync();
+
             var firstSession = await _context.UserSessions
                 .Where(s => s.UserId == id)
                 .OrderBy(s => s.LoginTime)
@@ -847,6 +856,7 @@ namespace MedLinkPortal.Controllers
             ViewBag.Refunds = refunds;
             ViewBag.PharmacyOrders = pharmacyOrders;
             ViewBag.LabBookings = labBookings;
+            ViewBag.TourismRequests = tourismRequests;
             ViewBag.RegistrationDate = firstSession?.LoginTime ?? appointments.LastOrDefault()?.CreatedAt;
 
             if (canViewMedical)
@@ -1752,6 +1762,145 @@ namespace MedLinkPortal.Controllers
             await _ticketService.SubmitSatisfactionAsync(ticketId, userId, rating, comment);
             TempData["SuccessMessage"] = "Thank you for rating your support experience!";
             return RedirectToAction(nameof(ViewTicket), new { id = ticketId });
+        }
+
+        // ─────────────────────────────────────────────────────────────────────
+        // MEDICAL TOURISM SUPPORT: /Support/MedicalTourism & /Support/MedicalTourismCase/{id}
+        // ─────────────────────────────────────────────────────────────────────
+        [Authorize(Roles = "SupportAgent,Admin")]
+        [HttpGet]
+        public async Task<IActionResult> MedicalTourism(string? q = null, string? pathway = null, string? status = null)
+        {
+            var agentId = _userManager.GetUserId(User)!;
+            await TouchAgentSessionAsync(agentId);
+            await PopulateQueueViewBagAsync(agentId);
+
+            var query = _context.MedicalTourismRequests
+                .Include(r => r.AssignedPackage)
+                .ThenInclude(p => p!.Hospital)
+                .Include(r => r.AssignedPackage)
+                .ThenInclude(p => p!.Doctor)
+                .AsQueryable();
+
+            if (!string.IsNullOrWhiteSpace(pathway) && Enum.TryParse<TourismRequestType>(pathway, true, out var pwEnum))
+            {
+                query = query.Where(r => r.RequestType == pwEnum);
+            }
+
+            if (!string.IsNullOrWhiteSpace(status) && Enum.TryParse<RequestStatus>(status, true, out var stEnum))
+            {
+                query = query.Where(r => r.Status == stEnum);
+            }
+
+            var list = await query
+                .OrderByDescending(r => r.CreatedAt)
+                .Take(150)
+                .ToListAsync();
+
+            var userIds = list.Where(r => !string.IsNullOrEmpty(r.UserId)).Select(r => r.UserId!).Distinct().ToList();
+            var usersMap = await _context.Users
+                .Where(u => userIds.Contains(u.Id))
+                .ToDictionaryAsync(u => u.Id);
+
+            if (!string.IsNullOrWhiteSpace(q))
+            {
+                var lower = q.Trim().ToLowerInvariant();
+                list = list.Where(r =>
+                {
+                    usersMap.TryGetValue(r.UserId ?? "", out var u);
+                    var uName = u != null ? (!string.IsNullOrWhiteSpace(u.FullName) ? u.FullName : (u.Name ?? u.Email ?? "")) : "";
+                    return r.Id.ToString().Contains(lower) ||
+                           $"#{r.Id:D5}".ToLowerInvariant().Contains(lower) ||
+                           (r.TreatmentType?.ToLowerInvariant().Contains(lower) ?? false) ||
+                           (r.PreferredCity?.ToLowerInvariant().Contains(lower) ?? false) ||
+                           (r.PreferredCountry?.ToLowerInvariant().Contains(lower) ?? false) ||
+                           (r.SourceCountry?.ToLowerInvariant().Contains(lower) ?? false) ||
+                           (r.UserId?.ToLowerInvariant().Contains(lower) ?? false) ||
+                           uName.ToLowerInvariant().Contains(lower) ||
+                           (u?.Email?.ToLowerInvariant().Contains(lower) ?? false);
+                }).ToList();
+            }
+
+            ViewBag.Query = q;
+            ViewBag.Pathway = pathway;
+            ViewBag.Status = status;
+            ViewBag.PatientUsers = usersMap;
+            return View(list);
+        }
+
+        [Authorize(Roles = "SupportAgent,Admin")]
+        [HttpGet]
+        public async Task<IActionResult> MedicalTourismCase(int id)
+        {
+            var agentId = _userManager.GetUserId(User)!;
+            await TouchAgentSessionAsync(agentId);
+            await PopulateQueueViewBagAsync(agentId);
+
+            var request = await _context.MedicalTourismRequests
+                .Include(r => r.AssignedPackage)
+                .ThenInclude(p => p!.Hospital)
+                .Include(r => r.AssignedPackage)
+                .ThenInclude(p => p!.Doctor)
+                .Include(r => r.PreArrivalAppointment)
+                .FirstOrDefaultAsync(r => r.Id == id);
+
+            if (request == null) return NotFound();
+
+            ApplicationUser? patientUser = null;
+            List<SupportTicket> patientTickets = new();
+            if (!string.IsNullOrEmpty(request.UserId))
+            {
+                patientUser = await _userManager.FindByIdAsync(request.UserId);
+                patientTickets = await _context.SupportTickets
+                    .Where(t => t.SubmittedByUserId == request.UserId)
+                    .OrderByDescending(t => t.CreatedAt)
+                    .Take(10)
+                    .ToListAsync();
+
+                await _auditService.LogDataAccessAsync(
+                    agentId,
+                    request.UserId,
+                    "MedicalTourismCase",
+                    "Read",
+                    $"Customer Care Tourism Inquiry Support (Case #{id:D5})",
+                    id.ToString(),
+                    isSensitive: false);
+            }
+
+            ViewBag.PatientUser = patientUser;
+            ViewBag.PatientTickets = patientTickets;
+            return View(request);
+        }
+
+        [Authorize(Roles = "SupportAgent,Admin")]
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> EscalateTourismToAdmin(int requestId, string reason)
+        {
+            var agentId = _userManager.GetUserId(User)!;
+            var request = await _context.MedicalTourismRequests.FindAsync(requestId);
+            if (request == null) return NotFound();
+
+            if (string.IsNullOrWhiteSpace(reason))
+            {
+                TempData["ErrorMessage"] = "Please provide a clear reason for escalating this tourism case to Admin.";
+                return RedirectToAction(nameof(MedicalTourismCase), new { id = requestId });
+            }
+
+            _context.SupportAdminActionRequests.Add(new SupportAdminActionRequest
+            {
+                AgentId = agentId,
+                ActionType = "MEDICAL_TOURISM_ESCALATION",
+                TargetUserId = request.UserId,
+                RelatedEntityId = requestId,
+                Reason = reason.Trim(),
+                Status = "Pending",
+                CreatedAt = DateTime.UtcNow
+            });
+            await _context.SaveChangesAsync();
+
+            TempData["SuccessMessage"] = $"Case #{requestId:D5} escalated to Admin Medical Tourism Manager.";
+            return RedirectToAction(nameof(MedicalTourismCase), new { id = requestId });
         }
     }
 }

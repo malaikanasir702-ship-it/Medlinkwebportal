@@ -1,0 +1,202 @@
+@model MedLinkPortal.Models.MedicalTourismRequest
+@{
+    Layout = "~/Views/Shared/_SupportAgentLayout.cshtml";
+    ViewData["Title"] = $"Tourism Case #{Model.Id:D5}";
+    var patientUser = ViewBag.PatientUser as MedLinkPortal.Areas.Identity.Pages.Account.ApplicationUser;
+    var patientTickets = ViewBag.PatientTickets as List<MedLinkPortal.Models.SupportTicket> ?? new();
+    bool isInbound = Model.RequestType == MedLinkPortal.Models.TourismRequestType.Inbound;
+    string patientName = patientUser != null
+        ? (!string.IsNullOrWhiteSpace(patientUser.FullName) ? patientUser.FullName.Trim() : (!string.IsNullOrWhiteSpace(patientUser.Name) ? patientUser.Name : (patientUser.Email ?? "Patient")))
+        : (Model.UserId ?? "Unknown Patient");
+}
+
+<div class="space-y-5">
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-800">@TempData["SuccessMessage"]</div>
+    }
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-800">@TempData["ErrorMessage"]</div>
+    }
+
+    <!-- Header -->
+    <div class="bg-white border border-slate-200 rounded-xl p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+            <a href="@Url.Action("MedicalTourism", "Support")" class="w-9 h-9 rounded-lg border border-slate-200 flex items-center justify-center text-slate-600 hover:text-blue-600">
+                <i class="fas fa-arrow-left text-xs"></i>
+            </a>
+            <div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <h1 class="text-xl font-bold text-slate-900">Case #@Model.Id.ToString("D5")</h1>
+                    <span class="px-2.5 py-0.5 rounded text-[10px] font-bold uppercase @(isInbound ? "bg-emerald-50 text-emerald-700" : "bg-blue-50 text-blue-700")">@Model.RequestType</span>
+                    <span class="px-2.5 py-0.5 rounded bg-slate-100 text-slate-700 text-[10px] font-bold uppercase">@Model.Status</span>
+                </div>
+                <p class="text-xs text-slate-500 mt-0.5">Submitted @Model.CreatedAt.ToString("MMM dd, yyyy HH:mm") &middot; Patient: <strong>@patientName</strong></p>
+            </div>
+        </div>
+        <div class="flex flex-wrap gap-2">
+            @if (!string.IsNullOrEmpty(Model.UserId))
+            {
+                <a href="@Url.Action("PatientProfile", "Support", new { id = Model.UserId })"
+                   class="px-3.5 py-2 rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-blue-600">
+                    <i class="fas fa-user mr-1.5"></i>Open Patient Profile
+                </a>
+            }
+            @if (!string.IsNullOrEmpty(Model.MedicalReportsUrl))
+            {
+                <a href="@Model.MedicalReportsUrl" target="_blank"
+                   class="px-3.5 py-2 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50">
+                    <i class="fas fa-file-pdf text-rose-600 mr-1.5"></i>View Uploaded Reports
+                </a>
+            }
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <!-- Main Inquiry Details -->
+        <div class="lg:col-span-2 space-y-5">
+            <div class="bg-white border border-slate-200 rounded-xl p-5">
+                <h2 class="text-sm font-bold text-slate-900 mb-4">Inquiry &amp; Travel Preferences</h2>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+                    <div class="p-3 rounded-lg bg-slate-50 border border-slate-100">
+                        <p class="text-[10px] font-bold uppercase text-slate-400">Target Treatment</p>
+                        <p class="font-bold text-slate-900 mt-0.5 capitalize">@Model.TreatmentType</p>
+                    </div>
+                    <div class="p-3 rounded-lg bg-slate-50 border border-slate-100">
+                        <p class="text-[10px] font-bold uppercase text-slate-400">Budget Range</p>
+                        <p class="font-bold text-slate-900 mt-0.5">@(Model.BudgetRange ?? "Not specified")</p>
+                    </div>
+                    <div class="p-3 rounded-lg bg-slate-50 border border-slate-100">
+                        <p class="text-[10px] font-bold uppercase text-slate-400">Source Location</p>
+                        <p class="font-bold text-slate-900 mt-0.5">@(Model.SourceCountry ?? "N/A")</p>
+                    </div>
+                    <div class="p-3 rounded-lg bg-slate-50 border border-slate-100">
+                        <p class="text-[10px] font-bold uppercase text-slate-400">Destination</p>
+                        <p class="font-bold text-slate-900 mt-0.5">@Model.PreferredCity, @Model.PreferredCountry</p>
+                    </div>
+                    @if (isInbound)
+                    {
+                        <div class="p-3 rounded-lg bg-slate-50 border border-slate-100">
+                            <p class="text-[10px] font-bold uppercase text-slate-400">Hotel Accommodation</p>
+                            <p class="font-bold text-slate-900 mt-0.5">
+                                @(Model.WantsHotel ? $"{Model.HotelPreference} ({Model.HotelNights ?? 0} nights)" : "Not Required")
+                            </p>
+                        </div>
+                        <div class="p-3 rounded-lg bg-slate-50 border border-slate-100">
+                            <p class="text-[10px] font-bold uppercase text-slate-400">Airport Pickup</p>
+                            <p class="font-bold text-slate-900 mt-0.5">
+                                @(Model.WantsAirportPickup ? $"{Model.TransportPreference} Service" : "Not Required")
+                            </p>
+                        </div>
+                    }
+                </div>
+
+                @if (!string.IsNullOrWhiteSpace(Model.InterestedTourLocations))
+                {
+                    <div class="mt-4 pt-4 border-t border-slate-100 text-xs">
+                        <p class="text-[10px] font-bold uppercase text-slate-400 mb-2">Preferred Tour Locations</p>
+                        <div class="flex flex-wrap gap-1.5">
+                            @foreach (var loc in Model.InterestedTourLocations.Split(',', StringSplitOptions.RemoveEmptyEntries))
+                            {
+                                <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-semibold">@loc.Trim()</span>
+                            }
+                        </div>
+                    </div>
+                }
+
+                @if (!string.IsNullOrWhiteSpace(Model.AdditionalNotes))
+                {
+                    <div class="mt-4 pt-4 border-t border-slate-100 text-xs">
+                        <p class="text-[10px] font-bold uppercase text-slate-400 mb-1">Patient Notes</p>
+                        <p class="p-3 rounded-lg bg-slate-50 border border-slate-200 text-slate-700 italic">"@Model.AdditionalNotes"</p>
+                    </div>
+                }
+            </div>
+
+            <!-- Assigned Package & Pre-Arrival Consultation -->
+            <div class="bg-white border border-slate-200 rounded-xl p-5">
+                <h2 class="text-sm font-bold text-slate-900 mb-3">Assigned Treatment Package &amp; Consultation</h2>
+                @if (Model.AssignedPackage == null)
+                {
+                    <p class="text-xs text-slate-500 p-4 rounded-lg bg-slate-50 border border-dashed border-slate-200 text-center">
+                        No package has been assigned by Admin yet. If the patient is requesting an urgent quote or itinerary update, escalate this case to Admin below.
+                    </p>
+                }
+                else
+                {
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                        <div class="p-3 rounded-lg bg-blue-50/60 border border-blue-100">
+                            <p class="text-[10px] font-bold uppercase text-blue-600">Hospital</p>
+                            <p class="font-bold text-slate-900 mt-0.5">@(Model.AssignedPackage.Hospital?.Name ?? "Assigned Hospital")</p>
+                        </div>
+                        <div class="p-3 rounded-lg bg-blue-50/60 border border-blue-100">
+                            <p class="text-[10px] font-bold uppercase text-blue-600">Lead Surgeon</p>
+                            <p class="font-bold text-slate-900 mt-0.5">Dr. @(Model.AssignedPackage.Doctor?.Name ?? "Assigned Doctor")</p>
+                        </div>
+                        <div class="p-3 rounded-lg bg-emerald-50/60 border border-emerald-100">
+                            <p class="text-[10px] font-bold uppercase text-emerald-700">Estimated Total</p>
+                            <p class="font-bold text-emerald-900 mt-0.5">PKR @Model.AssignedPackage.TotalPrice.ToString("N0")</p>
+                        </div>
+                        <div class="p-3 rounded-lg bg-slate-50 border border-slate-200">
+                            <p class="text-[10px] font-bold uppercase text-slate-500">Duration &amp; Recovery</p>
+                            <p class="font-bold text-slate-900 mt-0.5">@Model.AssignedPackage.TreatmentDuration / @Model.AssignedPackage.RecoveryDays</p>
+                        </div>
+                    </div>
+                }
+
+                @if (Model.PreArrivalAppointment != null)
+                {
+                    <div class="mt-4 p-3.5 rounded-lg bg-indigo-50 border border-indigo-200 text-xs flex items-center justify-between">
+                        <div>
+                            <p class="font-bold text-indigo-900">Pre-Arrival Online Consultation (#@Model.PreArrivalAppointment.Id)</p>
+                            <p class="text-indigo-700">@Model.PreArrivalAppointment.AppointmentDate.ToString("MMM dd, yyyy") &middot; @Model.PreArrivalAppointment.TimeSlot</p>
+                        </div>
+                        <span class="px-2.5 py-1 rounded bg-white text-indigo-800 font-bold">@Model.PreArrivalAppointment.Status</span>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <!-- Sidebar: Escalation & Related Tickets -->
+        <div class="space-y-5">
+            <div class="bg-white border border-slate-200 rounded-xl p-5">
+                <h2 class="text-sm font-bold text-slate-900 mb-2"><i class="fas fa-arrow-up-right-dots text-amber-600 mr-1.5"></i>Escalate to Admin Tourism Manager</h2>
+                <p class="text-xs text-slate-500 mb-3">Need Admin to prepare a package, adjust pricing, or coordinate hospital/visa logistics? Submit an escalation note.</p>
+                <form asp-action="EscalateTourismToAdmin" method="post" class="space-y-3 text-xs">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="requestId" value="@Model.Id" />
+                    <textarea name="reason" rows="3" required placeholder="Describe patient's request (e.g. urgent quote, date change, hotel upgrade)..."
+                              class="w-full rounded-lg border border-slate-200 p-2.5 outline-none focus:border-blue-500"></textarea>
+                    <button type="submit" class="w-full py-2.5 rounded-lg bg-amber-600 text-white font-semibold hover:bg-amber-700 transition-colors">
+                        Escalate Case to Admin
+                    </button>
+                </form>
+            </div>
+
+            <div class="bg-white border border-slate-200 rounded-xl p-5">
+                <h2 class="text-sm font-bold text-slate-900 mb-3">Patient's Support Tickets (@patientTickets.Count)</h2>
+                @if (!patientTickets.Any())
+                {
+                    <p class="text-xs text-slate-400">No support tickets found for this patient.</p>
+                }
+                else
+                {
+                    <div class="space-y-2 text-xs">
+                        @foreach (var t in patientTickets)
+                        {
+                            <a href="@Url.Action("Ticket", "Support", new { id = t.Id })" class="block p-2.5 rounded-lg border border-slate-200 hover:bg-slate-50 flex items-center justify-between gap-2">
+                                <div class="min-w-0">
+                                    <p class="font-semibold text-slate-900 truncate">@t.TicketNumber &middot; @t.Subject</p>
+                                    <p class="text-slate-500">@t.Category &middot; @t.CreatedAt.ToString("MMM dd")</p>
+                                </div>
+                                <span class="px-2 py-0.5 rounded bg-slate-100 font-semibold shrink-0">@t.Status</span>
+                            </a>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+

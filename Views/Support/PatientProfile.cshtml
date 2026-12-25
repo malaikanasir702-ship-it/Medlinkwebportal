@@ -9,6 +9,7 @@
     var refunds = ViewBag.Refunds as List<MedLinkPortal.Models.SupportRefundLog> ?? new();
     var orders = ViewBag.PharmacyOrders as List<MedLinkPortal.Models.PharmacyOrder> ?? new();
     var labs = ViewBag.LabBookings as List<MedLinkPortal.Models.LabBooking> ?? new();
+    var tourismRequests = ViewBag.TourismRequests as List<MedLinkPortal.Models.MedicalTourismRequest> ?? new();
     var healthRecords = ViewBag.HealthRecords as List<MedLinkPortal.Models.HealthRecord> ?? new();
     var prescriptions = ViewBag.Prescriptions as List<MedLinkPortal.Models.Prescription> ?? new();
     DateTime? regDate = ViewBag.RegistrationDate as DateTime?;
@@ -28,7 +29,7 @@
     <div class="bg-white border border-slate-200 rounded-xl p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
             <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">AUDITED PATIENT PROFILE &middot; ID: @p?.Id</p>
-            <h1 class="text-xl font-bold text-slate-900 mt-0.5">@p?.FullName</h1>
+            <h1 class="text-xl font-bold text-slate-900 mt-0.5">@(!string.IsNullOrWhiteSpace(p?.FullName) ? p!.FullName.Trim() : (!string.IsNullOrWhiteSpace(p?.Name) ? p!.Name : (p?.Email ?? "Patient")))</h1>
             <p class="text-xs text-slate-500 mt-0.5">@p?.Email &middot; @(p?.PhoneNumber ?? "No phone") &middot; @(p?.City ?? "Location N/A")</p>
         </div>
         <div class="flex flex-wrap gap-2">
@@ -200,6 +201,33 @@
                 }
             </div>
         </div>
+    </div>
+
+    <!-- Medical Tourism History -->
+    <div class="bg-white border border-slate-200 rounded-xl p-4">
+        <div class="flex items-center justify-between mb-3">
+            <h2 class="text-sm font-bold text-slate-900"><i class="fas fa-earth-asia text-blue-600 mr-1.5"></i>Medical Tourism History (@tourismRequests.Count)</h2>
+        </div>
+        @if (!tourismRequests.Any())
+        {
+            <p class="text-xs text-slate-400">No medical tourism requests for this patient.</p>
+        }
+        else
+        {
+            <div class="space-y-2 text-xs">
+                @foreach (var tr in tourismRequests)
+                {
+                    <a href="@Url.Action("MedicalTourismCase", "Support", new { id = tr.Id })"
+                       class="block p-3 rounded-lg border border-slate-200 hover:bg-slate-50 flex items-center justify-between gap-3">
+                        <div>
+                            <p class="font-semibold text-slate-900">Case #@tr.Id.ToString("D5") &middot; @tr.TreatmentType (@tr.RequestType)</p>
+                            <p class="text-slate-500">@tr.SourceCountry &rarr; @tr.PreferredCity, @tr.PreferredCountry &middot; @tr.CreatedAt.ToString("MMM dd, yyyy")</p>
+                        </div>
+                        <span class="px-2.5 py-1 rounded bg-slate-100 font-semibold text-slate-700">@tr.Status</span>
+                    </a>
+                }
+            </div>
+        }
     </div>
 </div>
 

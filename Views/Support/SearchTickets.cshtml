@@ -54,7 +54,7 @@
                     <select name="category"
                             class="w-full rounded-lg border border-slate-200 px-2.5 py-2 bg-white outline-none focus:border-slate-900">
                         <option value="">All Categories</option>
-                        @foreach (var c in new[] { "Payment", "Order", "Appointment", "Lab", "Technical", "Account", "Other" })
+                        @foreach (var c in new[] { "Payment", "Order", "Appointment", "Lab", "MedicalTourism", "Technical", "Account", "Other" })
                         {
                             <option value="@c" selected="@(category == c)">@c</option>
                         }

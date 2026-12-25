@@ -1,0 +1,159 @@
+@model List<MedLinkPortal.Models.MedicalTourismRequest>
+@{
+    Layout = "~/Views/Shared/_SupportAgentLayout.cshtml";
+    ViewData["Title"] = "Medical Tourism Support";
+    var q = (string?)ViewBag.Query ?? "";
+    var pathway = (string?)ViewBag.Pathway ?? "";
+    var status = (string?)ViewBag.Status ?? "";
+    var usersMap = ViewBag.PatientUsers as Dictionary<string, MedLinkPortal.Areas.Identity.Pages.Account.ApplicationUser>
+                   ?? new Dictionary<string, MedLinkPortal.Areas.Identity.Pages.Account.ApplicationUser>();
+
+    int totalCases = Model.Count;
+    int pendingCases = Model.Count(x => x.Status == MedLinkPortal.Models.RequestStatus.Pending);
+    int inboundCases = Model.Count(x => x.RequestType == MedLinkPortal.Models.TourismRequestType.Inbound);
+    int withPackage = Model.Count(x => x.AssignedPackage != null);
+}
+
+<div class="space-y-5">
+    <!-- Header -->
+    <div class="bg-white border border-slate-200 rounded-xl p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div>
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-blue-600">CUSTOMER CARE &middot; MEDICAL TOURISM DESK</p>
+            <h1 class="text-xl font-bold text-slate-900 mt-0.5">Medical Tourism Inquiries &amp; Cases</h1>
+            <p class="text-xs text-slate-500 mt-0.5">Assist international &amp; outbound patients with treatment inquiries, package status, pre-arrival consultations, and Admin escalations.</p>
+        </div>
+        <form method="get" class="flex flex-wrap items-center gap-2">
+            <input type="text" name="q" value="@q" placeholder="Case #, Treatment, City, Patient..."
+                   class="px-3.5 py-2 rounded-xl border border-slate-200 text-xs w-60 outline-none focus:border-blue-500" />
+            <select name="pathway" class="px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white font-semibold text-slate-700">
+                <option value="">All Pathways</option>
+                <option value="Inbound" selected="@(pathway == "Inbound")">Inbound</option>
+                <option value="Outbound" selected="@(pathway == "Outbound")">Outbound</option>
+            </select>
+            <select name="status" class="px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white font-semibold text-slate-700">
+                <option value="">All Statuses</option>
+                @foreach (var s in Enum.GetNames(typeof(MedLinkPortal.Models.RequestStatus)))
+                {
+                    <option value="@s" selected="@(status == s)">@s</option>
+                }
+            </select>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold hover:bg-blue-600 transition-colors">Filter</button>
+        </form>
+    </div>
+
+    <!-- KPI Strip -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white border border-slate-200 rounded-xl p-4">
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Matching Cases</p>
+            <p class="text-2xl font-bold text-slate-900 mt-1 tabular-nums">@totalCases</p>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-4">
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Pending Review</p>
+            <p class="text-2xl font-bold text-amber-600 mt-1 tabular-nums">@pendingCases</p>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-4">
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Inbound Journeys</p>
+            <p class="text-2xl font-bold text-emerald-600 mt-1 tabular-nums">@inboundCases</p>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-4">
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Package Assigned</p>
+            <p class="text-2xl font-bold text-blue-600 mt-1 tabular-nums">@withPackage</p>
+        </div>
+    </div>
+
+    <!-- Table -->
+    <div class="bg-white border border-slate-200 rounded-xl overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+                <thead class="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                    <tr>
+                        <th class="px-4 py-3">Case # &amp; Date</th>
+                        <th class="px-4 py-3">Patient</th>
+                        <th class="px-4 py-3">Pathway</th>
+                        <th class="px-4 py-3">Treatment &amp; Destination</th>
+                        <th class="px-4 py-3">Package / Budget</th>
+                        <th class="px-4 py-3">Status</th>
+                        <th class="px-4 py-3 text-right">Action</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200 text-xs">
+                    @if (!Model.Any())
+                    {
+                        <tr>
+                            <td colspan="7" class="px-4 py-12 text-center text-slate-400">
+                                <i class="fas fa-earth-asia text-2xl mb-2 block text-slate-300"></i>
+                                No Medical Tourism cases match your filters.
+                            </td>
+                        </tr>
+                    }
+                    else
+                    {
+                        @foreach (var r in Model)
+                        {
+                            usersMap.TryGetValue(r.UserId ?? "", out var u);
+                            var pName = u != null
+                                ? (!string.IsNullOrWhiteSpace(u.FullName) ? u.FullName.Trim() : (!string.IsNullOrWhiteSpace(u.Name) ? u.Name : (u.Email ?? "Patient")))
+                                : (r.UserId ?? "Guest");
+                            var isInbound = r.RequestType == MedLinkPortal.Models.TourismRequestType.Inbound;
+
+                            <tr class="hover:bg-slate-50 transition-colors">
+                                <td class="px-4 py-3">
+                                    <p class="font-bold text-slate-900">Case #@r.Id.ToString("D5")</p>
+                                    <p class="text-[11px] text-slate-500">@r.CreatedAt.ToString("MMM dd, yyyy")</p>
+                                </td>
+                                <td class="px-4 py-3">
+                                    <p class="font-semibold text-slate-900">@pName</p>
+                                    @if (u != null)
+                                    {
+                                        <p class="text-[11px] text-slate-500">@u.Email</p>
+                                    }
+                                </td>
+                                <td class="px-4 py-3">
+                                    <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase @(isInbound ? "bg-emerald-50 text-emerald-700" : "bg-blue-50 text-blue-700")">
+                                        @r.RequestType
+                                    </span>
+                                </td>
+                                <td class="px-4 py-3">
+                                    <p class="font-semibold text-slate-900 capitalize">@r.TreatmentType</p>
+                                    <p class="text-[11px] text-slate-500">@r.SourceCountry &rarr; @r.PreferredCity, @r.PreferredCountry</p>
+                                </td>
+                                <td class="px-4 py-3">
+                                    @if (r.AssignedPackage != null)
+                                    {
+                                        <p class="font-semibold text-emerald-700">PKR @r.AssignedPackage.TotalPrice.ToString("N0")</p>
+                                        <p class="text-[11px] text-slate-500">@(r.AssignedPackage.Hospital?.Name ?? "Assigned")</p>
+                                    }
+                                    else
+                                    {
+                                        <p class="text-slate-600 font-medium">@(r.BudgetRange ?? "N/A")</p>
+                                        <p class="text-[11px] text-slate-400">No package yet</p>
+                                    }
+                                </td>
+                                <td class="px-4 py-3">
+                                    <span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 text-[10px] font-bold uppercase">@r.Status</span>
+                                </td>
+                                <td class="px-4 py-3 text-right">
+                                    <div class="inline-flex items-center gap-1.5">
+                                        <a href="@Url.Action("MedicalTourismCase", "Support", new { id = r.Id })"
+                                           class="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-[11px] font-semibold hover:bg-blue-600 transition-colors">
+                                            View Case
+                                        </a>
+                                        @if (!string.IsNullOrEmpty(r.UserId))
+                                        {
+                                            <a href="@Url.Action("PatientProfile", "Support", new { id = r.UserId })"
+                                               class="px-2.5 py-1.5 rounded-lg border border-slate-200 text-slate-600 text-[11px] font-semibold hover:bg-slate-100"
+                                               title="Patient Profile">
+                                                <i class="fas fa-user"></i>
+                                            </a>
+                                        }
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+

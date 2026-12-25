@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using MedLinkPortal.Models;
 using MedLinkPortal.Areas.Admin.Models;
 using System.Linq;
@@ -35,12 +36,12 @@ namespace MedLinkPortal.Areas.Admin.Controllers
             var adminData = _context.AdminPatients.ToList().ToDictionary(p => p.Id);
             
             var model = patients.Select(u => {
-                // If we have admin data, use it, otherwise default
+                var displayName = !string.IsNullOrWhiteSpace(u.FullName)
+                    ? u.FullName.Trim()
+                    : (!string.IsNullOrWhiteSpace(u.Name) ? u.Name.Trim() : (u.UserName ?? "Unregistered User"));
                 if (adminData.TryGetValue(u.Id, out var existing))
                 {
-                    // Ensure Name matches User if changed, or keep Admin override? 
-                    // Let's prefer User Name if available, or fallback to Admin Data
-                    existing.Name = u.Name ?? u.UserName ?? existing.Name; 
+                    existing.Name = displayName;
                     existing.Phone = u.PhoneNumber ?? existing.Phone;
                     return existing;
                 }
@@ -48,17 +49,110 @@ namespace MedLinkPortal.Areas.Admin.Controllers
                 return new Patient
                 {
                     Id = u.Id,
-                    Name = u.Name ?? u.UserName ?? "Unregistered User",
+                    Name = displayName,
                     Status = "STABLE",
                     Diagnostic = "Pending Evaluation",
                     Node = "General Intake",
-                    DateRegistered = DateTime.Now, // Approximation
+                    DateRegistered = DateTime.Now,
                     Phone = u.PhoneNumber ?? "N/A"
                 };
             }).OrderByDescending(p => p.DateRegistered).ToList();
 
             ViewBag.SuspendedIds = patients.Where(u => u.IsSuspended).Select(u => u.Id).ToHashSet();
+            ViewBag.PatientMeta = patients.ToDictionary(u => u.Id, u => new {
+                Email = u.Email ?? u.UserName ?? "N/A",
+                Phone = u.PhoneNumber ?? "No phone",
+                City = u.City ?? "",
+                EmailConfirmed = u.EmailConfirmed,
+                TwoFactorEnabled = u.TwoFactorEnabled,
+                IsPro = u.IsPro
+            });
             return View(model);
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> Profile(string id)
+        {
+            if (string.IsNullOrWhiteSpace(id)) return NotFound();
+
+            var patient = await _userManager.FindByIdAsync(id);
+            if (patient == null) return NotFound();
+
+            await _governance.LogAuditAsync(
+                _userManager.GetUserId(User) ?? "",
+                User.Identity?.Name ?? "Admin",
+                "ViewPatientProfile",
+                "Patient",
+                id,
+                $"Viewed full 360 clinical & account profile for {patient.Email ?? patient.UserName}",
+                HttpContext.Connection.RemoteIpAddress?.ToString());
+
+            var adminRecord = await _context.AdminPatients.FirstOrDefaultAsync(p => p.Id == id);
+
+            var appointments = await _context.Appointments
+                .Include(a => a.Doctor)
+                .Where(a => a.UserId == id)
+                .OrderByDescending(a => a.AppointmentDate)
+                .Take(50)
+                .ToListAsync();
+
+            var tickets = await _context.SupportTickets
+                .Where(t => t.SubmittedByUserId == id)
+                .OrderByDescending(t => t.CreatedAt)
+                .Take(30)
+                .ToListAsync();
+
+            var refunds = await _context.SupportRefundLogs
+                .Where(r => r.UserId == id)
+                .OrderByDescending(r => r.CreatedAt)
+                .ToListAsync();
+
+            var pharmacyOrders = await _context.PharmacyOrders
+                .Include(o => o.OrderItems)
+                .Where(o => o.PatientId == id)
+                .OrderByDescending(o => o.CreatedAt)
+                .Take(30)
+                .ToListAsync();
+
+            var labBookings = await _context.LabBookings
+                .Include(l => l.Laboratory)
+                .Include(l => l.BookingItems)
+                .Where(l => l.PatientId == id)
+                .OrderByDescending(l => l.BookingDate)
+                .Take(30)
+                .ToListAsync();
+
+            var healthRecords = await _context.HealthRecords
+                .Where(h => h.UserId == id)
+                .OrderByDescending(h => h.Date)
+                .Take(30)
+                .ToListAsync();
+
+            var prescriptions = await _context.Prescriptions
+                .Where(p => p.PatientId == id)
+                .OrderByDescending(p => p.CreatedAt)
+                .Take(30)
+                .ToListAsync();
+
+            var sessions = await _context.UserSessions
+                .Where(s => s.UserId == id)
+                .OrderByDescending(s => s.LoginTime)
+                .Take(15)
+                .ToListAsync();
+
+            ViewBag.PatientUser = patient;
+            ViewBag.AdminRecord = adminRecord;
+            ViewBag.Appointments = appointments;
+            ViewBag.Tickets = tickets;
+            ViewBag.Refunds = refunds;
+            ViewBag.PharmacyOrders = pharmacyOrders;
+            ViewBag.LabBookings = labBookings;
+            ViewBag.HealthRecords = healthRecords;
+            ViewBag.Prescriptions = prescriptions;
+            ViewBag.Sessions = sessions;
+            ViewBag.RegistrationDate = sessions.LastOrDefault()?.LoginTime ?? appointments.LastOrDefault()?.CreatedAt;
+
+            return View();
         }
 
         [HttpPost]

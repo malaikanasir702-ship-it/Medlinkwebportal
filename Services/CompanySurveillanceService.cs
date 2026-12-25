@@ -114,9 +114,9 @@ namespace MedLinkPortal.Services
                     );
                 ");
             }
-            catch
+            catch (Exception ex)
             {
-                // Non-Postgres or already exists
+                System.Diagnostics.Debug.WriteLine($"[CompanySurveillanceService] EnsureSchemaAsync: {ex.Message}");
             }
             _schemaEnsured = true;
         }
@@ -151,7 +151,10 @@ namespace MedLinkPortal.Services
                 }
                 await _context.SaveChangesAsync();
             }
-            catch { }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[CompanySurveillanceService] RecordAdminSessionAsync: {ex.Message}");
+            }
         }
 
         private static string SummarizeUserAgent(string ua)

@@ -99,15 +99,11 @@ namespace MedLinkPortal.Controllers.Api
         private async Task<IntegrationPartner?> ValidatePartnerKeyAsync(string? partnerKey)
         {
             if (string.IsNullOrWhiteSpace(partnerKey))
-            {
-                // Development fallback default partner
-                return new IntegrationPartner { Id = 1, PartnerName = "Default Hospital", IsActive = true, ApiKey = "dev" };
-            }
+                return null;
 
-            var partner = await _db.IntegrationPartners
+            return await _db.IntegrationPartners
+                .AsNoTracking()
                 .FirstOrDefaultAsync(p => p.ApiKey == partnerKey && p.IsActive);
-
-            return partner;
         }
     }
 }

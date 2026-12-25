@@ -74,10 +74,12 @@ namespace MedLinkPortal.Areas.Lab.Controllers
             if (lab == null) return Content("No Laboratory found or access denied. Please contact system administrator.");
 
             var bookings = await _context.LabBookings
+                .AsNoTracking()
                 .Include(b => b.BookingItems).ThenInclude(bi => bi.MedicalTest)
                 .Include(b => b.TestResults)
                 .Where(b => b.LaboratoryId == lab.Id)
                 .OrderByDescending(b => b.BookingDate)
+                .Take(200)
                 .ToListAsync();
 
             var now = DateTime.Now;
@@ -114,10 +116,12 @@ namespace MedLinkPortal.Areas.Lab.Controllers
 
             var settings = await _settingsService.GetAsync();
             var bookings = await _context.LabBookings
+                .AsNoTracking()
                 .Include(b => b.BookingItems).ThenInclude(bi => bi.MedicalTest)
                 .Include(b => b.TestResults)
                 .Where(b => b.LaboratoryId == lab.Id)
                 .OrderByDescending(b => b.BookingDate)
+                .Take(200)
                 .ToListAsync();
 
             var payouts = await _context.PartnerPayouts

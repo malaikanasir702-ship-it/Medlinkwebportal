@@ -27,23 +27,23 @@ namespace MedLinkPortal.Controllers
             _env = env;
         }
 
-        public IActionResult Index()
+        public async Task<IActionResult> Index()
         {
-            var model = GetBaseModel();
+            var model = await GetBaseModelAsync();
             model.ActiveTab = "medical-tourism";
             return View(model);
         }
 
-        public IActionResult InboundLanding()
+        public async Task<IActionResult> InboundLanding()
         {
-            var model = GetBaseModel();
+            var model = await GetBaseModelAsync();
             model.ActiveTab = "medical-tourism";
             return View(model);
         }
 
-        public IActionResult AllDestinations()
+        public async Task<IActionResult> AllDestinations()
         {
-            var model = GetBaseModel();
+            var model = await GetBaseModelAsync();
             model.ActiveTab = "medical-tourism";
             return View(model);
         }
@@ -58,25 +58,25 @@ namespace MedLinkPortal.Controllers
             return View();
         }
 
-        public IActionResult CostEstimator()
+        public async Task<IActionResult> CostEstimator()
         {
-            var model = GetBaseModel();
+            var model = await GetBaseModelAsync();
             model.ActiveTab = "medical-tourism";
             return View(model);
         }
 
-        public IActionResult VisaSupport()
+        public async Task<IActionResult> VisaSupport()
         {
-            var model = GetBaseModel();
+            var model = await GetBaseModelAsync();
             model.ActiveTab = "medical-tourism";
             return View(model);
         }
 
         // ── Visa Application Submit ─────────────────────────────────────────
         [HttpGet]
-        public IActionResult ApplyVisa(int? tourismRequestId)
+        public async Task<IActionResult> ApplyVisa(int? tourismRequestId)
         {
-            var model = GetBaseModel();
+            var model = await GetBaseModelAsync();
             model.ActiveTab = "medical-tourism";
             ViewBag.TourismRequestId = tourismRequestId;
             return View(model);
@@ -175,16 +175,16 @@ namespace MedLinkPortal.Controllers
                 .OrderByDescending(v => v.CreatedAt)
                 .ToListAsync();
 
-            var model = GetBaseModel();
+            var model = await GetBaseModelAsync();
             model.ActiveTab = "medical-tourism";
             ViewBag.Applications = applications;
             return View(model);
         }
 
         [HttpGet]
-        public IActionResult RequestInbound()
+        public async Task<IActionResult> RequestInbound()
         {
-            var model = GetBaseModel();
+            var model = await GetBaseModelAsync();
             model.ActiveTab = "medical-tourism";
             return View(model);
         }
@@ -198,7 +198,7 @@ namespace MedLinkPortal.Controllers
                 var ext = Path.GetExtension(MedicalReportFile.FileName).ToLowerInvariant();
                 if (!allowedExts.Contains(ext))
                 {
-                    var errModel = GetBaseModel();
+                    var errModel = await GetBaseModelAsync();
                     errModel.ActiveTab = "medical-tourism";
                     ViewBag.ReportError = "Only PDF, JPG, PNG, or WEBP files are allowed.";
                     return View(errModel);
@@ -206,7 +206,7 @@ namespace MedLinkPortal.Controllers
 
                 if (MedicalReportFile.Length > 10 * 1024 * 1024)
                 {
-                    var errModel = GetBaseModel();
+                    var errModel = await GetBaseModelAsync();
                     errModel.ActiveTab = "medical-tourism";
                     ViewBag.ReportError = "File size must be 10 MB or less.";
                     return View(errModel);
@@ -225,7 +225,7 @@ namespace MedLinkPortal.Controllers
 
             if (string.IsNullOrWhiteSpace(request.MedicalReportsUrl))
             {
-                var errModel = GetBaseModel();
+                var errModel = await GetBaseModelAsync();
                 errModel.ActiveTab = "medical-tourism";
                 ViewBag.ReportError = "Please upload your medical report to proceed.";
                 return View(errModel);
@@ -287,7 +287,7 @@ namespace MedLinkPortal.Controllers
                 .OrderByDescending(r => r.CreatedAt)
                 .ToListAsync();
 
-            var model = GetBaseModel();
+            var model = await GetBaseModelAsync();
             model.ActiveTab = "medical-tourism";
             ViewBag.Requests = requests;
             
@@ -310,17 +310,17 @@ namespace MedLinkPortal.Controllers
                     .ThenInclude(a => a.Doctor)
                 .FirstOrDefaultAsync(r => r.AssignedPackageId == id && r.UserId == userId);
 
-            var model = GetBaseModel();
+            var model = await GetBaseModelAsync();
             model.ActiveTab = "medical-tourism";
             ViewBag.Package = package;
             ViewBag.TourismRequest = tourismRequest;
             return View(model);
         }
 
-        private PatientDashboardModel GetBaseModel()
+        private async Task<PatientDashboardModel> GetBaseModelAsync()
         {
             var userId = _userManager.GetUserId(User);
-            var user = _userManager.GetUserAsync(User).Result;
+            var user = await _userManager.GetUserAsync(User);
             
             var model = new PatientDashboardModel
             {
@@ -397,7 +397,7 @@ namespace MedLinkPortal.Controllers
             }
 
             // Prepare View Model
-            var model = GetBaseModel();
+            var model = await GetBaseModelAsync();
             model.ActiveTab = "medical-tourism";
             
             ViewBag.SessionId = session_id;
@@ -499,7 +499,7 @@ namespace MedLinkPortal.Controllers
             [FromQuery] string? destination,
             [FromServices] Services.IMatchingEngineService matchingEngine)
         {
-            var model = GetBaseModel();
+            var model = await GetBaseModelAsync();
             model.ActiveTab = "medical-tourism";
 
             var packagesQuery = _context.MedicalTourismPackages

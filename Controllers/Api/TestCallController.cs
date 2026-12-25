@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using MedLinkPortal.Services;
 using Microsoft.AspNetCore.Identity;
@@ -7,6 +8,7 @@ namespace MedLinkPortal.Controllers.Api
 {
     [Route("api/[controller]")]
     [ApiController]
+    [Authorize(Roles = "Admin")]
     public class TestCallController : ControllerBase
     {
         private readonly INotificationService _notificationService;

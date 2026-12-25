@@ -62,10 +62,12 @@ namespace MedLinkPortal.Controllers
         public async Task<IActionResult> Dashboard()
         {
             var orders = await _context.PharmacyOrders
+                .AsNoTracking()
                 .Include(o => o.Patient)
                 .Include(o => o.Prescription)
                 .Include(o => o.OrderItems).ThenInclude(oi => oi.Medicine)
                 .OrderByDescending(o => o.CreatedAt)
+                .Take(200)
                 .ToListAsync();
 
             var now = DateTime.UtcNow;
@@ -218,6 +220,7 @@ namespace MedLinkPortal.Controllers
         public async Task<IActionResult> Orders(string? status = null)
         {
             var query = _context.PharmacyOrders
+                .AsNoTracking()
                 .Include(o => o.Patient)
                 .Include(o => o.OrderItems)
                 .ThenInclude(oi => oi.Medicine)
@@ -228,7 +231,7 @@ namespace MedLinkPortal.Controllers
                 query = query.Where(o => o.Status == parsedStatus);
             }
 
-            var orders = await query.OrderByDescending(o => o.CreatedAt).ToListAsync();
+            var orders = await query.OrderByDescending(o => o.CreatedAt).Take(250).ToListAsync();
             ViewBag.StatusFilter = status ?? "";
             return View(orders);
         }

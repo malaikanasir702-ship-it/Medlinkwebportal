@@ -1,0 +1,740 @@
+@using System.Text.Json
+@{
+    ViewData["Title"] = "Patient 360° Profile";
+    var p = ViewBag.PatientUser as MedLinkPortal.Areas.Identity.Pages.Account.ApplicationUser;
+    var adminRec = ViewBag.AdminRecord as MedLinkPortal.Areas.Admin.Models.Patient;
+    var appointments = ViewBag.Appointments as List<MedLinkPortal.Models.Appointment> ?? new();
+    var tickets = ViewBag.Tickets as List<MedLinkPortal.Models.SupportTicket> ?? new();
+    var refunds = ViewBag.Refunds as List<MedLinkPortal.Models.SupportRefundLog> ?? new();
+    var orders = ViewBag.PharmacyOrders as List<MedLinkPortal.Models.PharmacyOrder> ?? new();
+    var labs = ViewBag.LabBookings as List<MedLinkPortal.Models.LabBooking> ?? new();
+    var healthRecords = ViewBag.HealthRecords as List<MedLinkPortal.Models.HealthRecord> ?? new();
+    var prescriptions = ViewBag.Prescriptions as List<MedLinkPortal.Models.Prescription> ?? new();
+    var sessions = ViewBag.Sessions as List<MedLinkPortal.Models.UserSession> ?? new();
+    DateTime? regDate = ViewBag.RegistrationDate as DateTime?;
+
+    bool isLocked = p != null && p.LockoutEnd.HasValue && p.LockoutEnd.Value > DateTimeOffset.UtcNow;
+    bool isSuspended = p?.IsSuspended ?? false;
+
+    string displayName = !string.IsNullOrWhiteSpace(p?.FullName)
+        ? p.FullName.Trim()
+        : (!string.IsNullOrWhiteSpace(p?.Name) ? p.Name.Trim() : (p?.Email ?? p?.UserName ?? "Patient"));
+
+    var initials = string.Join("", displayName
+        .Split(' ', StringSplitOptions.RemoveEmptyEntries)
+        .Take(2)
+        .Select(s => char.ToUpperInvariant(s[0])));
+    if (string.IsNullOrEmpty(initials)) initials = "P";
+
+    decimal totalSpentOrders = orders.Where(o => o.PaymentStatus == "Paid").Sum(o => o.TotalAmount);
+}
+
+<!-- Skeleton Loader -->
+<div class="skeleton-container space-y-6 pb-12">
+    <div class="skeleton w-48 h-8 rounded-lg"></div>
+    <div class="skeleton-card p-6 space-y-4">
+        <div class="flex items-center gap-4">
+            <div class="skeleton w-16 h-16 rounded-2xl"></div>
+            <div class="space-y-2 flex-1">
+                <div class="skeleton w-64 h-6 rounded"></div>
+                <div class="skeleton w-96 h-4 rounded"></div>
+            </div>
+        </div>
+    </div>
+    <div class="grid grid-cols-2 lg:grid-cols-5 gap-4">
+        @for (int i = 0; i < 5; i++)
+        {
+            <div class="skeleton-card p-4 space-y-2">
+                <div class="skeleton w-20 h-3 rounded"></div>
+                <div class="skeleton w-12 h-7 rounded"></div>
+            </div>
+        }
+    </div>
+</div>
+
+<div class="main-content-actual content-hidden space-y-6 pb-12">
+
+    <!-- Top Navigation & Audit Badge -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <a href="/Admin/Patient"
+           class="inline-flex items-center gap-2 text-xs font-semibold text-slate-600 hover:text-blue-600 transition-colors w-fit">
+            <i class="fas fa-arrow-left text-[11px]"></i>
+            <span>Back to Clinical Registry</span>
+        </a>
+        <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-100 border border-slate-200 text-[11px] font-semibold text-slate-600">
+            <i class="fas fa-shield-halved text-blue-600"></i>
+            <span>Admin Full-Access View &middot; Audited to Governance Log</span>
+        </div>
+    </div>
+
+    <!-- Patient 360° Identity & Governance Header -->
+    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-6">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+            <div class="flex items-start sm:items-center gap-4">
+                <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-slate-800 to-slate-900 text-white font-bold text-xl flex items-center justify-center shadow-sm shrink-0">
+                    @initials
+                </div>
+                <div class="min-w-0">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <h1 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">@displayName</h1>
+                        @if (p?.IsPro == true)
+                        {
+                            <span class="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200 text-[10px] font-bold uppercase">PRO Member</span>
+                        }
+                        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold border @(isSuspended ? "bg-rose-50 text-rose-700 border-rose-200" : isLocked ? "bg-amber-50 text-amber-700 border-amber-200" : "bg-emerald-50 text-emerald-700 border-emerald-200")">
+                            @(isSuspended ? "Suspended" : isLocked ? "Locked" : "Active Account")
+                        </span>
+                        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold border @(p?.EmailConfirmed == true ? "bg-blue-50 text-blue-700 border-blue-200" : "bg-slate-100 text-slate-600 border-slate-200")">
+                            @(p?.EmailConfirmed == true ? "Verified Email" : "Unverified Email")
+                        </span>
+                        @if (p?.TwoFactorEnabled == true)
+                        {
+                            <span class="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200 text-[11px] font-semibold">2FA Enabled</span>
+                        }
+                    </div>
+                    <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500 mt-1.5">
+                        <span><i class="fas fa-envelope text-slate-400 mr-1.5"></i>@(p?.Email ?? "N/A")</span>
+                        <span><i class="fas fa-phone text-slate-400 mr-1.5"></i>@(p?.PhoneNumber ?? "No phone")</span>
+                        <span><i class="fas fa-location-dot text-slate-400 mr-1.5"></i>@(string.IsNullOrWhiteSpace(p?.City) ? "Location N/A" : $"{p.City}{(string.IsNullOrWhiteSpace(p.Province) ? "" : ", " + p.Province)}")</span>
+                        <span class="font-mono text-[11px] text-slate-400">ID: @p?.Id</span>
+                    </div>
+                    @if (isSuspended && !string.IsNullOrWhiteSpace(p?.SuspensionReason))
+                    {
+                        <div class="mt-2.5 inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-700">
+                            <i class="fas fa-ban text-[11px]"></i>
+                            <span><strong>Suspension Reason:</strong> @p.SuspensionReason</span>
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <!-- Admin Governance Quick Actions -->
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+                @if (isSuspended)
+                {
+                    <button type="button" onclick="restorePatient('@p?.Id')"
+                            class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-emerald-600 text-white rounded-xl text-xs font-semibold hover:bg-emerald-700 transition-all shadow-xs">
+                        <i class="fas fa-rotate-left text-[11px]"></i>
+                        <span>Restore Account</span>
+                    </button>
+                }
+                else
+                {
+                    <button type="button" onclick="suspendPatient('@p?.Id')"
+                            class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-amber-50 text-amber-800 border border-amber-200 rounded-xl text-xs font-semibold hover:bg-amber-600 hover:text-white transition-all">
+                        <i class="fas fa-user-slash text-[11px]"></i>
+                        <span>Suspend</span>
+                    </button>
+                }
+                <button type="button" onclick="forceLogoutPatient('@p?.Id')"
+                        class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white border border-slate-200 text-slate-700 rounded-xl text-xs font-semibold hover:bg-slate-50 transition-all">
+                    <i class="fas fa-right-from-bracket text-[11px]"></i>
+                    <span>Force Logout</span>
+                </button>
+            </div>
+        </div>
+
+        @if (adminRec != null)
+        {
+            <div class="mt-5 pt-4 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                <div class="px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200/70">
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Primary Diagnostic</span>
+                    <span class="font-semibold text-slate-900 mt-0.5 block">@adminRec.Diagnostic</span>
+                </div>
+                <div class="px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200/70">
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Vital Standing</span>
+                    <span class="font-semibold text-slate-900 mt-0.5 block">@adminRec.Status</span>
+                </div>
+                <div class="px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200/70">
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Assigned Clinical Node</span>
+                    <span class="font-semibold text-slate-900 mt-0.5 block">@adminRec.Node</span>
+                </div>
+            </div>
+        }
+    </div>
+
+    <!-- Executive Summary Strip -->
+    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5">
+        <div class="bg-white border border-slate-200/80 rounded-xl p-4 shadow-xs">
+            <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">First Seen</p>
+            <p class="text-sm font-bold text-slate-900 mt-1">@(regDate.HasValue ? regDate.Value.ToString("MMM dd, yyyy") : "Signup Recorded")</p>
+        </div>
+        <div class="bg-white border border-slate-200/80 rounded-xl p-4 shadow-xs">
+            <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Appointments</p>
+            <p class="text-2xl font-bold text-slate-900 mt-0.5 tabular-nums">@appointments.Count</p>
+        </div>
+        <div class="bg-white border border-slate-200/80 rounded-xl p-4 shadow-xs">
+            <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Medical &amp; Rx</p>
+            <p class="text-2xl font-bold text-blue-600 mt-0.5 tabular-nums">@(healthRecords.Count + prescriptions.Count)</p>
+        </div>
+        <div class="bg-white border border-slate-200/80 rounded-xl p-4 shadow-xs">
+            <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Orders &amp; Labs</p>
+            <p class="text-2xl font-bold text-slate-900 mt-0.5 tabular-nums">@(orders.Count + labs.Count)</p>
+        </div>
+        <div class="bg-white border border-slate-200/80 rounded-xl p-4 shadow-xs">
+            <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Support Tickets</p>
+            <p class="text-2xl font-bold text-slate-900 mt-0.5 tabular-nums">@tickets.Count</p>
+        </div>
+        <div class="bg-white border border-slate-200/80 rounded-xl p-4 shadow-xs">
+            <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Paid Orders</p>
+            <p class="text-lg font-bold text-emerald-600 mt-1 tabular-nums">Rs. @totalSpentOrders.ToString("N0")</p>
+        </div>
+    </div>
+
+    <!-- Tabbed 360° History Navigation -->
+    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+        <div class="border-b border-slate-200 bg-slate-50/70 px-4 sm:px-6 flex items-center gap-1 overflow-x-auto">
+            <button type="button" class="profile-tab active px-4 py-3.5 text-xs font-bold border-b-2 border-blue-600 text-blue-600 whitespace-nowrap" data-tab="overview">
+                <i class="fas fa-layer-group mr-1.5"></i>Complete Overview
+            </button>
+            <button type="button" class="profile-tab px-4 py-3.5 text-xs font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-900 whitespace-nowrap" data-tab="medical">
+                <i class="fas fa-notes-medical mr-1.5"></i>Medical &amp; Prescriptions (@(healthRecords.Count + prescriptions.Count))
+            </button>
+            <button type="button" class="profile-tab px-4 py-3.5 text-xs font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-900 whitespace-nowrap" data-tab="appointments">
+                <i class="fas fa-calendar-check mr-1.5"></i>Appointments (@appointments.Count)
+            </button>
+            <button type="button" class="profile-tab px-4 py-3.5 text-xs font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-900 whitespace-nowrap" data-tab="orders">
+                <i class="fas fa-pills mr-1.5"></i>Pharmacy &amp; Labs (@(orders.Count + labs.Count))
+            </button>
+            <button type="button" class="profile-tab px-4 py-3.5 text-xs font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-900 whitespace-nowrap" data-tab="support">
+                <i class="fas fa-headset mr-1.5"></i>Support &amp; Refunds (@(tickets.Count + refunds.Count))
+            </button>
+            <button type="button" class="profile-tab px-4 py-3.5 text-xs font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-900 whitespace-nowrap" data-tab="security">
+                <i class="fas fa-lock mr-1.5"></i>Identity &amp; Sessions (@sessions.Count)
+            </button>
+        </div>
+
+        <div class="p-5 sm:p-6">
+
+            <!-- TAB 1: COMPLETE OVERVIEW -->
+            <div id="tab-overview" class="tab-panel space-y-6">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                    <!-- Recent Health Records -->
+                    <div class="border border-slate-200 rounded-xl p-4">
+                        <div class="flex items-center justify-between mb-3">
+                            <h3 class="text-sm font-bold text-slate-900"><i class="fas fa-file-medical text-blue-600 mr-1.5"></i>Health Records (@healthRecords.Count)</h3>
+                            <button type="button" onclick="switchTab('medical')" class="text-[11px] font-semibold text-blue-600 hover:underline">View All</button>
+                        </div>
+                        @if (!healthRecords.Any())
+                        {
+                            <p class="text-xs text-slate-400 py-4 text-center">No health records uploaded.</p>
+                        }
+                        else
+                        {
+                            <div class="space-y-2 text-xs">
+                                @foreach (var h in healthRecords.Take(5))
+                                {
+                                    <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-100 flex items-center justify-between gap-2">
+                                        <div class="min-w-0">
+                                            <p class="font-semibold text-slate-900 truncate">@h.Name <span class="text-slate-400 font-normal">(@h.Type)</span></p>
+                                            <p class="text-[11px] text-slate-500">@h.Category &middot; @h.Provider</p>
+                                        </div>
+                                        <span class="text-[11px] text-slate-500 shrink-0">@h.Date.ToString("MMM dd, yyyy")</span>
+                                    </div>
+                                }
+                            </div>
+                        }
+                    </div>
+
+                    <!-- Recent Prescriptions -->
+                    <div class="border border-slate-200 rounded-xl p-4">
+                        <div class="flex items-center justify-between mb-3">
+                            <h3 class="text-sm font-bold text-slate-900"><i class="fas fa-prescription text-emerald-600 mr-1.5"></i>Prescriptions (@prescriptions.Count)</h3>
+                            <button type="button" onclick="switchTab('medical')" class="text-[11px] font-semibold text-blue-600 hover:underline">View All</button>
+                        </div>
+                        @if (!prescriptions.Any())
+                        {
+                            <p class="text-xs text-slate-400 py-4 text-center">No prescriptions found.</p>
+                        }
+                        else
+                        {
+                            <div class="space-y-2 text-xs">
+                                @foreach (var rx in prescriptions.Take(5))
+                                {
+                                    <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-100 flex items-center justify-between gap-2">
+                                        <div class="min-w-0">
+                                            <p class="font-semibold text-slate-900 truncate">@rx.Diagnosis</p>
+                                            <p class="text-[11px] text-slate-500 truncate">@(string.IsNullOrWhiteSpace(rx.Notes) ? "Appt #" + rx.AppointmentId : rx.Notes)</p>
+                                        </div>
+                                        <span class="text-[11px] text-slate-500 shrink-0">@rx.CreatedAt.ToString("MMM dd, yyyy")</span>
+                                    </div>
+                                }
+                            </div>
+                        }
+                    </div>
+
+                    <!-- Recent Appointments -->
+                    <div class="border border-slate-200 rounded-xl p-4">
+                        <div class="flex items-center justify-between mb-3">
+                            <h3 class="text-sm font-bold text-slate-900"><i class="fas fa-calendar-check text-indigo-600 mr-1.5"></i>Recent Appointments</h3>
+                            <button type="button" onclick="switchTab('appointments')" class="text-[11px] font-semibold text-blue-600 hover:underline">View All</button>
+                        </div>
+                        @if (!appointments.Any())
+                        {
+                            <p class="text-xs text-slate-400 py-4 text-center">No appointments found.</p>
+                        }
+                        else
+                        {
+                            <div class="space-y-2 text-xs">
+                                @foreach (var a in appointments.Take(5))
+                                {
+                                    <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-100 flex items-center justify-between gap-2">
+                                        <div>
+                                            <p class="font-semibold text-slate-900">#@a.Id &middot; Dr. @(a.Doctor?.Name ?? "N/A")</p>
+                                            <p class="text-[11px] text-slate-500">@a.AppointmentDate.ToString("MMM dd, yyyy") &middot; @a.TimeSlot (@(a.ConsultationType ?? "Standard"))</p>
+                                        </div>
+                                        <span class="px-2 py-0.5 rounded bg-white border border-slate-200 text-[11px] font-semibold text-slate-700">@a.Status</span>
+                                    </div>
+                                }
+                            </div>
+                        }
+                    </div>
+
+                    <!-- Recent Support & Refunds -->
+                    <div class="border border-slate-200 rounded-xl p-4">
+                        <div class="flex items-center justify-between mb-3">
+                            <h3 class="text-sm font-bold text-slate-900"><i class="fas fa-headset text-amber-600 mr-1.5"></i>Support Tickets &amp; Refunds</h3>
+                            <button type="button" onclick="switchTab('support')" class="text-[11px] font-semibold text-blue-600 hover:underline">View All</button>
+                        </div>
+                        @if (!tickets.Any() && !refunds.Any())
+                        {
+                            <p class="text-xs text-slate-400 py-4 text-center">No support tickets or refund logs.</p>
+                        }
+                        else
+                        {
+                            <div class="space-y-2 text-xs">
+                                @foreach (var t in tickets.Take(4))
+                                {
+                                    <a href="@Url.Action("Ticket", "Support", new { area = "", id = t.Id })" class="block p-2.5 rounded-lg bg-slate-50 border border-slate-100 hover:border-blue-200 flex items-center justify-between gap-2">
+                                        <div class="min-w-0">
+                                            <p class="font-semibold text-slate-900 truncate">@t.TicketNumber &middot; @t.Subject</p>
+                                            <p class="text-[11px] text-slate-500">@t.Category &middot; @t.CreatedAt.ToString("MMM dd, yyyy")</p>
+                                        </div>
+                                        <span class="px-2 py-0.5 rounded bg-white border border-slate-200 text-[11px] font-semibold text-slate-700 shrink-0">@t.Status</span>
+                                    </a>
+                                }
+                                @foreach (var r in refunds.Take(2))
+                                {
+                                    <div class="p-2.5 rounded-lg bg-amber-50/50 border border-amber-200/70 flex items-center justify-between">
+                                        <span>Refund: <strong>Rs. @r.Amount.ToString("N0")</strong> &middot; @r.Reason</span>
+                                        <span class="px-2 py-0.5 rounded bg-white border border-amber-200 text-[11px] font-semibold">@r.Status</span>
+                                    </div>
+                                }
+                            </div>
+                        }
+                    </div>
+                </div>
+
+                <!-- Payment & Order Snapshot -->
+                <div class="border border-slate-200 rounded-xl p-4">
+                    <h3 class="text-sm font-bold text-slate-900 mb-3"><i class="fas fa-credit-card text-slate-700 mr-1.5"></i>Payment, Pharmacy &amp; Lab Summary</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+                        <div class="p-3 rounded-lg bg-slate-50 border border-slate-100">
+                            <p class="font-bold text-slate-700 mb-2">Stripe Appointment Payments</p>
+                            @{
+                                var paidAppts = appointments.Where(x => !string.IsNullOrEmpty(x.StripeSessionId)).ToList();
+                            }
+                            @if (!paidAppts.Any()) { <p class="text-slate-400">No Stripe appointment payments.</p> }
+                            @foreach (var a in paidAppts.Take(5))
+                            {
+                                <p class="py-1 border-b border-slate-200/60 last:border-0">Appt #@a.Id &middot; Paid (@a.AppointmentDate.ToString("MMM dd, yyyy"))</p>
+                            }
+                        </div>
+                        <div class="p-3 rounded-lg bg-slate-50 border border-slate-100">
+                            <p class="font-bold text-slate-700 mb-2">Pharmacy Orders (@orders.Count)</p>
+                            @if (!orders.Any()) { <p class="text-slate-400">No pharmacy orders.</p> }
+                            @foreach (var o in orders.Take(5))
+                            {
+                                <p class="py-1 border-b border-slate-200/60 last:border-0">Order #@o.Id &middot; Rs. @o.TotalAmount.ToString("N0") &middot; <strong>@o.PaymentStatus</strong></p>
+                            }
+                        </div>
+                        <div class="p-3 rounded-lg bg-slate-50 border border-slate-100">
+                            <p class="font-bold text-slate-700 mb-2">Lab Bookings (@labs.Count)</p>
+                            @if (!labs.Any()) { <p class="text-slate-400">No lab bookings.</p> }
+                            @foreach (var l in labs.Take(5))
+                            {
+                                <p class="py-1 border-b border-slate-200/60 last:border-0">Lab #@l.Id &middot; @(l.Laboratory?.Name ?? "Lab") &middot; <strong>@l.Status</strong></p>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 2: MEDICAL & PRESCRIPTIONS -->
+            <div id="tab-medical" class="tab-panel hidden space-y-6">
+                <div>
+                    <h3 class="text-sm font-bold text-slate-900 mb-3">Health Records (@healthRecords.Count)</h3>
+                    @if (!healthRecords.Any())
+                    {
+                        <p class="text-xs text-slate-400 p-4 border border-dashed border-slate-200 rounded-xl text-center">No health records found for this patient.</p>
+                    }
+                    else
+                    {
+                        <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                            <table class="w-full text-left text-xs border-collapse">
+                                <thead class="bg-slate-50 text-slate-500 uppercase text-[10px] font-bold border-b border-slate-200">
+                                    <tr>
+                                        <th class="px-4 py-3">Document Name</th>
+                                        <th class="px-4 py-3">Category / Type</th>
+                                        <th class="px-4 py-3">Provider</th>
+                                        <th class="px-4 py-3">Date</th>
+                                        <th class="px-4 py-3 text-right">File</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100">
+                                    @foreach (var h in healthRecords)
+                                    {
+                                        <tr class="hover:bg-slate-50/70">
+                                            <td class="px-4 py-3 font-semibold text-slate-900">@h.Name</td>
+                                            <td class="px-4 py-3 text-slate-600">@h.Category &middot; @h.Type</td>
+                                            <td class="px-4 py-3 text-slate-600">@h.Provider</td>
+                                            <td class="px-4 py-3 text-slate-500">@h.Date.ToString("MMM dd, yyyy")</td>
+                                            <td class="px-4 py-3 text-right">
+                                                @if (!string.IsNullOrWhiteSpace(h.FilePath))
+                                                {
+                                                    <a href="@h.FilePath" target="_blank" class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 font-semibold hover:bg-blue-100">View</a>
+                                                }
+                                                else
+                                                {
+                                                    <span class="text-slate-400">N/A</span>
+                                                }
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                </div>
+
+                <div>
+                    <h3 class="text-sm font-bold text-slate-900 mb-3">Prescriptions (@prescriptions.Count)</h3>
+                    @if (!prescriptions.Any())
+                    {
+                        <p class="text-xs text-slate-400 p-4 border border-dashed border-slate-200 rounded-xl text-center">No prescriptions issued for this patient.</p>
+                    }
+                    else
+                    {
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            @foreach (var rx in prescriptions)
+                            {
+                                <div class="border border-slate-200 rounded-xl p-4 space-y-2 text-xs bg-slate-50/40">
+                                    <div class="flex items-start justify-between gap-2">
+                                        <div>
+                                            <p class="font-bold text-slate-900 text-sm">@rx.Diagnosis</p>
+                                            <p class="text-[11px] text-slate-500">Rx #@rx.Id &middot; Appt #@rx.AppointmentId &middot; @rx.CreatedAt.ToString("MMM dd, yyyy HH:mm")</p>
+                                        </div>
+                                        @if (rx.IsLocked)
+                                        {
+                                            <span class="px-2 py-0.5 rounded bg-slate-200 text-slate-700 text-[10px] font-bold">Locked</span>
+                                        }
+                                    </div>
+                                    @if (!string.IsNullOrWhiteSpace(rx.MedicationsJson))
+                                    {
+                                        <div class="p-2.5 rounded-lg bg-white border border-slate-200/80">
+                                            <p class="text-[10px] font-bold uppercase text-slate-400 mb-1">Medications</p>
+                                            <p class="text-slate-700 font-mono text-[11px] break-words">@rx.MedicationsJson</p>
+                                        </div>
+                                    }
+                                    @if (!string.IsNullOrWhiteSpace(rx.Notes))
+                                    {
+                                        <p class="text-slate-600"><strong>Clinical Notes:</strong> @rx.Notes</p>
+                                    }
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <!-- TAB 3: APPOINTMENTS -->
+            <div id="tab-appointments" class="tab-panel hidden">
+                @if (!appointments.Any())
+                {
+                    <p class="text-xs text-slate-400 p-6 border border-dashed border-slate-200 rounded-xl text-center">No appointment history found.</p>
+                }
+                else
+                {
+                    <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                        <table class="w-full text-left text-xs border-collapse">
+                            <thead class="bg-slate-50 text-slate-500 uppercase text-[10px] font-bold border-b border-slate-200">
+                                <tr>
+                                    <th class="px-4 py-3">Appt #</th>
+                                    <th class="px-4 py-3">Doctor</th>
+                                    <th class="px-4 py-3">Schedule</th>
+                                    <th class="px-4 py-3">Type</th>
+                                    <th class="px-4 py-3">Payment</th>
+                                    <th class="px-4 py-3">Status</th>
+                                    <th class="px-4 py-3">Notes</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100">
+                                @foreach (var a in appointments)
+                                {
+                                    <tr class="hover:bg-slate-50/70">
+                                        <td class="px-4 py-3 font-mono font-semibold text-slate-700">#@a.Id</td>
+                                        <td class="px-4 py-3 font-semibold text-slate-900">Dr. @(a.Doctor?.Name ?? "N/A")</td>
+                                        <td class="px-4 py-3 text-slate-600">@a.AppointmentDate.ToString("MMM dd, yyyy") &middot; @a.TimeSlot</td>
+                                        <td class="px-4 py-3 text-slate-600">@(a.ConsultationType ?? "Standard")</td>
+                                        <td class="px-4 py-3">
+                                            @if (!string.IsNullOrEmpty(a.StripeSessionId))
+                                            {
+                                                <span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">Stripe Paid</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="text-slate-400">Standard</span>
+                                            }
+                                        </td>
+                                        <td class="px-4 py-3"><span class="px-2 py-0.5 rounded bg-slate-100 font-semibold text-slate-700">@a.Status</span></td>
+                                        <td class="px-4 py-3 text-slate-500 max-w-xs truncate">@(a.Notes ?? "-")</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+
+            <!-- TAB 4: PHARMACY & LABS -->
+            <div id="tab-orders" class="tab-panel hidden space-y-6">
+                <div>
+                    <h3 class="text-sm font-bold text-slate-900 mb-3">Pharmacy Orders (@orders.Count)</h3>
+                    @if (!orders.Any())
+                    {
+                        <p class="text-xs text-slate-400 p-4 border border-dashed border-slate-200 rounded-xl text-center">No pharmacy orders found.</p>
+                    }
+                    else
+                    {
+                        <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                            <table class="w-full text-left text-xs border-collapse">
+                                <thead class="bg-slate-50 text-slate-500 uppercase text-[10px] font-bold border-b border-slate-200">
+                                    <tr>
+                                        <th class="px-4 py-3">Order #</th>
+                                        <th class="px-4 py-3">Amount</th>
+                                        <th class="px-4 py-3">Payment</th>
+                                        <th class="px-4 py-3">Order Status</th>
+                                        <th class="px-4 py-3">Shipping Address</th>
+                                        <th class="px-4 py-3">Date</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100">
+                                    @foreach (var o in orders)
+                                    {
+                                        <tr class="hover:bg-slate-50/70">
+                                            <td class="px-4 py-3 font-mono font-semibold text-slate-900">#@o.Id</td>
+                                            <td class="px-4 py-3 font-bold text-slate-900">Rs. @o.TotalAmount.ToString("N0")</td>
+                                            <td class="px-4 py-3">
+                                                <span class="font-semibold">@o.PaymentMethod</span> &middot;
+                                                <span class="px-2 py-0.5 rounded bg-slate-100 font-semibold">@o.PaymentStatus</span>
+                                                @if (!string.IsNullOrEmpty(o.StripeCardLast4))
+                                                {
+                                                    <span class="text-slate-400 ml-1">(@o.StripeCardBrand ****@o.StripeCardLast4)</span>
+                                                }
+                                            </td>
+                                            <td class="px-4 py-3"><span class="px-2 py-0.5 rounded bg-blue-50 text-blue-700 font-semibold">@o.Status</span></td>
+                                            <td class="px-4 py-3 text-slate-600 max-w-xs truncate">@o.ShippingAddress</td>
+                                            <td class="px-4 py-3 text-slate-500">@o.CreatedAt.ToString("MMM dd, yyyy")</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                </div>
+
+                <div>
+                    <h3 class="text-sm font-bold text-slate-900 mb-3">Lab Bookings (@labs.Count)</h3>
+                    @if (!labs.Any())
+                    {
+                        <p class="text-xs text-slate-400 p-4 border border-dashed border-slate-200 rounded-xl text-center">No lab bookings found.</p>
+                    }
+                    else
+                    {
+                        <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                            <table class="w-full text-left text-xs border-collapse">
+                                <thead class="bg-slate-50 text-slate-500 uppercase text-[10px] font-bold border-b border-slate-200">
+                                    <tr>
+                                        <th class="px-4 py-3">Booking #</th>
+                                        <th class="px-4 py-3">Laboratory</th>
+                                        <th class="px-4 py-3">Preferred Date</th>
+                                        <th class="px-4 py-3">Collection</th>
+                                        <th class="px-4 py-3">Barcode</th>
+                                        <th class="px-4 py-3">Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100">
+                                    @foreach (var l in labs)
+                                    {
+                                        <tr class="hover:bg-slate-50/70">
+                                            <td class="px-4 py-3 font-mono font-semibold text-slate-900">#@l.Id</td>
+                                            <td class="px-4 py-3 font-semibold text-slate-900">@(l.Laboratory?.Name ?? "Lab #" + l.LaboratoryId)</td>
+                                            <td class="px-4 py-3 text-slate-600">@l.PreferredDate.ToString("MMM dd, yyyy")</td>
+                                            <td class="px-4 py-3 text-slate-600">@(l.IsHomeCollection ? "Home Collection" : "Walk-in")</td>
+                                            <td class="px-4 py-3 font-mono text-slate-500">@(l.SampleBarcode ?? "-")</td>
+                                            <td class="px-4 py-3"><span class="px-2 py-0.5 rounded bg-slate-100 font-semibold">@l.Status</span></td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <!-- TAB 5: SUPPORT & REFUNDS -->
+            <div id="tab-support" class="tab-panel hidden space-y-6">
+                <div>
+                    <h3 class="text-sm font-bold text-slate-900 mb-3">Support Tickets (@tickets.Count)</h3>
+                    @if (!tickets.Any())
+                    {
+                        <p class="text-xs text-slate-400 p-4 border border-dashed border-slate-200 rounded-xl text-center">No support tickets submitted.</p>
+                    }
+                    else
+                    {
+                        <div class="space-y-2 text-xs">
+                            @foreach (var t in tickets)
+                            {
+                                <a href="@Url.Action("Ticket", "Support", new { area = "", id = t.Id })" class="block p-3.5 rounded-xl border border-slate-200 hover:bg-slate-50 flex items-center justify-between gap-3">
+                                    <div>
+                                        <p class="font-bold text-slate-900">@t.TicketNumber &middot; @t.Subject</p>
+                                        <p class="text-slate-500 mt-0.5">@t.Category &middot; Priority: @t.Priority &middot; @t.CreatedAt.ToString("MMM dd, yyyy HH:mm")</p>
+                                    </div>
+                                    <span class="px-2.5 py-1 rounded-lg bg-slate-100 font-semibold text-slate-700">@t.Status</span>
+                                </a>
+                            }
+                        </div>
+                    }
+                </div>
+
+                <div>
+                    <h3 class="text-sm font-bold text-slate-900 mb-3">Refund History (@refunds.Count)</h3>
+                    @if (!refunds.Any())
+                    {
+                        <p class="text-xs text-slate-400 p-4 border border-dashed border-slate-200 rounded-xl text-center">No refund logs found.</p>
+                    }
+                    else
+                    {
+                        <div class="space-y-2 text-xs">
+                            @foreach (var r in refunds)
+                            {
+                                <div class="p-3.5 rounded-xl border border-slate-200 flex items-center justify-between gap-3">
+                                    <div>
+                                        <p class="font-bold text-slate-900">Rs. @r.Amount.ToString("N0") &middot; @r.Reason</p>
+                                        <p class="text-slate-500 mt-0.5">@r.CreatedAt.ToString("MMM dd, yyyy HH:mm")</p>
+                                    </div>
+                                    <span class="px-2.5 py-1 rounded-lg bg-slate-100 font-semibold text-slate-700">@r.Status</span>
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <!-- TAB 6: IDENTITY & SESSIONS -->
+            <div id="tab-security" class="tab-panel hidden space-y-6">
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 text-xs">
+                    <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80">
+                        <p class="text-[10px] font-bold uppercase text-slate-400">CNIC / National ID</p>
+                        <p class="font-semibold text-slate-900 mt-1">@(string.IsNullOrWhiteSpace(p?.CNIC) ? "Not Provided" : p.CNIC)</p>
+                    </div>
+                    <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80">
+                        <p class="text-[10px] font-bold uppercase text-slate-400">Gender &amp; DOB</p>
+                        <p class="font-semibold text-slate-900 mt-1">@(p?.Gender ?? "N/A") &middot; @(p?.DateOfBirth?.ToString("MMM dd, yyyy") ?? "DOB N/A")</p>
+                    </div>
+                    <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80">
+                        <p class="text-[10px] font-bold uppercase text-slate-400">Residential Address</p>
+                        <p class="font-semibold text-slate-900 mt-1">@(string.IsNullOrWhiteSpace(p?.ResidentialAddress) ? "Not Provided" : p.ResidentialAddress)</p>
+                    </div>
+                </div>
+
+                <div>
+                    <h3 class="text-sm font-bold text-slate-900 mb-3">Recent Login Sessions (@sessions.Count)</h3>
+                    @if (!sessions.Any())
+                    {
+                        <p class="text-xs text-slate-400 p-4 border border-dashed border-slate-200 rounded-xl text-center">No session logs recorded.</p>
+                    }
+                    else
+                    {
+                        <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                            <table class="w-full text-left text-xs border-collapse">
+                                <thead class="bg-slate-50 text-slate-500 uppercase text-[10px] font-bold border-b border-slate-200">
+                                    <tr>
+                                        <th class="px-4 py-3">Login Time</th>
+                                        <th class="px-4 py-3">Last Seen</th>
+                                        <th class="px-4 py-3">IP Address</th>
+                                        <th class="px-4 py-3">Device / Location</th>
+                                        <th class="px-4 py-3">State</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100">
+                                    @foreach (var s in sessions)
+                                    {
+                                        <tr class="hover:bg-slate-50/70">
+                                            <td class="px-4 py-3 text-slate-900 font-semibold">@s.LoginTime.ToString("MMM dd, yyyy HH:mm")</td>
+                                            <td class="px-4 py-3 text-slate-500">@s.LastSeen.ToString("MMM dd, yyyy HH:mm")</td>
+                                            <td class="px-4 py-3 font-mono text-slate-600">@(s.IPAddress ?? "N/A")</td>
+                                            <td class="px-4 py-3 text-slate-600">@(s.DeviceName ?? "Unknown") &middot; @(s.Location ?? "N/A")</td>
+                                            <td class="px-4 py-3">
+                                                <span class="px-2 py-0.5 rounded text-[10px] font-bold @(s.IsRevoked ? "bg-rose-50 text-rose-700" : "bg-emerald-50 text-emerald-700")">
+                                                    @(s.IsRevoked ? "Revoked" : "Active")
+                                                </span>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<script>
+    function switchTab(tabName) {
+        document.querySelectorAll('.profile-tab').forEach(btn => {
+            const isTarget = btn.dataset.tab === tabName;
+            btn.classList.toggle('active', isTarget);
+            btn.classList.toggle('border-blue-600', isTarget);
+            btn.classList.toggle('text-blue-600', isTarget);
+            btn.classList.toggle('font-bold', isTarget);
+            btn.classList.toggle('border-transparent', !isTarget);
+            btn.classList.toggle('text-slate-500', !isTarget);
+            btn.classList.toggle('font-semibold', !isTarget);
+        });
+        document.querySelectorAll('.tab-panel').forEach(panel => {
+            panel.classList.toggle('hidden', panel.id !== 'tab-' + tabName);
+        });
+    }
+
+    document.querySelectorAll('.profile-tab').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    async function suspendPatient(userId) {
+        if (!userId) return;
+        const reason = prompt('Enter suspension reason (revokes active sessions immediately):');
+        if (reason === null) return;
+        const res = await fetch('/Admin/Patient/Suspend', { method: 'POST', body: new URLSearchParams({ userId, reason }) });
+        const data = await res.json();
+        alert(data.message || 'Done');
+        if (data.success) location.reload();
+    }
+    async function restorePatient(userId) {
+        if (!userId || !confirm('Restore this patient account?')) return;
+        const res = await fetch('/Admin/Patient/Restore', { method: 'POST', body: new URLSearchParams({ userId }) });
+        const data = await res.json();
+        alert(data.message || 'Done');
+        if (data.success) location.reload();
+    }
+    async function forceLogoutPatient(userId) {
+        if (!userId || !confirm('Revoke all active login sessions for this patient?')) return;
+        const res = await fetch('/Admin/Patient/ForceLogout', { method: 'POST', body: new URLSearchParams({ userId }) });
+        const data = await res.json();
+        alert(data.message || 'Done');
+    }
+</script>
+

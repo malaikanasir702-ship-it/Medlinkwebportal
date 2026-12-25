@@ -202,17 +202,40 @@
             }
         </div>
     </div>
-</div>
 
-@section Scripts {
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/7.0.5/signalr.min.js"></script>
     <script>
-        const activeId = @(active?.Id ?? 0);
-        if (activeId > 0) {
-            const conn = new signalR.HubConnectionBuilder().withUrl('/supportHub').withAutomaticReconnect().build();
-            conn.start().then(() => conn.invoke('JoinTicketRoom', activeId)).catch(() => {});
-            conn.on('ReceiveTicketReply', () => window.location.reload());
-        }
+        (function () {
+            const msgBox = document.getElementById('inboxMessages');
+            if (msgBox) msgBox.scrollTop = msgBox.scrollHeight;
+
+            if (window.__supportInboxConn) {
+                try { window.__supportInboxConn.stop(); } catch (e) {}
+                window.__supportInboxConn = null;
+            }
+
+            const activeId = @(active?.Id ?? 0);
+            if (activeId > 0 && typeof signalR !== 'undefined') {
+                const conn = new signalR.HubConnectionBuilder()
+                    .withUrl('/supportHub')
+                    .withAutomaticReconnect()
+                    .build();
+                window.__supportInboxConn = conn;
+                conn.start()
+                    .then(() => conn.invoke('JoinTicketRoom', activeId))
+                    .catch(() => {});
+                conn.on('ReceiveTicketReply', () => {
+                    if (typeof htmx !== 'undefined') {
+                        htmx.ajax('GET', window.location.href, {
+                            target: '#supportMainContent',
+                            select: '#supportMainContent',
+                            swap: 'outerHTML'
+                        });
+                    } else {
+                        window.location.reload();
+                    }
+                });
+            }
+        })();
     </script>
-}
+</div>
 

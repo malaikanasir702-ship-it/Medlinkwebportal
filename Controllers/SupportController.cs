@@ -461,6 +461,11 @@ namespace MedLinkPortal.Controllers
                 await _auditService.LogAsync(agentId, "LOGOUT", "Agent switched status to Offline");
             }
 
+            if (Request.Headers["X-Requested-With"] == "XMLHttpRequest")
+            {
+                return Json(new { success = true, status });
+            }
+
             return RedirectToAction(nameof(Index));
         }
 

@@ -3,84 +3,209 @@
 @{
     ViewData["Title"] = "Tourism Requests";
     Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+    var items = Model?.ToList() ?? new List<MedLinkPortal.Models.MedicalTourismRequest>();
+    int totalCases = items.Count;
+    int pendingCount = items.Count(x => x.Status == MedLinkPortal.Models.RequestStatus.Pending);
+    int inboundCount = items.Count(x => x.RequestType == MedLinkPortal.Models.TourismRequestType.Inbound);
+    int outboundCount = items.Count(x => x.RequestType == MedLinkPortal.Models.TourismRequestType.Outbound);
+    int preparedOrCompleted = items.Count(x => x.Status == MedLinkPortal.Models.RequestStatus.PackagePrepared || x.Status == MedLinkPortal.Models.RequestStatus.TreatmentCompleted);
 }
 
-<!-- Lucide Icons Script -->
+<div class="space-y-6 pb-12">
 
-<div class="space-y-5 pb-12">
-    <div class="mb-5">
-        <h1 class="text-2xl font-bold text-slate-900 tracking-tight mb-2">Tourism Case Navigator</h1>
-        <p class="text-slate-500 text-sm mt-0.5">Coordinate international patient journeys and manage inbound/outbound requests.</p>
+    <!-- Executive Header -->
+    <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4 border-b border-slate-200/80 pb-5">
+        <div>
+            <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-md bg-blue-50 border border-blue-100 text-blue-700 text-[11px] font-semibold uppercase tracking-wider mb-2">
+                <i class="fas fa-earth-asia text-[10px]"></i>
+                <span>Global Patient Mobility &middot; Medical Tourism</span>
+            </div>
+            <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
+                Tourism Case <span class="text-blue-600">Navigator</span>
+            </h1>
+            <p class="text-slate-500 text-sm mt-1">
+                Coordinate international patient journeys, treatment packages, and inbound/outbound clinical logistics.
+            </p>
+        </div>
+        <div class="flex items-center gap-2.5 shrink-0">
+            <button type="button" id="btnExportTourismCsv"
+                    class="inline-flex items-center gap-2 px-4 py-2.5 bg-white border border-slate-200 text-slate-700 rounded-xl text-xs font-semibold hover:bg-slate-50 hover:border-slate-300 transition-all shadow-xs">
+                <i class="fas fa-file-export text-slate-400"></i>
+                <span>Export CSV</span>
+            </button>
+        </div>
     </div>
 
-    <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+    <!-- Executive KPI Strip -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-4 sm:p-5 shadow-xs flex items-center justify-between">
+            <div>
+                <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Total Cases</p>
+                <p class="text-2xl font-bold text-slate-900 mt-1 tabular-nums">@totalCases</p>
+                <p class="text-[11px] text-slate-500 mt-0.5">All tourism inquiries</p>
+            </div>
+            <div class="w-11 h-11 rounded-xl bg-blue-50 border border-blue-100 text-blue-600 flex items-center justify-center">
+                <i class="fas fa-briefcase-medical text-base"></i>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-4 sm:p-5 shadow-xs flex items-center justify-between">
+            <div>
+                <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Pending Review</p>
+                <p class="text-2xl font-bold @(pendingCount > 0 ? "text-amber-600" : "text-slate-900") mt-1 tabular-nums">@pendingCount</p>
+                <p class="text-[11px] text-slate-500 mt-0.5">Awaiting package proposal</p>
+            </div>
+            <div class="w-11 h-11 rounded-xl bg-amber-50 border border-amber-100 text-amber-600 flex items-center justify-center">
+                <i class="fas fa-hourglass-half text-base"></i>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-4 sm:p-5 shadow-xs flex items-center justify-between">
+            <div>
+                <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Inbound / Outbound</p>
+                <p class="text-2xl font-bold text-slate-900 mt-1 tabular-nums">@inboundCount <span class="text-slate-300 font-normal">/</span> @outboundCount</p>
+                <p class="text-[11px] text-slate-500 mt-0.5">Patient corridor split</p>
+            </div>
+            <div class="w-11 h-11 rounded-xl bg-emerald-50 border border-emerald-100 text-emerald-600 flex items-center justify-center">
+                <i class="fas fa-plane-arrival text-base"></i>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-4 sm:p-5 shadow-xs flex items-center justify-between">
+            <div>
+                <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Active / Completed</p>
+                <p class="text-2xl font-bold text-indigo-600 mt-1 tabular-nums">@preparedOrCompleted</p>
+                <p class="text-[11px] text-slate-500 mt-0.5">Packages &amp; treatments</p>
+            </div>
+            <div class="w-11 h-11 rounded-xl bg-indigo-50 border border-indigo-100 text-indigo-600 flex items-center justify-center">
+                <i class="fas fa-check-double text-base"></i>
+            </div>
+        </div>
+    </div>
+
+    <!-- Cases Table Card -->
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+        <!-- Toolbar -->
+        <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-slate-50/50">
+            <div class="relative flex-grow max-w-xl">
+                <i class="fas fa-search absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                <input type="text" id="tourismSearch" placeholder="Search by case #, treatment, city, country, or patient ID..."
+                       class="w-full pl-9 pr-4 py-2.5 bg-white border border-slate-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all font-medium placeholder:text-slate-400" />
+            </div>
+            <div class="flex flex-wrap items-center gap-2.5">
+                <span id="tourismVisibleBadge" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-[11px] font-semibold text-slate-600 tabular-nums">
+                    Showing @totalCases of @totalCases
+                </span>
+                <div class="relative">
+                    <select id="pathwayFilter" class="appearance-none pl-3.5 pr-9 py-2 bg-white border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 hover:border-slate-300 transition-all focus:outline-none focus:ring-2 focus:ring-blue-500/20 cursor-pointer">
+                        <option value="ALL">All Pathways</option>
+                        <option value="INBOUND">Inbound</option>
+                        <option value="OUTBOUND">Outbound</option>
+                    </select>
+                    <i class="fas fa-chevron-down absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none text-[10px]"></i>
+                </div>
+                <div class="relative">
+                    <select id="statusFilter" class="appearance-none pl-3.5 pr-9 py-2 bg-white border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 hover:border-slate-300 transition-all focus:outline-none focus:ring-2 focus:ring-blue-500/20 cursor-pointer">
+                        <option value="ALL">All Statuses</option>
+                        <option value="PENDING">Pending</option>
+                        <option value="PACKAGEPREPARED">Package Prepared</option>
+                        <option value="TREATMENTCOMPLETED">Completed</option>
+                    </select>
+                    <i class="fas fa-chevron-down absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none text-[10px]"></i>
+                </div>
+            </div>
+        </div>
+
         <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse">
                 <thead>
-                    <tr class="bg-slate-50/50 text-slate-400 text-[11px] uppercase tracking-[0.2em] font-semibold border-b border-slate-100">
-                        <th class="px-4 py-3.5">Timeline & Reference</th>
+                    <tr class="bg-slate-50/80 text-slate-500 text-[10px] uppercase tracking-wider font-bold border-b border-slate-200/80">
+                        <th class="px-5 py-3.5">Timeline &amp; Reference</th>
                         <th class="px-4 py-3.5">Patient Identifier</th>
                         <th class="px-4 py-3.5">Pathway</th>
                         <th class="px-4 py-3.5">Procedure / Destination</th>
                         <th class="px-4 py-3.5">Current Status</th>
-                        <th class="px-4 py-3.5 text-right">Action</th>
+                        <th class="px-5 py-3.5 text-right">Action</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-slate-50">
-                    @foreach (var item in Model) {
-                        <tr class="group hover:bg-slate-50/50 transition-all duration-300">
-                            <td class="px-4 py-3.5">
+                <tbody class="divide-y divide-slate-100">
+                    @foreach (var item in items)
+                    {
+                        var shortUser = !string.IsNullOrEmpty(item.UserId) && item.UserId.Length > 8
+                            ? "..." + item.UserId.Substring(item.UserId.Length - 8)
+                            : item.UserId;
+                        var pathwayStr = item.RequestType == MedLinkPortal.Models.TourismRequestType.Inbound ? "INBOUND" : "OUTBOUND";
+                        var statusUpper = item.Status.ToString().ToUpperInvariant();
+                        var statusBadge = item.Status == MedLinkPortal.Models.RequestStatus.Pending
+                            ? "bg-amber-50 text-amber-700 border-amber-200/80"
+                            : item.Status == MedLinkPortal.Models.RequestStatus.PackagePrepared
+                                ? "bg-purple-50 text-purple-700 border-purple-200/80"
+                                : item.Status == MedLinkPortal.Models.RequestStatus.TreatmentCompleted
+                                    ? "bg-emerald-50 text-emerald-700 border-emerald-200/80"
+                                    : "bg-slate-100 text-slate-700 border-slate-200";
+
+                        <tr class="group hover:bg-blue-50/35 transition-colors duration-150 tourism-row cursor-pointer"
+                            data-case="Case #@item.Id.ToString("D5")"
+                            data-user="@item.UserId"
+                            data-pathway="@pathwayStr"
+                            data-status="@statusUpper"
+                            data-treatment="@item.TreatmentType"
+                            data-dest="@item.PreferredCity, @item.PreferredCountry"
+                            data-date="@item.CreatedAt.ToString("MMM dd, yyyy")"
+                            onclick="if(!event.target.closest('a, button')) window.location.href='@Url.Action("Details", new { id = item.Id })';">
+                            <td class="px-5 py-4">
                                 <div class="flex flex-col">
-                                    <span class="text-slate-900 font-bold">@item.CreatedAt.ToString("MMM dd, yyyy")</span>
-                                    <span class="text-slate-400 text-[10px] font-semibold uppercase tracking-widest mt-1">@item.CreatedAt.ToString("HH:mm")</span>
+                                    <span class="text-slate-900 font-bold text-sm">@item.CreatedAt.ToString("MMM dd, yyyy")</span>
+                                    <span class="text-slate-400 text-[11px] font-semibold mt-0.5"><i class="far fa-clock mr-1"></i>@item.CreatedAt.ToString("HH:mm")</span>
                                 </div>
                             </td>
-                            <td class="px-4 py-3.5">
+                            <td class="px-4 py-4">
                                 <div class="flex items-center gap-3">
-                                    <div class="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center text-slate-400 group-hover:bg-blue-50 group-hover:text-blue-500 transition-colors">
-                                        <i class="fas fa-circle text-xs text-slate-300"></i>
+                                    <div class="w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center group-hover:bg-blue-600 transition-colors shrink-0 shadow-xs">
+                                        <i class="fas fa-user-injured text-xs"></i>
                                     </div>
-                                    <div class="flex flex-col">
-                                        <span class="text-slate-700 font-bold text-sm">Case #@item.Id.ToString("D5")</span>
-                                        <span class="text-slate-400 text-xs font-medium truncate max-w-[150px]" title="@item.UserId">... @item.UserId.ToString().Substring(Math.Max(0, item.UserId.Length - 8))</span>
+                                    <div class="flex flex-col min-w-0">
+                                        <span class="text-slate-900 font-bold text-sm group-hover:text-blue-600 transition-colors">Case #@item.Id.ToString("D5")</span>
+                                        <span class="text-slate-400 text-[11px] font-mono truncate max-w-[160px]" title="@item.UserId">@shortUser</span>
                                     </div>
                                 </div>
                             </td>
-                            <td class="px-4 py-3.5">
-                                @if(item.RequestType == MedLinkPortal.Models.TourismRequestType.Inbound) {
-                                    <div class="flex items-center gap-2 px-3 py-1 bg-emerald-50 text-emerald-700 rounded-lg border border-emerald-100 w-fit">
-                                        <i class="fas fa-circle text-xs text-slate-300"></i>
-                                        <span class="text-[10px] font-semibold uppercase tracking-wider">Inbound</span>
-                                    </div>
-                                } else {
-                                    <div class="flex items-center gap-2 px-3 py-1 bg-blue-50 text-blue-700 rounded-lg border border-blue-100 w-fit">
-                                        <i class="fas fa-circle text-xs text-slate-300"></i>
-                                        <span class="text-[10px] font-semibold uppercase tracking-wider">Outbound</span>
-                                    </div>
+                            <td class="px-4 py-4">
+                                @if (item.RequestType == MedLinkPortal.Models.TourismRequestType.Inbound)
+                                {
+                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 bg-emerald-50 text-emerald-700 rounded-lg border border-emerald-200/80 text-[11px] font-bold uppercase tracking-wider">
+                                        <i class="fas fa-plane-arrival text-[10px]"></i>
+                                        <span>Inbound</span>
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 bg-blue-50 text-blue-700 rounded-lg border border-blue-200/80 text-[11px] font-bold uppercase tracking-wider">
+                                        <i class="fas fa-plane-departure text-[10px]"></i>
+                                        <span>Outbound</span>
+                                    </span>
                                 }
                             </td>
-                            <td class="px-4 py-3.5">
+                            <td class="px-4 py-4">
                                 <div class="flex flex-col">
-                                    <span class="text-slate-800 font-bold">@item.TreatmentType</span>
-                                    <div class="flex items-center gap-1.5 text-slate-400 text-xs mt-1 font-medium">
-                                        <i class="fas fa-circle text-xs text-slate-300"></i>
+                                    <span class="text-slate-900 font-bold text-sm capitalize">@item.TreatmentType</span>
+                                    <div class="flex items-center gap-1.5 text-slate-500 text-xs mt-0.5 font-medium">
+                                        <i class="fas fa-location-dot text-blue-500 text-[10px]"></i>
                                         <span>@item.PreferredCity, @item.PreferredCountry</span>
                                     </div>
                                 </div>
                             </td>
-                            <td class="px-4 py-3.5">
-                                <div class="px-3 py-1.5 rounded-full text-[10px] font-semibold uppercase tracking-widest border w-fit shadow-sm
-                                      @(item.Status == MedLinkPortal.Models.RequestStatus.Pending ? "bg-amber-50 text-amber-700 border-amber-100" : 
-                                        item.Status == MedLinkPortal.Models.RequestStatus.PackagePrepared ? "bg-purple-50 text-purple-700 border-purple-100" :
-                                        item.Status == MedLinkPortal.Models.RequestStatus.TreatmentCompleted ? "bg-emerald-50 text-emerald-700 border-emerald-100" : 
-                                        "bg-slate-50 text-slate-700 border-slate-200")">
-                                    @item.Status.ToString().Replace("([A-Z])", " $1").Trim()
-                                </div>
+                            <td class="px-4 py-4">
+                                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider border @statusBadge">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-current"></span>
+                                    @item.Status.ToString()
+                                </span>
                             </td>
-                            <td class="px-4 py-3.5 text-right">
-                                <a asp-action="Details" asp-route-id="@item.Id" class="inline-flex items-center gap-2 px-5 py-2.5 bg-white border border-slate-100 text-slate-700 font-bold text-xs rounded-xl hover:bg-black hover:text-white hover:border-slate-900 transition-all duration-300 shadow-sm group/btn active:scale-95">
+                            <td class="px-5 py-4 text-right">
+                                <a asp-action="Details" asp-route-id="@item.Id"
+                                   class="inline-flex items-center gap-2 px-4 py-2 bg-slate-900 text-white font-semibold text-xs rounded-xl hover:bg-blue-600 transition-all shadow-xs active:scale-[0.98]">
                                     <span>Manage Case</span>
-                                    <i class="fas fa-circle text-xs text-slate-300"></i>
+                                    <i class="fas fa-arrow-right text-[10px]"></i>
                                 </a>
                             </td>
                         </tr>
@@ -88,20 +213,84 @@
                 </tbody>
             </table>
         </div>
-        
-        @if (!Model.Any()) {
-            <div class="py-24 text-center">
-                <div class="w-20 h-20 bg-slate-50 rounded-xl flex items-center justify-center text-slate-200 mx-auto mb-6">
-                    <i class="fas fa-circle text-xs text-slate-300"></i>
+
+        @if (!items.Any())
+        {
+            <div class="py-20 text-center">
+                <div class="w-16 h-16 bg-slate-100 rounded-2xl flex items-center justify-center text-slate-400 mx-auto mb-4">
+                    <i class="fas fa-earth-asia text-2xl"></i>
                 </div>
-                <h3 class="text-xl font-bold text-slate-900 mb-1">No Requests Queued</h3>
-                <p class="text-slate-500 text-sm mt-0.5">Patients who seek medical tourism will appear here.</p>
+                <h3 class="text-lg font-bold text-slate-900 mb-1">No Tourism Requests Queued</h3>
+                <p class="text-slate-500 text-xs">International patient inquiries will appear here once submitted.</p>
             </div>
         }
     </div>
 </div>
 
-<script>
-    lucide.createIcons();
-</script>
+@section Scripts {
+    <script>
+        (function () {
+            const totalRows = document.querySelectorAll('.tourism-row').length;
+            const searchInput = document.getElementById('tourismSearch');
+            const pathwaySelect = document.getElementById('pathwayFilter');
+            const statusSelect = document.getElementById('statusFilter');
+            const badge = document.getElementById('tourismVisibleBadge');
 
+            function filterCases() {
+                const q = (searchInput?.value || '').toLowerCase().trim();
+                const pw = pathwaySelect?.value || 'ALL';
+                const st = statusSelect?.value || 'ALL';
+                let visible = 0;
+
+                document.querySelectorAll('.tourism-row').forEach(row => {
+                    const text = (
+                        (row.dataset.case || '') + ' ' +
+                        (row.dataset.user || '') + ' ' +
+                        (row.dataset.treatment || '') + ' ' +
+                        (row.dataset.dest || '')
+                    ).toLowerCase();
+
+                    const matchesQ = !q || text.includes(q);
+                    const matchesPw = pw === 'ALL' || row.dataset.pathway === pw;
+                    const matchesSt = st === 'ALL' || row.dataset.status === st;
+
+                    if (matchesQ && matchesPw && matchesSt) {
+                        row.classList.remove('hidden');
+                        visible++;
+                    } else {
+                        row.classList.add('hidden');
+                    }
+                });
+
+                if (badge) badge.textContent = `Showing ${visible} of ${totalRows}`;
+            }
+
+            searchInput?.addEventListener('input', filterCases);
+            pathwaySelect?.addEventListener('change', filterCases);
+            statusSelect?.addEventListener('change', filterCases);
+
+            document.getElementById('btnExportTourismCsv')?.addEventListener('click', function () {
+                const rows = [['Date', 'Case', 'Patient ID', 'Pathway', 'Treatment', 'Destination', 'Status']];
+                document.querySelectorAll('.tourism-row:not(.hidden)').forEach(r => {
+                    rows.push([
+                        r.dataset.date,
+                        r.dataset.case,
+                        r.dataset.user,
+                        r.dataset.pathway,
+                        r.dataset.treatment,
+                        r.dataset.dest,
+                        r.dataset.status
+                    ]);
+                });
+                const csv = rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+                const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `medlink-tourism-cases-${new Date().toISOString().slice(0, 10)}.csv`;
+                a.click();
+                URL.revokeObjectURL(url);
+            });
+        })();
+    </script>
+}

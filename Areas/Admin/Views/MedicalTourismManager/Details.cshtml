@@ -3,275 +3,272 @@
 @{
     ViewData["Title"] = "Request Details";
     Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+    var isInbound = Model.RequestType == MedLinkPortal.Models.TourismRequestType.Inbound;
 }
 
-<!-- Lucide Icons Script -->
+<div class="space-y-6 pb-12">
 
-<div class="space-y-5 pb-12 animate-in fade-in duration-700">
-    <!-- Header: Refined navigation and status -->
-    <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-6 mb-12">
-        <div class="flex items-center gap-5">
-            <a asp-action="Index" class="w-12 h-12 rounded-2xl bg-white border border-slate-100 flex items-center justify-center text-slate-400 hover:text-slate-900 hover:shadow-md transition-all">
+    <!-- Corporate Top Navigation & Workflow Bar -->
+    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-200/80 pb-5">
+        <div class="flex items-center gap-4">
+            <a asp-action="Index"
+               class="w-11 h-11 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-slate-600 hover:text-blue-600 hover:border-blue-200 transition-all shadow-xs shrink-0">
                 <i class="fas fa-arrow-left text-xs"></i>
             </a>
             <div>
-                <div class="flex items-center gap-3 mb-1">
+                <div class="flex flex-wrap items-center gap-2.5 mb-1">
                     <h1 class="text-2xl font-bold text-slate-900 tracking-tight">Case #@Model.Id.ToString("D5")</h1>
-                    @if(Model.RequestType == MedLinkPortal.Models.TourismRequestType.Inbound) {
-                        <div class="px-3 py-1 bg-emerald-50 text-emerald-700 rounded-lg border border-emerald-100 flex items-center gap-2">
-                            <i class="fas fa-circle text-xs text-slate-300"></i>
-                            <span class="text-[10px] font-semibold uppercase tracking-wider">Inbound Journey</span>
-                        </div>
-                    } else {
-                        <div class="px-3 py-1 bg-blue-50 text-blue-700 rounded-lg border border-blue-100 flex items-center gap-2">
-                            <i class="fas fa-circle text-xs text-slate-300"></i>
-                            <span class="text-[10px] font-semibold uppercase tracking-wider">Outbound Journey</span>
-                        </div>
+                    @if (isInbound)
+                    {
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 bg-emerald-50 text-emerald-700 rounded-lg border border-emerald-200/80 text-[11px] font-bold uppercase tracking-wider">
+                            <i class="fas fa-plane-arrival text-[10px]"></i>
+                            <span>Inbound Journey</span>
+                        </span>
+                    }
+                    else
+                    {
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 bg-blue-50 text-blue-700 rounded-lg border border-blue-200/80 text-[11px] font-bold uppercase tracking-wider">
+                            <i class="fas fa-plane-departure text-[10px]"></i>
+                            <span>Outbound Journey</span>
+                        </span>
                     }
                 </div>
-                <p class="text-slate-400 font-medium text-sm flex items-center gap-2">
-                    <i class="fas fa-circle text-xs text-slate-300"></i>
-                    Initiated on @Model.CreatedAt.ToString("MMMM dd, yyyy")
+                <p class="text-slate-500 text-xs font-medium flex items-center gap-2">
+                    <i class="far fa-calendar text-slate-400"></i>
+                    <span>Initiated on @Model.CreatedAt.ToString("MMMM dd, yyyy 'at' HH:mm")</span>
                 </p>
             </div>
         </div>
-        
-        <div class="bg-white p-2 rounded-xl shadow-sm border border-slate-100 flex items-center gap-2">
-             <form asp-action="UpdateStatus" class="flex gap-2">
+
+        <div class="bg-white p-1.5 rounded-xl shadow-xs border border-slate-200/80 flex items-center gap-2 w-fit">
+            <form asp-action="UpdateStatus" method="post" class="flex items-center gap-2">
                 <input type="hidden" name="id" value="@Model.Id" />
                 <div class="relative">
-                    <select name="status" class="bg-slate-50 border-none text-slate-700 text-xs font-semibold uppercase tracking-widest rounded-xl focus:ring-2 focus:ring-blue-500/20 block px-4 py-3 pr-10 appearance-none cursor-pointer">
-                        @foreach(var status in Enum.GetValues(typeof(MedLinkPortal.Models.RequestStatus)))
+                    <select name="status" class="bg-slate-50 border border-slate-200 text-slate-800 text-xs font-bold uppercase tracking-wider rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 block px-3.5 py-2.5 pr-9 appearance-none cursor-pointer">
+                        @foreach (var status in Enum.GetValues(typeof(MedLinkPortal.Models.RequestStatus)))
                         {
                             var isSelected = Model.Status.ToString() == status.ToString() ? "selected" : "";
                             @Html.Raw($"<option value='{status}' {isSelected}>{status.ToString().ToUpper()}</option>")
                         }
                     </select>
-                    <div class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none text-slate-400">
-                        <i class="fas fa-circle text-xs text-slate-300"></i>
-                    </div>
+                    <i class="fas fa-chevron-down absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none text-[10px]"></i>
                 </div>
-                <button type="submit" class="bg-black hover:bg-black text-white px-5 py-3 rounded-xl font-bold text-xs uppercase tracking-widest transition-all active:scale-95">
+                <button type="submit" class="bg-slate-900 hover:bg-blue-600 text-white px-4 py-2.5 rounded-lg font-semibold text-xs uppercase tracking-wider transition-all active:scale-[0.98]">
                     Update Workflow
                 </button>
             </form>
         </div>
     </div>
 
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <!-- Main Content Column -->
-        <div class="lg:col-span-2 space-y-8">
-            
-            <!-- Request Info Bento Card -->
-            <div class="bg-white rounded-2xl p-10 shadow-sm border border-slate-100 relative overflow-hidden group">
-                <div class="absolute top-0 right-0 p-8 opacity-[0.03] group-hover:opacity-[0.07] transition-opacity pointer-events-none">
-                    <i class="fas fa-file-alt text-sm"></i>
+        <div class="lg:col-span-2 space-y-6">
+
+            <!-- Patient Inquiry Details Card -->
+            <div class="bg-white rounded-2xl p-6 sm:p-8 shadow-sm border border-slate-200/80 relative overflow-hidden">
+                <div class="flex items-center justify-between mb-6 pb-3 border-b border-slate-100">
+                    <h3 class="text-xs font-bold text-slate-500 uppercase tracking-wider flex items-center gap-2">
+                        <i class="fas fa-clipboard-list text-blue-600"></i>
+                        <span>Patient Inquiry Details</span>
+                    </h3>
+                    <span class="px-2.5 py-1 rounded-md bg-slate-100 text-slate-600 text-[11px] font-semibold">Case Overview</span>
                 </div>
-                
-                <h3 class="text-[11px] font-semibold text-slate-400 tracking-[0.2em] uppercase mb-5 flex items-center gap-3">
-                    <span class="w-6 h-px bg-slate-200"></span>
-                    Patient Inquiry Details
-                    <span class="w-6 h-px bg-slate-200"></span>
-                </h3>
-                
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-10">
-                    <div class="flex gap-4">
-                        <div class="w-12 h-12 rounded-2xl bg-blue-50 flex items-center justify-center text-blue-500 flex-shrink-0">
-                            <i class="fas fa-circle text-xs text-slate-300"></i>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="flex items-start gap-3.5">
+                        <div class="w-11 h-11 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 shrink-0">
+                            <i class="fas fa-stethoscope text-sm"></i>
                         </div>
                         <div>
-                            <p class="text-[10px] font-semibold text-slate-400 uppercase tracking-widest mb-1">Target Treatment</p>
-                            <p class="text-lg font-bold text-slate-900">@Model.TreatmentType</p>
-                        </div>
-                    </div>
-                    
-                    <div class="flex gap-4">
-                        <div class="w-12 h-12 rounded-2xl bg-indigo-50 flex items-center justify-center text-indigo-500 flex-shrink-0">
-                            <i class="fas fa-circle text-xs text-slate-300"></i>
-                        </div>
-                        <div>
-                            <p class="text-[10px] font-semibold text-slate-400 uppercase tracking-widest mb-1">Financial Range</p>
-                            <p class="text-lg font-bold text-slate-900">@Model.BudgetRange</p>
+                            <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Target Treatment</p>
+                            <p class="text-base font-bold text-slate-900 mt-0.5 capitalize">@Model.TreatmentType</p>
                         </div>
                     </div>
 
-                    <div class="flex gap-4">
-                        <div class="w-12 h-12 rounded-2xl bg-amber-50 flex items-center justify-center text-amber-500 flex-shrink-0">
-                            <i class="fas fa-circle text-xs text-slate-300"></i>
+                    <div class="flex items-start gap-3.5">
+                        <div class="w-11 h-11 rounded-xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600 shrink-0">
+                            <i class="fas fa-wallet text-sm"></i>
                         </div>
                         <div>
-                            <p class="text-[10px] font-semibold text-slate-400 uppercase tracking-widest mb-1">Source Location</p>
-                            <p class="text-lg font-bold text-slate-900">@Model.SourceCountry</p>
+                            <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Financial Range</p>
+                            <p class="text-base font-bold text-slate-900 mt-0.5">@Model.BudgetRange</p>
                         </div>
                     </div>
 
-                    <div class="flex gap-4">
-                        <div class="w-12 h-12 rounded-2xl bg-rose-50 flex items-center justify-center text-rose-500 flex-shrink-0">
-                            <i class="fas fa-circle text-xs text-slate-300"></i>
+                    <div class="flex items-start gap-3.5">
+                        <div class="w-11 h-11 rounded-xl bg-amber-50 border border-amber-100 flex items-center justify-center text-amber-600 shrink-0">
+                            <i class="fas fa-plane-departure text-sm"></i>
                         </div>
                         <div>
-                            <p class="text-[10px] font-semibold text-slate-400 uppercase tracking-widest mb-1">Target Destination</p>
-                            <p class="text-lg font-bold text-slate-900">@Model.PreferredCity, @Model.PreferredCountry</p>
+                            <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Source Location</p>
+                            <p class="text-base font-bold text-slate-900 mt-0.5">@Model.SourceCountry</p>
                         </div>
                     </div>
-                    
-                    @if(Model.RequestType == MedLinkPortal.Models.TourismRequestType.Inbound)
+
+                    <div class="flex items-start gap-3.5">
+                        <div class="w-11 h-11 rounded-xl bg-rose-50 border border-rose-100 flex items-center justify-center text-rose-600 shrink-0">
+                            <i class="fas fa-location-dot text-sm"></i>
+                        </div>
+                        <div>
+                            <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Target Destination</p>
+                            <p class="text-base font-bold text-slate-900 mt-0.5">@Model.PreferredCity, @Model.PreferredCountry</p>
+                        </div>
+                    </div>
+
+                    @if (isInbound)
                     {
-                        <div class="flex gap-4">
-                            <div class="w-12 h-12 rounded-2xl bg-emerald-50 flex items-center justify-center text-emerald-500 flex-shrink-0">
-                                <i class="fas fa-circle text-xs text-slate-300"></i>
+                        <div class="flex items-start gap-3.5">
+                            <div class="w-11 h-11 rounded-xl bg-emerald-50 border border-emerald-100 flex items-center justify-center text-emerald-600 shrink-0">
+                                <i class="fas fa-users text-sm"></i>
                             </div>
                             <div>
-                                <p class="text-[10px] font-semibold text-slate-400 uppercase tracking-widest mb-1">Party Format</p>
-                                <p class="text-lg font-bold text-slate-900">@(Model.TravelWithFamily ? "Family Group" : "Solo Traveler")</p>
+                                <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Party Format</p>
+                                <p class="text-base font-bold text-slate-900 mt-0.5">@(Model.TravelWithFamily ? "Family Group" : "Solo Traveler")</p>
                             </div>
                         </div>
-                        <!-- Patient Add-On Preferences -->
-                        <div class="md:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-4 mt-2">
+
+                        <div class="md:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
                             <!-- Hotel -->
-                            <div class="flex gap-4 p-4 rounded-2xl border @(Model.WantsHotel ? "border-amber-200 bg-amber-50/40" : "border-slate-100 bg-slate-50/50")">
-                                <div class="w-10 h-10 rounded-xl @(Model.WantsHotel ? "bg-amber-100 text-amber-600" : "bg-slate-100 text-slate-400") flex items-center justify-center flex-shrink-0">
-                                    <i class="fas fa-circle text-xs text-slate-300"></i>
+                            <div class="flex items-start gap-3.5 p-4 rounded-xl border @(Model.WantsHotel ? "border-amber-200 bg-amber-50/40" : "border-slate-200 bg-slate-50/60")">
+                                <div class="w-10 h-10 rounded-xl @(Model.WantsHotel ? "bg-amber-100 text-amber-700" : "bg-slate-200/70 text-slate-400") flex items-center justify-center shrink-0">
+                                    <i class="fas fa-hotel text-sm"></i>
                                 </div>
                                 <div>
-                                    <p class="text-[10px] font-semibold text-slate-400 uppercase tracking-widest mb-1">Hotel Accommodation</p>
+                                    <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Hotel Accommodation</p>
                                     @if (Model.WantsHotel)
                                     {
-                                        <p class="text-base font-bold text-slate-900">@Model.HotelPreference</p>
+                                        <p class="text-sm font-bold text-slate-900 mt-0.5">@Model.HotelPreference</p>
                                         @if (Model.HotelNights.HasValue)
                                         {
-                                            <p class="text-xs text-amber-600 font-semibold mt-0.5">@Model.HotelNights nights requested</p>
+                                            <p class="text-xs text-amber-700 font-semibold mt-0.5">@Model.HotelNights nights requested</p>
                                         }
                                     }
                                     else
                                     {
-                                        <p class="text-base font-bold text-slate-400 italic">Not Required</p>
+                                        <p class="text-sm font-semibold text-slate-400 italic mt-0.5">Not Required</p>
                                     }
                                 </div>
                             </div>
+
                             <!-- Transport -->
-                            <div class="flex gap-4 p-4 rounded-2xl border @(Model.WantsAirportPickup ? "border-emerald-200 bg-emerald-50/40" : "border-slate-100 bg-slate-50/50")">
-                                <div class="w-10 h-10 rounded-xl @(Model.WantsAirportPickup ? "bg-emerald-100 text-emerald-600" : "bg-slate-100 text-slate-400") flex items-center justify-center flex-shrink-0">
-                                    <i class="fas fa-circle text-xs text-slate-300"></i>
+                            <div class="flex items-start gap-3.5 p-4 rounded-xl border @(Model.WantsAirportPickup ? "border-emerald-200 bg-emerald-50/40" : "border-slate-200 bg-slate-50/60")">
+                                <div class="w-10 h-10 rounded-xl @(Model.WantsAirportPickup ? "bg-emerald-100 text-emerald-700" : "bg-slate-200/70 text-slate-400") flex items-center justify-center shrink-0">
+                                    <i class="fas fa-car-side text-sm"></i>
                                 </div>
                                 <div>
-                                    <p class="text-[10px] font-semibold text-slate-400 uppercase tracking-widest mb-1">Airport Pickup & Transport</p>
+                                    <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Airport Pickup &amp; Transport</p>
                                     @if (Model.WantsAirportPickup)
                                     {
-                                        <p class="text-base font-bold text-slate-900">@Model.TransportPreference Service</p>
-                                        <p class="text-xs text-emerald-600 font-semibold mt-0.5">Transfer included in package</p>
+                                        <p class="text-sm font-bold text-slate-900 mt-0.5">@Model.TransportPreference Service</p>
+                                        <p class="text-xs text-emerald-700 font-semibold mt-0.5">Transfer included in package</p>
                                     }
                                     else
                                     {
-                                        <p class="text-base font-bold text-slate-400 italic">Not Required</p>
+                                        <p class="text-sm font-semibold text-slate-400 italic mt-0.5">Not Required</p>
                                     }
                                 </div>
                             </div>
                         </div>
-                        <div class="md:col-span-2 bg-slate-50 p-6 rounded-2xl mt-2">
-                            <p class="text-[10px] font-semibold text-slate-400 uppercase tracking-widest mb-4 flex items-center gap-2">
-                                <i class="fas fa-circle text-xs text-slate-300"></i>
-                                Preferred Tour Locations
+
+                        <div class="md:col-span-2 bg-slate-50 border border-slate-200/70 p-4 rounded-xl">
+                            <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2.5 flex items-center gap-2">
+                                <i class="fas fa-map-marked-alt text-blue-500"></i>
+                                <span>Preferred Tour Locations</span>
                             </p>
                             <div class="flex flex-wrap gap-2">
-                                @if(!string.IsNullOrEmpty(Model.InterestedTourLocations))
+                                @if (!string.IsNullOrEmpty(Model.InterestedTourLocations))
                                 {
-                                    foreach(var loc in Model.InterestedTourLocations?.Split(',') ?? Array.Empty<string>())
+                                    foreach (var loc in Model.InterestedTourLocations?.Split(',') ?? Array.Empty<string>())
                                     {
-                                        <span class="bg-white shadow-sm text-slate-600 text-xs font-bold px-4 py-2 rounded-xl border border-slate-100">@loc.Trim()</span>
+                                        <span class="bg-white text-slate-700 text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-200 shadow-2xs">@loc.Trim()</span>
                                     }
                                 }
                                 else
                                 {
-                                    <span class="text-slate-400 font-medium italic text-sm">No specific tours requested.</span>
+                                    <span class="text-slate-400 font-medium italic text-xs">No specific tours requested.</span>
                                 }
                             </div>
                         </div>
                     }
                 </div>
 
-                @if(!string.IsNullOrEmpty(Model.AdditionalNotes))
+                @if (!string.IsNullOrEmpty(Model.AdditionalNotes))
                 {
-                    <div class="mt-12 pt-10 border-t border-slate-50 flex gap-4">
-                         <div class="w-10 h-10 rounded-xl bg-slate-50 flex items-center justify-center text-slate-400 flex-shrink-0">
-                            <i class="fas fa-circle text-xs text-slate-300"></i>
+                    <div class="mt-6 pt-5 border-t border-slate-100 flex items-start gap-3.5">
+                        <div class="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center text-slate-500 shrink-0">
+                            <i class="fas fa-comment-medical text-sm"></i>
                         </div>
-                        <div>
-                             <p class="text-[10px] font-semibold text-slate-400 uppercase tracking-widest mb-3">Clinician Notes & Context</p>
-                             <div class="text-slate-600 bg-slate-50/50 p-6 rounded-xl text-sm leading-relaxed border border-slate-100 italic">
-                                 "@Model.AdditionalNotes"
-                             </div>
+                        <div class="flex-1">
+                            <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2">Clinician Notes &amp; Context</p>
+                            <div class="text-slate-700 bg-slate-50 p-4 rounded-xl text-xs sm:text-sm leading-relaxed border border-slate-200/70 italic">
+                                "@Model.AdditionalNotes"
+                            </div>
                         </div>
                     </div>
                 }
             </div>
 
-            <!-- Package Proposal Bento Card -->
-            <div class="bg-black rounded-2xl p-10 shadow-sm overflow-hidden relative">
-                <div class="absolute top-0 right-0 p-10 text-white/5 pointer-events-none">
-                    <i class="fas fa-circle text-xs text-slate-300"></i>
+            <!-- Service Package Proposal Card -->
+            <div class="bg-slate-900 rounded-2xl p-6 sm:p-8 shadow-sm overflow-hidden relative text-white">
+                <div class="flex items-center justify-between mb-6 pb-3 border-b border-white/10">
+                    <h3 class="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-2">
+                        <i class="fas fa-box-open text-blue-400"></i>
+                        <span>Service Package Proposal</span>
+                    </h3>
+                    <span class="px-2.5 py-1 rounded-md bg-white/10 text-slate-300 text-[11px] font-semibold">
+                        @(Model.AssignedPackage != null ? "Proposal Active" : "Draft New Proposal")
+                    </span>
                 </div>
-                
-                <h3 class="text-[11px] font-semibold text-white/40 tracking-[0.2em] uppercase mb-5 flex items-center gap-3">
-                    <span class="w-6 h-px bg-white/10"></span>
-                    Service Package Proposal
-                    <span class="w-6 h-px bg-white/10"></span>
-                </h3>
 
-                @if(Model.AssignedPackage != null)
+                @if (Model.AssignedPackage != null)
                 {
-                    <div class="bg-white/5 backdrop-blur-md border border-white/10 rounded-2xl p-8 text-white relative">
-                        <div class="flex flex-col md:flex-row justify-between md:items-center gap-6 mb-10">
+                    <div class="bg-white/5 border border-white/10 rounded-2xl p-6 space-y-6">
+                        <div class="flex flex-col sm:flex-row justify-between sm:items-center gap-4">
                             <div>
-                                <h4 class="text-2xl font-semibold mb-1">Proposed Itinerary</h4>
-                                <p class="text-white/50 text-sm font-medium">Drafted and sent to patient for review.</p>
+                                <h4 class="text-xl font-bold">Proposed Itinerary</h4>
+                                <p class="text-slate-400 text-xs mt-0.5">Drafted and dispatched to patient for review.</p>
                             </div>
-                            <div class="bg-blue-600 px-6 py-4 rounded-2xl flex flex-col items-end">
-                                <span class="text-[10px] font-semibold uppercase tracking-[0.2em] opacity-60">Estimated Total</span>
-                                <span class="text-xl font-semibold">PKR @Model.AssignedPackage.TotalPrice.ToString("N0")</span>
+                            <div class="bg-blue-600 px-5 py-3 rounded-xl flex flex-col items-start sm:items-end shrink-0">
+                                <span class="text-[10px] font-bold uppercase tracking-wider text-blue-100">Estimated Total</span>
+                                <span class="text-lg font-bold">PKR @Model.AssignedPackage.TotalPrice.ToString("N0")</span>
                             </div>
                         </div>
-                        
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
-                            <div class="space-y-4">
-                                <div class="flex items-center gap-4 group">
-                                    <div class="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center text-white group-hover:bg-blue-500 transition-colors">
-                                        <i class="fas fa-circle text-xs text-slate-300"></i>
-                                    </div>
-                                    <div class="flex flex-col">
-                                        <span class="text-[10px] font-semibold uppercase text-white/40 mb-0.5">Facility</span>
-                                        <span class="font-bold">@(Model.AssignedPackage.Hospital?.Name ?? "Selected Facility")</span>
-                                    </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                            <div class="flex items-center gap-3.5 p-3 rounded-xl bg-white/5 border border-white/5">
+                                <div class="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center text-blue-400 shrink-0">
+                                    <i class="fas fa-hospital text-sm"></i>
                                 </div>
-                                <div class="flex items-center gap-4 group">
-                                    <div class="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center text-white group-hover:bg-blue-500 transition-colors">
-                                        <i class="fas fa-circle text-xs text-slate-300"></i>
-                                    </div>
-                                    <div class="flex flex-col">
-                                        <span class="text-[10px] font-semibold uppercase text-white/40 mb-0.5">Primary Surgeon</span>
-                                        <span class="font-bold">Dr. @(Model.AssignedPackage.Doctor?.Name ?? "Assigned Physician")</span>
-                                    </div>
+                                <div>
+                                    <span class="text-[10px] font-bold uppercase text-slate-400 block">Facility</span>
+                                    <span class="font-semibold">@(Model.AssignedPackage.Hospital?.Name ?? "Selected Facility")</span>
                                 </div>
                             </div>
-                            
-                            <div class="space-y-4">
-                                <div class="flex items-center gap-4 group">
-                                    <div class="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center text-white group-hover:bg-blue-500 transition-colors">
-                                        <i class="fas fa-clock text-xs"></i>
-                                    </div>
-                                    <div class="flex flex-col">
-                                        <span class="text-[10px] font-semibold uppercase text-white/40 mb-0.5">Treatment Loop</span>
-                                        <span class="font-bold">@Model.AssignedPackage.TreatmentDuration</span>
-                                    </div>
+                            <div class="flex items-center gap-3.5 p-3 rounded-xl bg-white/5 border border-white/5">
+                                <div class="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center text-emerald-400 shrink-0">
+                                    <i class="fas fa-user-doctor text-sm"></i>
                                 </div>
-                                <div class="flex items-center gap-4 group">
-                                    <div class="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center text-white group-hover:bg-blue-500 transition-colors">
-                                        <i class="fas fa-circle text-xs text-slate-300"></i>
-                                    </div>
-                                    <div class="flex flex-col">
-                                        <span class="text-[10px] font-semibold uppercase text-white/40 mb-0.5">Recovery Phase</span>
-                                        <span class="font-bold">@Model.AssignedPackage.RecoveryDays</span>
-                                    </div>
+                                <div>
+                                    <span class="text-[10px] font-bold uppercase text-slate-400 block">Primary Surgeon</span>
+                                    <span class="font-semibold">Dr. @(Model.AssignedPackage.Doctor?.Name ?? "Assigned Physician")</span>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-3.5 p-3 rounded-xl bg-white/5 border border-white/5">
+                                <div class="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center text-amber-400 shrink-0">
+                                    <i class="fas fa-clock text-sm"></i>
+                                </div>
+                                <div>
+                                    <span class="text-[10px] font-bold uppercase text-slate-400 block">Treatment Loop</span>
+                                    <span class="font-semibold">@Model.AssignedPackage.TreatmentDuration</span>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-3.5 p-3 rounded-xl bg-white/5 border border-white/5">
+                                <div class="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center text-indigo-400 shrink-0">
+                                    <i class="fas fa-bed-pulse text-sm"></i>
+                                </div>
+                                <div>
+                                    <span class="text-[10px] font-bold uppercase text-slate-400 block">Recovery Phase</span>
+                                    <span class="font-semibold">@Model.AssignedPackage.RecoveryDays</span>
                                 </div>
                             </div>
                         </div>
@@ -279,60 +276,58 @@
                 }
                 else
                 {
-                    <form asp-action="CreatePackage" method="post" class="space-y-8">
+                    <form asp-action="CreatePackage" method="post" class="space-y-5">
                         <input type="hidden" name="requestId" value="@Model.Id" />
-                        
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                            <div class="space-y-2">
-                                <label class="text-[10px] font-semibold text-white/40 uppercase tracking-widest ml-1">Assigned Hospital</label>
-                                <select name="HospitalId" asp-items="ViewBag.Hospitals" class="w-full bg-white/5 border border-white/10 text-white rounded-2xl px-5 py-4 focus:ring-4 focus:ring-blue-500/20 outline-none transition-all font-bold appearance-none cursor-pointer"></select>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div class="space-y-1.5">
+                                <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Assigned Hospital</label>
+                                <select name="HospitalId" asp-items="ViewBag.Hospitals" class="w-full bg-white/5 border border-white/10 text-white rounded-xl px-4 py-3 text-xs font-semibold focus:ring-2 focus:ring-blue-500/40 outline-none"></select>
                             </div>
-                            <div class="space-y-2">
-                                <label class="text-[10px] font-semibold text-white/40 uppercase tracking-widest ml-1">Assigned Lead Doctor</label>
-                                <select name="DoctorId" asp-items="ViewBag.Doctors" class="w-full bg-white/5 border border-white/10 text-white rounded-2xl px-5 py-4 focus:ring-4 focus:ring-blue-500/20 outline-none transition-all font-bold appearance-none cursor-pointer"></select>
-                            </div>
-                            
-                            <div class="space-y-2">
-                                <label class="text-[10px] font-semibold text-white/40 uppercase tracking-widest ml-1">Treatment Cycle (e.g. 5 Days)</label>
-                                <input type="text" name="TreatmentDuration" placeholder="5 Days" class="w-full bg-white/5 border border-white/10 text-white rounded-2xl px-5 py-4 focus:ring-4 focus:ring-blue-500/20 outline-none transition-all font-bold" required />
-                            </div>
-                            <div class="space-y-2">
-                                <label class="text-[10px] font-semibold text-white/40 uppercase tracking-widest ml-1">Recovery Phase (e.g. 14 Days)</label>
-                                <input type="text" name="RecoveryDays" placeholder="14 Days" class="w-full bg-white/5 border border-white/10 text-white rounded-2xl px-5 py-4 focus:ring-4 focus:ring-blue-500/20 outline-none transition-all font-bold" required />
+                            <div class="space-y-1.5">
+                                <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Assigned Lead Doctor</label>
+                                <select name="DoctorId" asp-items="ViewBag.Doctors" class="w-full bg-white/5 border border-white/10 text-white rounded-xl px-4 py-3 text-xs font-semibold focus:ring-2 focus:ring-blue-500/40 outline-none"></select>
                             </div>
 
-                            <div class="space-y-2">
-                                <label class="text-[10px] font-semibold text-white/40 uppercase tracking-widest ml-1">Proposed Investment (PKR)</label>
+                            <div class="space-y-1.5">
+                                <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Treatment Cycle (e.g. 5 Days)</label>
+                                <input type="text" name="TreatmentDuration" placeholder="5 Days" class="w-full bg-white/5 border border-white/10 text-white rounded-xl px-4 py-3 text-xs font-semibold focus:ring-2 focus:ring-blue-500/40 outline-none placeholder:text-slate-500" required />
+                            </div>
+                            <div class="space-y-1.5">
+                                <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Recovery Phase (e.g. 14 Days)</label>
+                                <input type="text" name="RecoveryDays" placeholder="14 Days" class="w-full bg-white/5 border border-white/10 text-white rounded-xl px-4 py-3 text-xs font-semibold focus:ring-2 focus:ring-blue-500/40 outline-none placeholder:text-slate-500" required />
+                            </div>
+
+                            <div class="space-y-1.5">
+                                <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Proposed Investment (PKR)</label>
                                 <div class="relative">
-                                    <div class="absolute inset-y-0 left-0 pl-5 flex items-center pointer-events-none text-white/30">
-                                        <span class="font-semibold text-xs">PKR</span>
-                                    </div>
-                                    <input type="number" name="TotalPrice" placeholder="500,000" class="w-full bg-white/5 border border-white/10 text-white rounded-2xl pl-16 pr-5 py-4 focus:ring-4 focus:ring-blue-500/20 outline-none transition-all font-semibold text-xl" required />
+                                    <span class="absolute inset-y-0 left-0 pl-4 flex items-center text-slate-400 font-bold text-xs">PKR</span>
+                                    <input type="number" name="TotalPrice" placeholder="500000" class="w-full bg-white/5 border border-white/10 text-white rounded-xl pl-14 pr-4 py-3 text-sm font-bold focus:ring-2 focus:ring-blue-500/40 outline-none placeholder:text-slate-500" required />
                                 </div>
                             </div>
-                            <div class="space-y-2">
-                                <label class="text-[10px] font-semibold text-white/40 uppercase tracking-widest ml-1">Airport Concierge</label>
-                                <select name="AirportPickup" class="w-full bg-white/5 border border-white/10 text-white rounded-2xl px-5 py-4 focus:ring-4 focus:ring-blue-500/20 outline-none transition-all font-bold appearance-none cursor-pointer">
+                            <div class="space-y-1.5">
+                                <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Airport Concierge</label>
+                                <select name="AirportPickup" class="w-full bg-white/5 border border-white/10 text-white rounded-xl px-4 py-3 text-xs font-semibold focus:ring-2 focus:ring-blue-500/40 outline-none">
                                     <option value="Included" class="text-slate-900">Standard Included</option>
                                     <option value="Not Included" class="text-slate-900">Patient Managed</option>
                                     <option value="Premium" class="text-slate-900">VIP Chauffeur Transfer</option>
                                 </select>
                             </div>
 
-                            <div class="col-span-2 space-y-2">
-                                <label class="text-[10px] font-semibold text-white/40 uppercase tracking-widest ml-1">Comprehensive Tour Itinerary</label>
-                                <textarea name="TourPlanDetails" rows="4" class="w-full bg-white/5 border border-white/10 text-white rounded-2xl px-5 py-4 focus:ring-4 focus:ring-blue-500/20 outline-none transition-all font-medium text-sm resize-none" placeholder="Day 1: Arrival & Briefing&#10;Day 2: Clinical Assessment&#10;Day 3: Procedure Day..."></textarea>
+                            <div class="md:col-span-2 space-y-1.5">
+                                <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Comprehensive Tour Itinerary</label>
+                                <textarea name="TourPlanDetails" rows="3" class="w-full bg-white/5 border border-white/10 text-white rounded-xl px-4 py-3 text-xs font-medium focus:ring-2 focus:ring-blue-500/40 outline-none resize-none placeholder:text-slate-500" placeholder="Day 1: Arrival &amp; Briefing&#10;Day 2: Clinical Assessment&#10;Day 3: Procedure Day..."></textarea>
                             </div>
-                            
-                            <div class="col-span-2 space-y-2">
-                                <label class="text-[10px] font-semibold text-white/40 uppercase tracking-widest ml-1">Hospitality & Accommodation</label>
-                                <textarea name="HotelDetails" rows="2" class="w-full bg-white/5 border border-white/10 text-white rounded-2xl px-5 py-4 focus:ring-4 focus:ring-blue-500/20 outline-none transition-all font-medium text-sm resize-none" placeholder="E.g. Pearl Continental Executive Suite (7 Nights Post-Op Included)"></textarea>
+
+                            <div class="md:col-span-2 space-y-1.5">
+                                <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Hospitality &amp; Accommodation</label>
+                                <textarea name="HotelDetails" rows="2" class="w-full bg-white/5 border border-white/10 text-white rounded-xl px-4 py-3 text-xs font-medium focus:ring-2 focus:ring-blue-500/40 outline-none resize-none placeholder:text-slate-500" placeholder="E.g. Pearl Continental Executive Suite (7 Nights Post-Op Included)"></textarea>
                             </div>
                         </div>
 
-                        <div class="flex justify-end pt-4">
-                            <button type="submit" class="bg-blue-600 hover:bg-blue-500 text-white font-semibold py-5 px-10 rounded-2xl shadow-sm  transition-all transform hover:-translate-y-1 active:scale-95 flex items-center gap-3">
-                                <i class="fas fa-circle text-xs text-slate-300"></i>
+                        <div class="flex justify-end pt-2">
+                            <button type="submit" class="bg-blue-600 hover:bg-blue-500 text-white font-semibold py-3.5 px-7 rounded-xl text-xs uppercase tracking-wider transition-all active:scale-[0.98] inline-flex items-center gap-2 shadow-sm">
+                                <i class="fas fa-paper-plane text-[11px]"></i>
                                 <span>Dispatch Proposal to Patient</span>
                             </button>
                         </div>
@@ -342,69 +337,69 @@
         </div>
 
         <!-- Sidebar / Actions Column -->
-        <div class="space-y-8">
-            
+        <div class="space-y-6">
+
             <!-- Patient Profile Card -->
-            <div class="bg-white rounded-2xl p-8 shadow-sm border border-slate-100">
-                <h4 class="text-[11px] font-semibold text-slate-400 tracking-[0.2em] uppercase mb-8">Patient Profile</h4>
-                <div class="flex items-center gap-4 mb-8">
-                    <div class="w-16 h-16 bg-slate-900 rounded-2xl flex items-center justify-center text-slate-300 border border-slate-100">
-                        <i class="fas fa-circle text-xs text-slate-300"></i>
+            <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200/80">
+                <h4 class="text-[11px] font-bold text-slate-400 tracking-wider uppercase mb-5">Patient Profile</h4>
+                <div class="flex items-center gap-3.5 mb-6">
+                    <div class="w-14 h-14 bg-slate-900 rounded-xl flex items-center justify-center text-white shrink-0 shadow-xs">
+                        <i class="fas fa-user-shield text-lg"></i>
                     </div>
-                    <div>
-                        <p class="text-[10px] font-semibold text-blue-500 uppercase tracking-widest mb-0.5">Verified User</p>
-                        <p class="font-semibold text-slate-900 truncate max-w-[140px]" title="@Model.UserId">@Model.UserId</p>
+                    <div class="min-w-0">
+                        <span class="inline-flex items-center gap-1 text-[10px] font-bold text-blue-600 uppercase tracking-wider">
+                            <i class="fas fa-circle-check text-[9px]"></i> Verified User
+                        </span>
+                        <p class="font-mono text-xs font-semibold text-slate-800 truncate mt-0.5" title="@Model.UserId">@Model.UserId</p>
                     </div>
                 </div>
-                
-                <div class="space-y-3">
-                    <a asp-area="Admin" asp-controller="Chat" asp-action="Messages" asp-route-patientId="@Model.UserId" class="w-full bg-black hover:bg-black text-white py-4 rounded-2xl text-xs font-semibold uppercase tracking-widest flex items-center justify-center gap-3 transition-all active:scale-95 shadow-sm shadow-slate-200">
-                        <i class="fas fa-circle text-xs text-slate-300"></i>
+
+                <div class="space-y-2.5">
+                    <a asp-area="Admin" asp-controller="Chat" asp-action="Messages" asp-route-patientId="@Model.UserId"
+                       class="w-full bg-slate-900 hover:bg-blue-600 text-white py-3 rounded-xl text-xs font-semibold uppercase tracking-wider flex items-center justify-center gap-2 transition-all active:scale-[0.98]">
+                        <i class="fas fa-comments text-xs"></i>
                         <span>Secure Messaging</span>
                     </a>
-                    <a asp-action="ClinicalHistory" asp-route-userId="@Model.UserId" class="w-full bg-white border border-slate-100 text-slate-500 py-4 rounded-2xl text-xs font-semibold uppercase tracking-widest flex items-center justify-center gap-3 transition-all hover:bg-slate-50">
-                        <i class="fas fa-circle text-xs text-slate-300"></i>
+                    <a asp-action="ClinicalHistory" asp-route-userId="@Model.UserId"
+                       class="w-full bg-white border border-slate-200 text-slate-700 py-3 rounded-xl text-xs font-semibold uppercase tracking-wider flex items-center justify-center gap-2 transition-all hover:bg-slate-50 hover:border-slate-300">
+                        <i class="fas fa-file-medical text-blue-600 text-xs"></i>
                         <span>Clinical History</span>
+                    </a>
+                    <a href="/Admin/Patient/Profile/@Model.UserId"
+                       class="w-full bg-blue-50 border border-blue-100 text-blue-700 py-3 rounded-xl text-xs font-semibold uppercase tracking-wider flex items-center justify-center gap-2 transition-all hover:bg-blue-100">
+                        <i class="fas fa-id-card-clip text-xs"></i>
+                        <span>Full 360&deg; Patient Profile</span>
                     </a>
                 </div>
             </div>
-            
+
             <!-- Documents Card -->
-            <div class="bg-white rounded-2xl p-8 shadow-sm border border-slate-100">
-                <h4 class="text-[11px] font-semibold text-slate-400 tracking-[0.2em] uppercase mb-8">Case Documents</h4>
-                 @if(!string.IsNullOrEmpty(Model.MedicalReportsUrl))
-                 {
-                     <a href="@Model.MedicalReportsUrl" target="_blank" class="flex flex-col gap-4 p-5 rounded-2xl border border-slate-100 hover:bg-slate-50 transition-all group">
-                         <div class="w-12 h-12 bg-rose-50 text-rose-500 rounded-2xl flex items-center justify-center group-hover:scale-110 group-hover:bg-rose-500 group-hover:text-white transition-all shadow-sm">
-                             <i class="fas fa-file-alt text-sm"></i>
-                         </div>
-                         <div>
-                             <p class="text-sm font-semibold text-slate-900 mb-0.5">Clinical Dossier.pdf</p>
-                             <div class="flex items-center gap-1.5 text-slate-400">
-                                <span class="text-[10px] font-semibold uppercase tracking-widest">Medical Reports</span>
-                                <span class="w-1 h-1 bg-slate-200 rounded-full"></span>
-                                <span class="text-[10px] font-bold">PDF Format</span>
-                             </div>
-                         </div>
-                         <div class="mt-2 text-blue-600 text-[11px] font-semibold uppercase tracking-widest flex items-center gap-1.5">
-                             View Attachment
-                             <i class="fas fa-circle text-xs text-slate-300"></i>
-                         </div>
-                     </a>
-                 }
-                 else
-                 {
-                     <div class="py-6 px-4 bg-slate-50 rounded-2xl border border-dotted border-slate-200 text-center">
-                        <i class="fas fa-circle text-xs text-slate-300"></i>
-                        <p class="text-xs text-slate-400 font-bold uppercase tracking-widest">No vault files active</p>
-                     </div>
-                 }
+            <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200/80">
+                <h4 class="text-[11px] font-bold text-slate-400 tracking-wider uppercase mb-5">Case Documents</h4>
+                @if (!string.IsNullOrEmpty(Model.MedicalReportsUrl))
+                {
+                    <a href="@Model.MedicalReportsUrl" target="_blank" class="flex flex-col gap-3 p-4 rounded-xl border border-slate-200 hover:border-blue-200 hover:bg-blue-50/30 transition-all group">
+                        <div class="w-11 h-11 bg-rose-50 text-rose-600 border border-rose-100 rounded-xl flex items-center justify-center group-hover:bg-rose-600 group-hover:text-white transition-all">
+                            <i class="fas fa-file-pdf text-base"></i>
+                        </div>
+                        <div>
+                            <p class="text-sm font-bold text-slate-900">Clinical Dossier.pdf</p>
+                            <p class="text-[11px] text-slate-500 mt-0.5">Medical Reports &middot; PDF Format</p>
+                        </div>
+                        <div class="text-blue-600 text-xs font-semibold flex items-center gap-1.5">
+                            <span>View Attachment</span>
+                            <i class="fas fa-arrow-up-right-from-square text-[10px]"></i>
+                        </div>
+                    </a>
+                }
+                else
+                {
+                    <div class="py-8 px-4 bg-slate-50 rounded-xl border border-dashed border-slate-200 text-center">
+                        <i class="fas fa-folder-open text-slate-300 text-xl mb-2"></i>
+                        <p class="text-xs text-slate-400 font-semibold uppercase tracking-wider">No vault files active</p>
+                    </div>
+                }
             </div>
         </div>
     </div>
 </div>
-
-<script>
-    lucide.createIcons();
-</script>
-
